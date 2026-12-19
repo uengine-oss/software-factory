@@ -98,11 +98,12 @@ jobs:
           $label = (python -c "import sys; sys.path.insert(0, 'change-board/collector'); from changeboard import config; print(config.LAUNCHD_LABEL)")
           schtasks /Query /TN $label /V /FO LIST
           schtasks /Run /TN $label
-          $out = ".change-board\state\launchd.out"
-          for ($i = 0; $i -lt 30 -and -not (Test-Path $out); $i++) { Start-Sleep 2 }
-          Start-Sleep 5
-          if (-not (Test-Path $out)) { throw "작업 스케줄러가 수집기를 돌리지 않음(launchd.out 없음)" }
-          Get-Content $out -Tail 20
+          # 작업 스케줄러가 pythonw 로 collect.py 한 회차를 돌렸는지 — 스냅숏 · 수집기 로그가 생겨야 한다
+          $snap = ".change-board\state\snapshot.json"
+          for ($i = 0; $i -lt 45 -and -not (Test-Path $snap); $i++) { Start-Sleep 2 }
+          if (-not (Test-Path $snap)) { throw "작업 스케줄러가 수집기를 돌리지 않음(snapshot.json 없음)" }
+          python change-board/collector/schedule.py status
+          Get-Content .change-board\state\collector.log -Tail 5
           python change-board/collector/schedule.py uninstall
           schtasks /Query /TN $label 2>$null
           if ($LASTEXITCODE -eq 0) { throw "내리지 못함" }
