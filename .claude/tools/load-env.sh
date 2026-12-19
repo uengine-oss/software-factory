@@ -9,6 +9,11 @@
 set -u
 [ -n "${CLAUDE_ENV_FILE:-}" ] || exit 0
 ROOT="${CLAUDE_PROJECT_DIR:-$(cd "$(dirname "$0")/../.." && pwd)}"
+# Windows(Git Bash): 이 세션의 파이썬을 UTF-8 모드로 — 한국어 출력이 cp1252 · cp949 에서 죽지 않게(.env 가 없어도)
+case "$(uname -s 2>/dev/null)" in MINGW*|MSYS*|CYGWIN*)
+  [ -n "${PYTHONUTF8:-}" ] || echo "export PYTHONUTF8=1" >> "$CLAUDE_ENV_FILE"
+  [ -n "${PYTHONIOENCODING:-}" ] || echo "export PYTHONIOENCODING=utf-8" >> "$CLAUDE_ENV_FILE" ;;
+esac
 ENVF="$ROOT/.env"
 [ -f "$ENVF" ] || exit 0
 while IFS= read -r line || [ -n "$line" ]; do

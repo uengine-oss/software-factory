@@ -2,3 +2,7 @@
 
 VERSION = "0.9.0"
 CONTRACT_VERSION = "1.9"
+
+from .textio import utf8_stdio as _utf8_stdio  # noqa: E402 — Windows 출력 UTF-8(맥 · 리눅스는 그대로)
+
+_utf8_stdio()
