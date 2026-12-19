@@ -80,7 +80,8 @@ class AskToolTest(unittest.TestCase):
         self.assertEqual((a["at"], a["from"], a["change"], a["kind"], a["title"], a["body"], a["role"], a["answer"], a["handled"]),
                          ("2026-12-05T21:00:00+09:00", "오케스트레이터", "notes/blog", "push", "홈페이지 push", BODY, "po", "기다림", "대기"))
         self.assertEqual(d["A-1205-02"]["role"], "architect")
-        self.assertEqual(oct(os.stat(config.asks_file()).st_mode & 0o777), "0o600")
+        if os.name != "nt":                                   # Windows 는 권한 비트가 없다
+            self.assertEqual(oct(os.stat(config.asks_file()).st_mode & 0o777), "0o600")
         self.assertFalse([f for f in os.listdir(config.STATE_DIR) if f.startswith(".asks.json.")], "임시 파일이 남지 않음")
         # 깨우기가 실패해도 도구는 실패하지 않는다(1분 안에 저절로 돈다)
         self.t.run.code = 113

@@ -67,7 +67,7 @@ class ShapesTest(unittest.TestCase):
     def test_systemd_units(self):
         svc, tmr = scheduler.systemd_units()
         self.assertIn("Type=oneshot", svc)
-        self.assertIn('"%s"' % scheduler.COLLECT.replace("%", "%%"), svc)
+        self.assertIn(scheduler._sd_quote(scheduler.COLLECT, True), svc)
         self.assertIn('Environment="CHANGEBOARD_LABEL=%s"' % config.LAUNCHD_LABEL, svc)
         self.assertIn('Environment="PYTHONUTF8=1"', svc)
         self.assertIn("StandardOutput=append:%s" % config.LAUNCHD_OUT, svc)

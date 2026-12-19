@@ -80,9 +80,14 @@ jobs:
       - name: 수집기 시험
         shell: pwsh
         working-directory: change-board/collector
+        # 설치 · 도구 진입점(pick-python · _py.sh · 작업 스케줄러 -X utf8)과 같은 UTF-8 모드 — 시험 코드의 파일 · 하위 프로세스 글도 UTF-8
+        env:
+          PYTHONUTF8: "1"
         run: python -m unittest discover -s tests -t tests
       - name: 설치 시험
         shell: pwsh
+        env:
+          PYTHONUTF8: "1"
         run: python -m unittest discover -s install/tests
       - name: 주기 실행(작업 스케줄러) 올리기 · 한 번 돌리기 · 상태 · 내리기
         shell: pwsh

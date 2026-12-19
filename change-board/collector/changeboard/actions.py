@@ -152,7 +152,7 @@ class Ops:
 
     def _run_cli(self, args, timeout=None):
         try:
-            p = subprocess.run(["gh"] + list(args), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            p = subprocess.run([shutil.which("gh") or "gh"] + list(args), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                stderr=subprocess.PIPE, timeout=timeout or config.GH_TIMEOUT)
         except FileNotFoundError:
             return 127, "", "gh 를 찾을 수 없음"

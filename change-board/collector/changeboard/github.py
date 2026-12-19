@@ -5,6 +5,7 @@
 """
 import json
 import re
+import shutil
 import subprocess
 import time
 
@@ -98,7 +99,7 @@ class GitHub:
     # ---- 낮은 층 --------------------------------------------------------------------------
     def _run_gh(self, body):
         try:
-            p = subprocess.run(["gh", "api", "graphql", "--input", "-"], input=body.encode("utf-8"),
+            p = subprocess.run([shutil.which("gh") or "gh", "api", "graphql", "--input", "-"], input=body.encode("utf-8"),
                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=config.GH_TIMEOUT)
         except FileNotFoundError:
             raise GhError("gh 를 찾을 수 없음")

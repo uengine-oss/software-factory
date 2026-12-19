@@ -183,7 +183,8 @@ class TokenTest(unittest.TestCase):
         self.assertEqual(open(self.src).read(), self.src_before)          # 원본은 그대로
         with open(config.TOKEN_FILE) as f:
             self.assertEqual(json.load(f)["access_token"], "new")
-        self.assertEqual(os.stat(config.TOKEN_FILE).st_mode & 0o777, 0o600)
+        if os.name != "nt":                                   # Windows 는 권한 비트가 없다
+            self.assertEqual(os.stat(config.TOKEN_FILE).st_mode & 0o777, 0o600)
         self.assertEqual(ts.access_token(), "new")                         # 만료 전에는 다시 갱신하지 않음
 
 

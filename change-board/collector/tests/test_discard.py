@@ -123,7 +123,8 @@ class DropTest(Base):
         self.assertTrue(meta["removedAt"] and meta["restore"].endswith("restore-dropped.py %s" % b))
         self.assertNotIn("까닭", json.dumps(meta, ensure_ascii=False))
         self.assertNotIn("example.invalid", json.dumps(meta))             # 까닭 · 메일은 meta 에 쓰지 않음
-        self.assertEqual(oct(os.stat(b).st_mode & 0o777), "0o700")
+        if os.name != "nt":                                   # Windows 는 권한 비트가 없다
+            self.assertEqual(oct(os.stat(b).st_mode & 0o777), "0o700")
         # 흔적: dropped.json(까닭은 가림) · 카드 「지움 · 보관본 14일」
         item = discard.load_json(discard.dropped_file(), {})["items"]["r/x"]
         self.assertEqual((item["state"], item["kind"], item["removed"]), ("removed", "drop", ["작업 트리", "가지", "원격 가지"]))

@@ -861,7 +861,7 @@ class RunOnceEventsTest(Base):
         self.assertEqual((H.git(self.repo, "rev-parse", "main").strip(), H.git(self.wt, "rev-parse", "HEAD").strip()),
                          (main0, head0))
         # 오케스트레이터: 일을 마침 → 검수 요청
-        p = subprocess.run(["bash", REVIEW_REQUEST, os.path.join(self.wt, "openspec/changes/w"), "--at", "2026-12-05 21:05"],
+        p = subprocess.run([H.BASH, REVIEW_REQUEST, os.path.join(self.wt, "openspec/changes/w"), "--at", "2026-12-05 21:05"],
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60)
         self.assertEqual(p.returncode, 0, p.stderr)
         run_once(self.repos, sheet_client=self.client, log=self.logs.append, now=T0 + 120)
