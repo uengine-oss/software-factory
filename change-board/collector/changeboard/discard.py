@@ -118,12 +118,13 @@ def real(p):
 
 
 def tilde(p):
+    """보이는 경로 — 홈 아래는 ~ 로, Windows 도 / 로(맥 · 리눅스와 같은 글)."""
     home = config.HOME
     if p == home:
         return "~"
     if p and p.startswith(home + os.sep):
-        return "~" + p[len(home):]
-    return p
+        p = "~" + p[len(home):]
+    return p.replace(os.sep, "/") if p and os.sep != "/" else p
 
 
 def _ex(p):

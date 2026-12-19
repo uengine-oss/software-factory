@@ -186,7 +186,7 @@ class AnswerEventTest(ProcessorBase):
         self.assertEqual(line, {"at": "2026-12-05T21:00:00+09:00", "kind": "answer", "key": "A-1205-01", "status": "승인",
                                 "result": "승인 — 홈페이지 push · 블로그", "decision": "승인", "text": "좋아요 — 올려 주세요.",
                                 "title": "홈페이지 push · 블로그", "change": "board/p", "askKind": "push", "by": "PO · 하윤",
-                                "via": "dashboard", "role": "po", "path": os.path.join(self.wt, "openspec/changes/p/record.md")})
+                                "via": "dashboard", "role": "po", "path": os.path.normpath(os.path.join(self.wt, "openspec/changes/p/record.md"))})
         self.assertNotIn("@", json.dumps(line, ensure_ascii=False))
         # record.md 「## 승인 요청」 한 줄(커밋하지 않음 · 메일 없음)
         self.assertIn("## 승인 요청\n\n- %s · A-1205-01 · 승인 · PO · 하윤 · 홈페이지 push 블로그 · 글: 좋아요 — 올려 주세요.\n" % AT, self.record())

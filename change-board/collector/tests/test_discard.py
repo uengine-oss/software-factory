@@ -386,6 +386,7 @@ class SweepTest(Base):
         self.assertTrue(os.path.isdir(b))
         self.assertEqual(discard.load_json(discard.dropped_file(), {})["items"]["r/a"]["kind"], "sweep")
 
+    @unittest.skipIf(os.name == "nt", "Windows 에는 쓰는 중인 프로세스를 볼 ps · lsof · /proc 이 없어 지우지 않는다(설계 — docs/windows.md)")
     def test_cli_lists_from_snapshot(self):
         a = self.make_wt("a")
         sheet.save_json(config.SNAPSHOT_FILE, {"generatedAt": "x", "changes": [self.change("a", a, stage="버림")]})

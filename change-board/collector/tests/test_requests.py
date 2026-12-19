@@ -271,7 +271,7 @@ class ApproveTest(ProcessorBase):
         H.git(self.repo, "worktree", "add", "-q", "-b", "feat/p", self.wt)
         H.write(os.path.join(self.wt, "openspec/changes/p/proposal.md"), proposal_with_plan())
         H.write(os.path.join(self.wt, "openspec/changes/q/proposal.md"), proposal_with_plan("곧바로", plan=False))
-        self.rec = os.path.join(self.wt, "openspec/changes/p/record.md")
+        self.rec = os.path.normpath(os.path.join(self.wt, "openspec/changes/p/record.md"))
         self.changes = [{"key": "board/p", "stage": "proposal 검토", "where": {"worktree": self.wt, "branch": "feat/p"},
                          "docs": docs(), "planReview": True, "approvals": {}},
                         {"key": "board/q", "stage": "검수 대기", "where": {"worktree": self.wt, "branch": "feat/p"},

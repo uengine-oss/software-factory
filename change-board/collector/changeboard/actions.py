@@ -220,7 +220,7 @@ class Ops:
                                env=dict(os.environ, NO_COLOR="1", CI="1"))
         except subprocess.TimeoutExpired:
             raise Stop("실패: openspec archive 시간 초과")
-        out = p.stdout.decode("utf-8", "replace")
+        out = p.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
         why = archive_abort_reason(out)       # 종료 코드 0 이어도 검증에 걸려 멈췄을 수 있다
         if why:
             raise Stop("실패: archive 검증 — %s" % why)

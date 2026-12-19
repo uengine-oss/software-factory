@@ -266,7 +266,7 @@ def record_path(wt, name):
     changes/archive/<날짜>-<이름>/(PR 안에서 archive 하는 저장소도 있다). 없으면 None."""
     if not wt:
         return None
-    p = os.path.join(wt, CHANGES, name, "record.md")
+    p = os.path.normpath(os.path.join(wt, CHANGES, name, "record.md"))
     if os.path.isfile(p):
         return p
     adir = os.path.join(wt, CHANGES, "archive")
@@ -579,7 +579,7 @@ class Processor:
             self.out("  할 일: %s 끝 「## 피드백」에 덧붙임(커밋 안 함) · inbox 한 줄" % path)
         else:
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "a", encoding="utf-8") as f:
+            with open(path, "a", encoding="utf-8", newline="\n") as f:
                 f.write(add)
             self._notify("feedback", key, "받음", result, text=text, path=path)
         return self._done(rec, result)
@@ -606,7 +606,7 @@ class Processor:
             self.out("  할 일: %s 「## 연구」 절에 「%s」(커밋 안 함) · inbox research 한 줄" % (path, line))
             return self._done(rec, RESULT_RESEARCH)
         body = gitlocal.read_text(path) if os.path.isfile(path) else None
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(textutil.add_to_section(body, textutil.RESEARCH_HEAD, line))
         c["research"] = textutil.parse_research(textutil.add_to_section(body, textutil.RESEARCH_HEAD, line))
         self._notify("research", key, "받음", RESULT_RESEARCH, text=p["text"], attachments=p["attachments"], role=role,
@@ -742,7 +742,7 @@ class Processor:
         body = gitlocal.read_text(path) if os.path.isfile(path) else None
         for line in lines:
             body = textutil.add_approval(body, line)
-        with open(path, "w", encoding="utf-8") as f:
+        with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(body)
         rej = c.get("rejections") or {}
         for d, r in todo:
@@ -811,7 +811,7 @@ class Processor:
         wt = (c.get("where") or {}).get("worktree")
         path = record_path(wt, name)
         if not path and wt and os.path.isdir(os.path.join(wt, CHANGES, name)):
-            path = os.path.join(wt, CHANGES, name, "record.md")
+            path = os.path.normpath(os.path.join(wt, CHANGES, name, "record.md"))
         return path, wt
 
     # (v1.5) reject: 문서 하나 거절(까닭 필수). proposal 거절 = 버림(drop 길 그대로 — PR 이 있으면 닫음) · spec · design 거절 =
@@ -856,7 +856,7 @@ class Processor:
             return self._done(rec, result)
         if path:
             body = gitlocal.read_text(path) if os.path.isfile(path) else None
-            with open(path, "w", encoding="utf-8") as f:
+            with open(path, "w", encoding="utf-8", newline="\n") as f:
                 f.write(textutil.add_approval(body, line))
         c.setdefault("rejections", {})[doc] = {"at": when, "group": group, "by": by, "reason": textutil.reason_line(reason),
                                                "fixedAt": None}

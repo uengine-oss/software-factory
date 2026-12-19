@@ -246,14 +246,14 @@ def write_record_line(worktree, change_key, line):
         return None
     path = record_path(worktree, name)
     if not path and os.path.isdir(os.path.join(worktree, CHANGES, name)):
-        path = os.path.join(worktree, CHANGES, name, "record.md")
+        path = os.path.normpath(os.path.join(worktree, CHANGES, name, "record.md"))
     if not path:
         return None
     body = None
     if os.path.isfile(path):
         with open(path, encoding="utf-8") as f:
             body = f.read()
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(textutil.add_to_section(body, textutil.ASK_RECORD_HEAD, line))
     return path
 

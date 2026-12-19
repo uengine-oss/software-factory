@@ -496,7 +496,7 @@ class SimpleEventsTest(PrBase):
 
     def test_feedback_appends_to_record_without_commit(self):
         self.make_branch()
-        rec = os.path.join(self.wt, "openspec/changes/x/record.md")
+        rec = os.path.normpath(os.path.join(self.wt, "openspec/changes/x/record.md"))
         rows = [ev("feedback", "r/x", "버튼 글자가 작아요\n두 번째 줄")]
         self.round(rows, T0)
         rows.append(ev("feedback", "r/x", "하나 더", at="2026-12-05T21:05:00+09:00"))
@@ -530,7 +530,7 @@ class SimpleEventsTest(PrBase):
 
     def test_idempotent_by_row_fingerprint(self):
         self.make_branch()
-        rec = os.path.join(self.wt, "openspec/changes/x/record.md")
+        rec = os.path.normpath(os.path.join(self.wt, "openspec/changes/x/record.md"))
         rows = [ev("feedback", "r/x", "한 번만"), ev("hold", "r/x"), ev("hold", "r/x")]   # 같은 내용 두 줄
         _, w1 = self.round(rows, T0)
         self.assertEqual([r[6] for r in rows], ["피드백 받음 — record.md 에 덧붙임", "보류함", "이미 보류 중"])

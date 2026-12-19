@@ -149,7 +149,7 @@ class ResearchEventTest(ProcessorBase):
                           "text": "동시 편집을 CRDT 로 정말 맞출 수 있나요?\n지연이 걱정돼요.", "role": "architect", "by": "arch",
                           "stage": "design 검토", "sentAt": AT})
         self.assertEqual(line["attachments"][0]["url"], "https://drive.google.com/file/d/F1/view")
-        self.assertEqual(line["path"], os.path.join(self.wt, "openspec/changes/p/record.md"))
+        self.assertEqual(line["path"], os.path.normpath(os.path.join(self.wt, "openspec/changes/p/record.md")))
         self.assertNotIn("@", json.dumps(line, ensure_ascii=False))
         # PO 도 · 두 번째 요청은 같은 절 끝에
         rows.append(ev("research", "board/p", "비용도 봐 주세요", at="2026-12-05T21:20:00+09:00"))
