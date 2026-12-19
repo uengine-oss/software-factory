@@ -56,7 +56,7 @@
 
 ### 운영체제별 실행(2026-12-19) — 원본과 글자까지 같은 파일 · 같은 고침
 
-원본 보드 change `factory-cross-platform`(가지 `feat/factory-cross-platform`)에서 만든 고침을 사본에 그대로 옮겼다. **아래 여섯 파일은 원본과 글자까지 같아야 한다**
+원본 보드 change `factory-cross-platform`(가지 `feat/factory-cross-platform`)에서 만든 고침을 사본에 그대로 옮겼다. **아래 일곱 파일은 원본과 글자까지 같아야 한다**
 (사본 쪽 일반화는 `config.py` 가 맡는다 — 라벨 `config.LAUNCHD_LABEL` · 경로 `config.STATE_DIR` …). 원본을 고치면 복사하고, 사본에서 고치면 원본에도 같은 고침을 낸다.
 
 | 파일 | 하는 일 |
@@ -64,6 +64,7 @@
 | `collector/changeboard/filelock.py` | 파일 잠금 — POSIX `fcntl.flock` · Windows `msvcrt.locking`(첫 1바이트), 잠금 파일은 `a+` 로 연다 |
 | `collector/changeboard/scheduler.py` | 1분마다 — macOS launchd · Linux systemd 사용자 타이머(없으면 crontab) · Windows 작업 스케줄러(XML · pythonw · `run`), 깨우기 명령(`kick_cmd`), `describe()`(doctor 가 씀) |
 | `collector/changeboard/privacy.py` | 화면 · 로그의 구글 문서 주소 가림(원본에도 넣음 — `status` 가 시트 주소를 찍지 않게) |
+| `collector/changeboard/textio.py` | Windows 에서 stdout · stderr 를 UTF-8 로 · 하위 파이썬에 `PYTHONUTF8`(`changeboard/__init__.py` 가 한 번 부름 — 맥 · 리눅스는 그대로) |
 | `collector/schedule.py` | 명령 `install [--via …] [--print] · uninstall · status · run [--env …] · loop` |
 | `collector/launchd.py` | 옛 이름 — 같은 명령(`plist_dict` 도 그대로) |
 | `collector/tests/test_scheduler.py` | 위 넷의 시험(가짜 crontab · 가짜 msvcrt · 다른 프로세스 잠금) |
@@ -76,6 +77,11 @@
 - `discard.Procs`: `ps` · `lsof` 가 없는 리눅스는 `/proc`(명령줄 · cwd · 열린 파일)로. Windows 는 볼 수 없어 지우지 않는다(그대로).
 - `gitlocal.list_worktrees` · `discard` 작업 트리 목록: 경로를 `os.path.normpath`(Windows 의 `C:/…` → `C:\…`). `sheet.short_path` · `deployplan._home`: `os.sep` 도.
 - `discard` 되살리기 안내 · doctor 안내 글: `scheduler.py_cmd()`(Windows `python`).
+- (Windows CI 가 찾은 것 — 공개 저장소 PR #1) `changeboard/__init__.py` 가 `textio.utf8_stdio()` 를 부름 · `gh` 는 `shutil.which("gh")`(actions · github) ·
+  `gitlocal.read_text` 가 CRLF 를 LF 로 · record.md 경로는 `os.path.normpath`(events · queues) · record.md · 승인 요청 줄은 `newline="\n"` · 운영 SQL 사본은 `newline=""` ·
+  openspec 출력의 CRLF 를 LF 로 · `discard.fkey`(긴 경로 머리) · `PathIndex` · 명령줄 경로는 `os.path.isabs` · `discard.tilde` · `sheet.short_path` 는 `/` 로 보임.
+  사본에만: `install/placeholders.py` 의 상대 경로를 `/` 로 견줌 · 진입 스크립트(claude_paths · envset · fill-placeholders · preview · transcribe)의 UTF-8 출력 ·
+  `_py.sh`(Windows 는 python3 를 늘 `-X utf8` 로) · review-request.sh 의 보이는 경로 `/` · 시험(`helpers.BASH` · `write_exe` · `write` 는 LF · 권한 비트는 POSIX 만).
 - 시험: `helpers.TempEnv` 가 리눅스에서 「systemd 로 올라 있다」고 친다(`scheduler.installed_via`) · `test_queues` 의 깨우기 명령은 `scheduler.kick_cmd` 와 견줌 ·
   `test_runner` 잠금은 `filelock` · `test_deploys` 의 대시보드 빌드 둘은 `node` 가 있을 때만 · `test_discard.RealProcsTest`(진짜 프로세스 — 맥 lsof · 리눅스 /proc).
 
@@ -83,7 +89,7 @@
 
 ```bash
 SRC=<원본 보드 저장소>
-for f in collector/changeboard/filelock.py collector/changeboard/scheduler.py collector/changeboard/privacy.py \
+for f in collector/changeboard/filelock.py collector/changeboard/scheduler.py collector/changeboard/privacy.py collector/changeboard/textio.py \
          collector/schedule.py collector/launchd.py collector/tests/test_scheduler.py; do
   cmp -s "$SRC/$f" "change-board/$f" || echo "다름: $f"
 done

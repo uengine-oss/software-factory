@@ -54,7 +54,8 @@ def short_path(p):
     if not p:
         return ""
     home = config.HOME
-    return "~" + p[len(home):] if p == home or p.startswith((home + "/", home + os.sep)) else p
+    out = "~" + p[len(home):] if p == home or p.startswith((home + "/", home + os.sep)) else p
+    return out.replace(os.sep, "/") if os.sep != "/" else out
 
 
 def docs_text(d):

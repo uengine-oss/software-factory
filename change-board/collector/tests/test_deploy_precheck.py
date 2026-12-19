@@ -60,7 +60,7 @@ GOOD_DEPLOY = {"prod_sql": [{"file": "server/sql/078_trash.sql", "verify": "serv
                "deploy_check": {"workflow": "notes-build-and-deploy", "url": "https://example.org/notes/", "bundle_text": "휴지통"}}
 
 
-@unittest.skipUnless(_new_script(), "review-request.sh 새 판(deploy.json 미리 보기) 없음")
+@unittest.skipUnless(_new_script() and H.BASH, "review-request.sh 새 판(deploy.json 미리 보기) 또는 bash 없음")
 class DeployPrecheckTest(unittest.TestCase):
 
     def setUp(self):
@@ -90,7 +90,7 @@ class DeployPrecheckTest(unittest.TestCase):
 
     def run_script(self, *args):
         e = dict(os.environ, CHANGEBOARD_OPENSPEC=os.path.join(self.root, "없는-openspec"))   # archive 미리 보기 건너뜀
-        return subprocess.run(["bash", REVIEW_SCRIPT, self.ch, "--at", "2026-12-07 10:00"] + list(args), stdout=subprocess.PIPE,
+        return subprocess.run([H.BASH, REVIEW_SCRIPT, self.ch, "--at", "2026-12-07 10:00"] + list(args), stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True, timeout=120, env=e)
 
     def refused(self, *needles):

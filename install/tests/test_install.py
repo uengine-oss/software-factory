@@ -37,7 +37,10 @@ class InstallTests(unittest.TestCase):
             (root / ".env").write_text("<YOUR_ORG>")
             (root / ".change-board").mkdir()
             (root / ".change-board/token.json").write_text("<YOUR_ORG>")
-            (root / "linked.md").symlink_to(root / ".env")
+            try:
+                (root / "linked.md").symlink_to(root / ".env")
+            except OSError:                     # Windows 에서 심볼릭 링크를 만들 권한이 없으면 그 경우만 빼고 본다
+                pass
             (root / "install/values.txt").write_text("<YOUR_ORG>=Example\n")
             fill = load_fill()
             with patch.object(fill, "ROOT", temp), patch.object(sys, "argv", ["fill", str(root / "install/values.txt")]), contextlib.redirect_stdout(io.StringIO()):
@@ -55,7 +58,8 @@ class InstallTests(unittest.TestCase):
             self.assertEqual((root / ".env").read_text(), "<YOUR_ORG>")
 
     def test_python_fallback_is_warning(self):
-        with patch.dict(os.environ, {"DOCTOR_PY_FALLBACK": "/usr/bin/python3"}), patch.object(doctor, "have", return_value=False), patch.object(doctor, "AS_JSON", True), patch.object(doctor, "RESULTS", []):
+        # (맥 · 리눅스 판정 — Windows 에서는 python3 가 없는 것이 보통이라 경고하지 않는다)
+        with patch.dict(os.environ, {"DOCTOR_PY_FALLBACK": "/usr/bin/python3"}), patch.object(doctor, "WINDOWS", False), patch.object(doctor, "have", return_value=False), patch.object(doctor, "AS_JSON", True), patch.object(doctor, "RESULTS", []):
             doctor.check_prereqs()
             self.assertEqual(next(r["level"] for r in doctor.RESULTS if r["area"] == "파이썬"), "경고")
 

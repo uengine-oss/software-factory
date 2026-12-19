@@ -19,7 +19,7 @@ SCRIPT = os.environ.get("CHANGEBOARD_NEW_CHANGE") or os.path.join(config.TOOLS_D
 COLLECT = os.path.join(config.COLLECTOR_DIR, "collect.py")
 
 
-@unittest.skipUnless(os.path.isfile(SCRIPT) and shutil.which("openspec"), "new-change.sh 또는 openspec CLI 없음")
+@unittest.skipUnless(os.path.isfile(SCRIPT) and shutil.which("openspec") and H.BASH, "new-change.sh · openspec CLI · bash 가운데 없는 것이 있음")
 class NewChangeScriptTest(unittest.TestCase):
     def setUp(self):
         self.env = H.TempEnv().__enter__()
@@ -49,7 +49,7 @@ class NewChangeScriptTest(unittest.TestCase):
         return events.fingerprints(rows)[0]
 
     def run_script(self, *extra, name="add-trash-bin"):
-        args = ["bash", SCRIPT, "--repo", self.repo, "--name", name, "--title", "휴지통", "--request-file", self.req,
+        args = [H.BASH, SCRIPT, "--repo", self.repo, "--name", name, "--title", "휴지통", "--request-file", self.req,
                 "--base", "main", "--source", "대시보드 · po"] + list(extra)
         return subprocess.run(args, env=self.envv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
 
@@ -117,7 +117,7 @@ class NewChangeScriptTest(unittest.TestCase):
         other = os.path.join(self.root, "notes-other")
         H.git(self.repo, "worktree", "add", "-q", "-b", "feat/other", other)
         self.envv["CHANGEBOARD_COLLECT"] = COLLECT
-        args = ["bash", SCRIPT, "--repo", other, "--name", "x-one", "--title", "엑스", "--request-file", self.req,
+        args = [H.BASH, SCRIPT, "--repo", other, "--name", "x-one", "--title", "엑스", "--request-file", self.req,
                 "--no-worktree", "--event-fp", fp]
         p = subprocess.run(args, env=self.envv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
         self.assertEqual(p.returncode, 0, p.stderr)
@@ -137,7 +137,7 @@ class NewChangeScriptTest(unittest.TestCase):
         return rows, events.fingerprints(rows)[0]
 
     def run_raw(self, *args):
-        return subprocess.run(["bash", SCRIPT, "--repo", self.repo, "--base", "main"] + list(args), env=self.envv,
+        return subprocess.run([H.BASH, SCRIPT, "--repo", self.repo, "--base", "main"] + list(args), env=self.envv,
                               stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
 
     def write(self, name, text):
@@ -267,7 +267,7 @@ class NewChangeScriptTest(unittest.TestCase):
 REVIEW_SCRIPT = os.environ.get("CHANGEBOARD_REVIEW_REQUEST") or os.path.join(config.TOOLS_DIR, "review-request.sh")
 
 
-@unittest.skipUnless(os.path.isfile(REVIEW_SCRIPT), "review-request.sh 없음")
+@unittest.skipUnless(os.path.isfile(REVIEW_SCRIPT) and H.BASH, "review-request.sh 또는 bash 없음")
 class ReviewRequestScriptTest(unittest.TestCase):
     """(v1.3 「검수 요청」) review-request.sh 가 쓰는 줄 = 수집기가 읽는 줄(textutil.review_requested)."""
 
@@ -281,7 +281,7 @@ class ReviewRequestScriptTest(unittest.TestCase):
         self.env.__exit__()
 
     def run_script(self, *args):
-        return subprocess.run(["bash", REVIEW_SCRIPT] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        return subprocess.run([H.BASH, REVIEW_SCRIPT] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               text=True, timeout=60)
 
     def read(self):
