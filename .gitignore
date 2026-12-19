@@ -1,0 +1,32 @@
+.env
+.env.*
+!install/env.example
+# 개인 설정 · 회사별 실제 설정(예시 파일만 커밋한다)
+.claude/settings.local.json
+install/values.txt
+.claude/tools/rec.lock/
+.claude/skills/service-deploy/deploy.conf
+.claude/skills/video-cleanup/scripts/config.json
+.claude/skills/worktree-cleanup/scripts/config.json
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+# 영상 · 녹화 · 시험 결과물(원본은 드라이브로 — video-cleanup)
+out/
+rec/
+*.mp4
+*.webm
+*.wav
+test-results/
+playwright-report/
+# 영상 도구(.claude/tools/video) — 회사 설정(견본 video.config.example.json 만 커밋), 편집 중간물 · 확인용 프레임
+.claude/tools/video/video.config.json
+.claude/tools/video/examples/*/ed/
+.claude/tools/video/examples/*/frames/
+.claude/tools/video/examples/*/narration/
+# change 보드 — 이 맥의 상태 · 설정(토큰) · 등록 저장소 목록 · 시험 사진
+.change-board/
+change-board/collector/repos.json
+change-board/dashboard/shots/
+change-board/dashboard/node_modules/

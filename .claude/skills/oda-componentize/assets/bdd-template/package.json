@@ -1,0 +1,11 @@
+{
+  "name": "oda-component-bdd",
+  "version": "1.0.0",
+  "description": "BDD lifecycle tests for an ODA Component (generic template)",
+  "type": "module",
+  "scripts": { "test": "cucumber-js" },
+  "devDependencies": {
+    "@cucumber/cucumber": "^10.9.0",
+    "chai": "^5.1.1"
+  }
+}

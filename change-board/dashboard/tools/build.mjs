@@ -1,0 +1,161 @@
+// change 보드 대시보드 빌드 — 정적 파일 한 폴더(index.html · app.js · sheets.js · sw.js · manifest · 아이콘).
+//   배포판:   node dashboard/tools/build.mjs <출력 폴더> --client-id <OAuth 웹 클라이언트 ID> [--domain <회사 도메인>] --base /change-board/ [--sheet-id <ID>]
+//   미리 보기: node dashboard/tools/build.mjs <출력 폴더> --preview <snapshot.json> [--docs-from-worktrees]   (로컬 전용 — 로그인 · 시트 없음)
+// 시트 ID 를 안 주면 수집기 설정 폴더(CHANGEBOARD_CONFIG_DIR, 기본 <작업 공간>/.change-board/config)의 sheet.json(수집기가 만든다)에서,
+// 도메인을 안 주면 CHANGEBOARD_DOMAIN 에서, 클라이언트 ID 를 안 주면 CHANGEBOARD_CLIENT_ID 에서 읽는다(환경 변수 > 작업 공간 .env).
+// 도메인이 비면 회사 계정 제한 없이(시트를 볼 수 있는 계정이면) 들어온다. 클라이언트 ID · 시트 ID 는 공개값이다(누가 시트를 읽을 수
+// 있는지는 Google 이 정한다) — 비밀값은 쓰지 않는다.
+// 미리 보기는 이 인자로만 켜진다: 배포판에는 preview.js · 데이터가 없고, 미리 보기판에는 sheets.js · 서비스 워커가 없다. 미리 보기판은 실제
+// 데이터를 담을 수 있으므로 공개 위치(홈페이지 저장소 · *.github.io)에는 쓰지 않는다 — 그런 곳이면 멈춘다.
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import crypto from 'node:crypto'
+import { fileURLToPath } from 'node:url'
+import { iconSet } from './icons.mjs'
+
+const HERE = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
+const argv = process.argv.slice(2)
+const out = argv[0]
+const USAGE = 'usage: node dashboard/tools/build.mjs <out-dir> --client-id <id> [--domain <company.example>] [--base /change-board/] [--sheet-id <id>]\n' +
+  '       node dashboard/tools/build.mjs <out-dir> --preview <snapshot.json>'
+if (!out || out.startsWith('--')) { console.error(USAGE); process.exit(2) }
+const opt = (k, d) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : d }
+// 작업 공간 .env 의 CHANGEBOARD_* (비밀값 · 자리표시자 · 빈 값은 읽지 않음) — 환경 변수가 먼저
+const WS = path.dirname(path.dirname(HERE))
+const ENV = (() => {
+  const out = {}
+  try {
+    for (let line of fs.readFileSync(process.env.CHANGEBOARD_ENV_FILE || path.join(WS, '.env'), 'utf8').split(/\r?\n/)) {
+      line = line.trim().replace(/^export\s+/, '')
+      const m = /^(CHANGEBOARD_[A-Z0-9_]+)=(.*)$/.exec(line)
+      if (!m || /KEY|TOKEN|SECRET|PASS/i.test(m[1].slice(12))) continue
+      let v = m[2].trim().replace(/^(['"])(.*)\1$/, '$2')
+      if (!v || /<[A-Z][A-Z0-9_]*>/.test(v)) continue
+      if (v === '~' || v.startsWith('~/')) v = path.join(os.homedir(), v.slice(1))
+      out[m[1]] = v
+    }
+  } catch { /* .env 없음 */ }
+  return out
+})()
+const envv = (k, d = '') => process.env[k] || ENV[k] || d
+const has = (k) => argv.includes(k)
+const preview = opt('--preview', '')
+const outAbs = path.resolve(out)
+
+const LIGHT_PAGE = '#f4f5f7', DARK_PAGE = '#0b0b0b'
+const APP_NAME = '소프트웨어 공장', APP_SHORT = '소프트웨어 공장'
+const GATE_CSS = `
+.cb-gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 16px; background: var(--page); }
+.cb-gate[hidden] { display: none; }
+.cb-card { width: min(420px, 100%); padding: 28px 24px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-lg); display: grid; gap: 12px; }
+.cb-card h2 { margin: 0; font-size: 20px; }
+.cb-sub { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.55; }
+.cb-msg { margin: 0; min-height: 1em; font-size: 13px; color: var(--ink-2); }
+.cb-msg.bad { color: var(--crit); }
+.cb-foot { margin: 4px 0 0; font-size: 12px; color: var(--ink-3); }
+.cb-in { justify-self: start; }
+.cb-who { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--ink-2); }
+.cb-name { max-width: 14ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 640px) { .cb-name { display: none; } }
+`
+
+let html = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8')
+if (!html.includes('</head>') || !html.includes('<!--CB:SOURCE-->')) throw new Error('index.html 에 </head> 또는 <!--CB:SOURCE--> 가 없어요')
+fs.mkdirSync(outAbs, { recursive: true })
+const copy = (f, to = f) => fs.copyFileSync(path.join(HERE, f), path.join(outAbs, to))
+const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c')
+
+if (preview) {
+  // ---------- 미리 보기(로컬 전용) ----------
+  for (let d = outAbs; d !== path.dirname(d); d = path.dirname(d)) {
+    if (/\.github\.io$/i.test(path.basename(d)) || fs.existsSync(path.join(d, 'CNAME'))) {
+      console.error(`미리 보기판은 실제 데이터를 담을 수 있어 공개 위치에 쓰지 않아요: ${d}`); process.exit(2)
+    }
+  }
+  const snap = JSON.parse(fs.readFileSync(preview, 'utf8'))
+  const docs = {}
+  let nDocs = 0
+  const CUT = 45000
+  const body = (t) => (t.length > CUT ? t.slice(0, CUT) + '…(잘림)' : t)
+  for (const c of snap.changes || []) {
+    // 문서 본문: 스냅숏에 있으면(docBodies) 그것, 없으면 작업 트리의 change 폴더(archive 아래 포함)에서 — 시트 「문서」 탭과 같은 모양으로
+    let list = Array.isArray(c.docBodies) ? c.docBodies.map((d) => ({ doc: d.doc, body: body(String(d.body || '')) })) : null
+    if (!list) {
+      list = []
+      const root = c.where && c.where.worktree
+      const cands = root ? [path.join(root, 'openspec/changes', c.name)] : []
+      if (root && fs.existsSync(path.join(root, 'openspec/changes/archive'))) {
+        for (const a of fs.readdirSync(path.join(root, 'openspec/changes/archive'))) if (a.endsWith('-' + c.name)) cands.push(path.join(root, 'openspec/changes/archive', a))
+      }
+      const dir = cands.find((d) => fs.existsSync(d))
+      if (dir) {
+        const rd = (f) => fs.readFileSync(f, 'utf8')
+        for (const f of ['proposal', 'design']) if (fs.existsSync(path.join(dir, f + '.md'))) list.push({ doc: f, body: body(rd(path.join(dir, f + '.md'))) })
+        const sd = path.join(dir, 'specs')
+        if (fs.existsSync(sd)) for (const cap of fs.readdirSync(sd).sort()) { const f = path.join(sd, cap, 'spec.md'); if (fs.existsSync(f)) list.push({ doc: 'spec:' + cap, body: body(rd(f)) }) }
+        for (const f of ['tasks', 'record']) if (fs.existsSync(path.join(dir, f + '.md'))) list.push({ doc: f, body: body(rd(path.join(dir, f + '.md'))) })
+      }
+    }
+    if (list.length) { docs[c.key] = list; nDocs += list.length }
+  }
+  const head = `<meta name="robots" content="noindex,nofollow">\n<script>window.CB_CONFIG = ${json({ preview: true })};</script>\n`
+  html = html.replace('</head>', `${head}</head>`).replace('<!--CB:SOURCE-->', '<script src="preview-data.js"></script>\n<script src="preview.js"></script>')
+  fs.writeFileSync(path.join(outAbs, 'index.html'), html)
+  copy('app.js'); copy('preview.js')
+  fs.writeFileSync(path.join(outAbs, 'preview-data.js'), `window.CB_PREVIEW = ${json({ snapshot: snap, docs })};\n`)
+  for (const f of ['sheets.js', 'sw.js', 'manifest.webmanifest']) fs.rmSync(path.join(outAbs, f), { force: true })
+  console.log(`built preview ${outAbs} (change ${(snap.changes || []).length}개 · 문서 ${nDocs}개 · 로컬 전용, 로그인 · 시트 없음)`)
+  process.exit(0)
+}
+
+// ---------- 배포판 ----------
+let sheetId = opt('--sheet-id', '')
+if (!sheetId) {
+  const f = path.join(envv('CHANGEBOARD_CONFIG_DIR', path.join(WS, '.change-board', 'config')), 'sheet.json')
+  try { const j = JSON.parse(fs.readFileSync(f, 'utf8')); sheetId = j.spreadsheet_id || j.spreadsheetId || j.sheet_id || j.sheetId || j.id || '' } catch { sheetId = '' }
+}
+if (!sheetId) { console.error('시트 ID 가 없어요 — --sheet-id 를 주거나 수집기가 설정 폴더의 sheet.json 을 만든 뒤(첫 회차) 다시 하세요.'); process.exit(2) }
+if (!/^[A-Za-z0-9_-]{20,}$/.test(sheetId)) { console.error('시트 ID 모양이 이상해요(값은 숨김)'); process.exit(2) }
+const clientId = opt('--client-id', process.env.CB_CLIENT_ID || envv('CHANGEBOARD_CLIENT_ID'))
+if (clientId && !/^[\w.-]+\.apps\.googleusercontent\.com$/.test(clientId)) { console.error('클라이언트 ID 모양이 이상해요: ' + clientId); process.exit(2) }
+const cfg = { clientId, sheetId, domain: opt('--domain', envv('CHANGEBOARD_DOMAIN')) }
+if (has('--redirect')) cfg.signIn = 'redirect'
+let base = opt('--base', '/change-board/')
+if (!base.startsWith('/')) base = '/' + base
+if (!base.endsWith('/')) base += '/'
+
+const head = `<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="${LIGHT_PAGE}" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="${DARK_PAGE}" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="${APP_SHORT}">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>${GATE_CSS}</style>
+<script>window.CB_CONFIG = ${json(cfg)};</script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+`
+html = html.replace('</head>', `${head}</head>`).replace('<!--CB:SOURCE-->', '<script src="sheets.js"></script>')
+fs.writeFileSync(path.join(outAbs, 'index.html'), html)
+copy('app.js'); copy('sheets.js')
+for (const f of ['preview.js', 'preview-data.js']) fs.rmSync(path.join(outAbs, f), { force: true })
+const manifest = {
+  id: base, name: APP_NAME, short_name: APP_SHORT, description: '여러 저장소의 열린 OpenSpec change 를 단계별로 보는 보드(읽기 전용)',
+  lang: 'ko', dir: 'ltr', start_url: base, scope: base, display: 'standalone', orientation: 'any',
+  background_color: LIGHT_PAGE, theme_color: LIGHT_PAGE,
+  icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+    { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+    { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' }],
+}
+fs.writeFileSync(path.join(outAbs, 'manifest.webmanifest'), JSON.stringify(manifest, null, 1) + '\n')
+for (const [name, bytes] of iconSet()) fs.writeFileSync(path.join(outAbs, name), bytes)
+const SHELL = ['./', 'index.html', 'app.js', 'sheets.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
+const h = crypto.createHash('sha256')
+for (const f of SHELL.slice(1)) h.update(f + '\0').update(fs.readFileSync(path.join(outAbs, f)))
+const version = h.digest('hex').slice(0, 12)
+fs.writeFileSync(path.join(outAbs, 'sw.js'), fs.readFileSync(path.join(HERE, 'sw.js'), 'utf8').replace('__CB_VERSION__', version).replace('__CB_SHELL__', JSON.stringify(SHELL)))
+console.log(`built ${outAbs} (client id ${clientId ? 'set' : 'NOT set — 로그인 문이 그렇다고 말함'}, domain ${cfg.domain || '(제한 없음)'}, sheet connected (ID hidden), app ${base} · shell ${version})`)

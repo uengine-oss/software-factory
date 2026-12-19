@@ -1,0 +1,9 @@
+{
+  "prod_sql": {
+    "<repos.json 약칭>": {"project_ref": "<YOUR_DB_PROJECT_REF>"}
+  },
+  "cdp": "http://127.0.0.1:<CHROME_DEBUG_PORT>",
+  "homepage": {"repo": "<YOUR_SITE_TREE>", "remote": "origin", "branch": "main"},
+  "dashboard": {"base": "/change-board/", "dir": "change-board"},
+  "k8s_repos": ["<YOUR_GITHUB_ORG>/<YOUR_DEPLOY_REPO>"]
+}

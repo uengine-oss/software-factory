@@ -1,0 +1,109 @@
+{
+  "remote": "<YOUR_DRIVE_REMOTE>:",
+  "top_folder": "영상 원본",
+  "roots": [
+    {
+      "path": "<YOUR_WORKSPACE>",
+      "prefix": ""
+    },
+    {
+      "path": "<ANOTHER_REPO_FOLDER>",
+      "prefix": "<SHORT_PREFIX>"
+    }
+  ],
+  "never": [
+    "~/Downloads",
+    "~/Movies",
+    "~/Desktop",
+    "~/Documents",
+    "~/Library",
+    "~/.claude",
+    "/private/tmp"
+  ],
+  "never_name_prefixes": [
+    "화면 기록",
+    "Screen Recording"
+  ],
+  "skip_dirs": [
+    "node_modules",
+    ".git",
+    ".venv",
+    ".venv-*",
+    "venv",
+    "__pycache__",
+    "dist",
+    "site-packages"
+  ],
+  "skip_hidden_dirs": true,
+  "markers": [
+    "sections.json",
+    "cut.json",
+    "narration.json",
+    "youtube.json"
+  ],
+  "chapter_marker": {
+    "file": "build.py",
+    "dir": "scripts"
+  },
+  "media_ext": [
+    ".mp4",
+    ".mov",
+    ".webm",
+    ".mkv",
+    ".wav",
+    ".mp3",
+    ".m4a",
+    ".aac",
+    ".y4m",
+    ".raw",
+    ".flac",
+    ".ogg"
+  ],
+  "image_ext": [
+    ".jpg",
+    ".jpeg",
+    ".png",
+    ".webp",
+    ".gif"
+  ],
+  "tool_dirs": [
+    "rec*",
+    "ed",
+    "out*",
+    "frames",
+    "capture*",
+    "cam",
+    "narration*",
+    "wav*",
+    "voices"
+  ],
+  "older_days": 7,
+  "min_older_days": 1,
+  "state_dir": "~/.claude/video-cleanup",
+  "disk_path": "~",
+  "rclone": "rclone",
+  "rclone_copy_args": [
+    "--transfers",
+    "2",
+    "--checkers",
+    "2",
+    "--drive-chunk-size",
+    "256M",
+    "--retries",
+    "10",
+    "--retries-sleep",
+    "30s"
+  ],
+  "rclone_check_args": [
+    "--checkers",
+    "2",
+    "--retries",
+    "5"
+  ],
+  "rclone_global_args": [
+    "--tpslimit",
+    "2",
+    "--low-level-retries",
+    "30"
+  ]
+}

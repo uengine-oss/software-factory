@@ -1,0 +1,27 @@
+{
+  "feature": "rev<MMDD>-screen-review",
+  "repo": "<YOUR_WORKSPACE>/wt/rev<MMDD>",
+  "branch": "fix/rev<MMDD>",
+  "plan": "<scratchpad>/rec-<시각>/findings.md",
+  "tests": {
+    "unit": ["src/<영역>/<이름>.test.js"],
+    "e2e": ["playwright/e2e/rev<MMDD>/rev<MMDD>.spec.ts"],
+    "run": "npm run test:unit"
+  },
+  "regression": {"skip": "화면 검토 회차의 회귀는 Playwright 묶음(tests.e2e)과 스펙 e2e/README 표로 대신한다"},
+  "spec": {
+    "spec_repo": "<YOUR_WORKSPACE>/<YOUR_SPEC_REPO>-wt",
+    "id": "<서비스>_<기능>"
+  },
+  "videos": {"skip": "장 영상은 tutorial-video-studio 로 — 기능 소개 영상이 필요할 때만 채운다"},
+  "tutorial": {
+    "site": "<scratchpad>/site-wt",
+    "docs": "<docs>",
+    "out": "<out>",
+    "chapter": "<장 slug>",
+    "english": {"skip": "영문판은 다음 영문 동기화 때"}
+  },
+  "product_page": {"skip": "화면 검토 회차는 제품 페이지를 바꾸지 않는다(새 기능이면 채운다)"},
+  "changelog": {"skip": "화면 저장소에 CHANGELOG 가 없으면 결정 기록 D 번호로 대신"},
+  "memory": "<자동 메모리 폴더>/ux-review-<MMDD>.md"
+}

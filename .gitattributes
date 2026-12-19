@@ -1,0 +1,49 @@
+# 줄바꿈을 운영체제와 상관없이 고정한다(Windows 의 core.autocrlf=true 가 .sh 를 CRLF 로 바꿔 bash 가 「$'\r': command not found」로 멈추는 것을 막는다).
+# 이미 CRLF 로 받은 폴더는: git rm -r --cached -q . && git reset --hard   (docs/tutorial/13 「문제 해결」)
+* text=auto eol=lf
+
+# 셸 · 파이썬 · 노드 · 설정 · 문서 — 늘 LF
+*.sh     text eol=lf
+*.bash   text eol=lf
+*.py     text eol=lf
+*.mjs    text eol=lf
+*.js     text eol=lf
+*.json   text eol=lf
+*.yml    text eol=lf
+*.yaml   text eol=lf
+*.md     text eol=lf
+*.txt    text eol=lf
+*.html   text eol=lf
+*.css    text eol=lf
+*.example text eol=lf
+.env*    text eol=lf
+
+# Windows 전용 스크립트 — CRLF(Windows PowerShell 5.1 · cmd 가 그대로 읽는다)
+*.ps1    text eol=crlf
+*.psm1   text eol=crlf
+*.cmd    text eol=crlf
+*.bat    text eol=crlf
+
+# 바이너리
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.webp binary
+*.ico  binary
+*.pdf  binary
+*.mp3  binary
+*.mp4  binary
+*.webm binary
+*.wav  binary
+*.m4a  binary
+*.docx binary
+*.xlsx binary
+*.pptx binary
+*.hwpx binary
+*.zip  binary
+*.gz   binary
+*.ttf  binary
+*.otf  binary
+*.woff binary
+*.woff2 binary

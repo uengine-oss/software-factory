@@ -1,0 +1,99 @@
+{
+  "repos": [
+    {
+      "path": "<YOUR_WORKSPACE>/<YOUR_PRODUCT_REPO>",
+      "github": "<YOUR_GITHUB_ORG>/<YOUR_PRODUCT_REPO>"
+    }
+  ],
+  "keep": [
+    "<YOUR_WORKSPACE>/<A_WORKTREE_TO_KEEP>"
+  ],
+  "remote": "origin",
+  "idle_days": 2,
+  "min_idle_days": 1,
+  "fetch": true,
+  "fetch_timeout": 300,
+  "protected_branches": [
+    "main",
+    "master",
+    "develop",
+    "dev"
+  ],
+  "link_depth": 3,
+  "link_roots": [
+    {
+      "path": "~",
+      "depth": 3
+    }
+  ],
+  "discover_roots": [
+    {
+      "path": "~",
+      "depth": 3
+    }
+  ],
+  "skip_dirs": [
+    ".git",
+    ".Trash",
+    "__pycache__",
+    ".venv",
+    ".venv-*",
+    "venv",
+    "site-packages",
+    ".cache",
+    ".npm",
+    ".pnpm-store",
+    ".gradle",
+    ".m2",
+    ".cargo",
+    ".rustup"
+  ],
+  "skip_paths": [
+    "~/Library",
+    "~/Desktop",
+    "~/Documents",
+    "~/Downloads",
+    "~/Movies",
+    "~/Music",
+    "~/Pictures",
+    "~/Applications",
+    "~/.Trash"
+  ],
+  "ignored_skip_dirs": [
+    "node_modules",
+    ".venv",
+    ".venv-*",
+    "venv",
+    "__pycache__",
+    "site-packages",
+    ".pnpm-store",
+    ".cache"
+  ],
+  "ignored_walk_limit": 200000,
+  "media_ext": [
+    ".mp4",
+    ".mov",
+    ".webm",
+    ".mkv",
+    ".wav",
+    ".mp3",
+    ".m4a",
+    ".aac",
+    ".y4m",
+    ".flac",
+    ".ogg"
+  ],
+  "disposable_links": [
+    "node_modules",
+    "*/node_modules"
+  ],
+  "check_processes": true,
+  "check_docker": true,
+  "workers": 6,
+  "state_dir": "~/.claude/worktree-cleanup",
+  "disk_path": "~",
+  "git": "git",
+  "gh": "gh",
+  "lsof": "lsof",
+  "docker": "docker"
+}

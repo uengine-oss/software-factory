@@ -1,0 +1,36 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"NanumGothic","Nanum Gothic","Apple SD Gothic Neo",sans-serif;background:#fff;color:#12161A;padding:22px}
+.wrap{width:1000px}
+h1.t{font-size:25px;font-weight:800;letter-spacing:-.5px;margin-bottom:6px}
+p.s{font-size:15.5px;color:#4B535B;margin-bottom:16px;line-height:1.52}
+.layer{border:2px solid;border-radius:10px;padding:11px 13px;margin-bottom:9px;position:relative}
+.lh{display:flex;align-items:baseline;gap:9px;margin-bottom:9px}
+.num{width:26px;height:26px;border-radius:6px;color:#fff;font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:0 0 auto;align-self:center}
+.lt{font-size:18.5px;font-weight:800;letter-spacing:-.4px}
+.lsub{font-size:14px;color:#5B636B;font-weight:700}
+.row{display:flex;gap:7px;flex-wrap:nowrap}
+.chip{background:#fff;border:1.5px solid #CFD4DA;border-radius:7px;padding:7px 8px;font-size:15px;font-weight:700;line-height:1.35;flex:1 1 0;min-width:0;text-align:center}
+.chip b{display:block;font-size:15.5px;font-weight:800}
+.chip i{display:block;font-style:normal;font-size:13px;color:#5B636B;font-weight:600;margin-top:3px}
+.mod{position:absolute;right:11px;top:10px;font-size:13px;font-weight:800;color:#fff;background:#333A41;border-radius:5px;padding:2px 8px}
+.arrow{text-align:center;font-size:14px;color:#8A929A;font-weight:700;line-height:1;margin:-4px 0 6px}
+.gov{border:2px solid #7E858C;background:#F1F2F3;border-radius:10px;padding:11px;width:210px;flex:0 0 210px;display:flex;flex-direction:column;gap:7px}
+.govi{background:#fff;border:1.4px solid #C4C9CE;border-radius:7px;padding:7px 9px;font-size:14px;font-weight:800;line-height:1.35}
+.govi i{display:block;font-style:normal;font-size:12.4px;color:#5B636B;font-weight:600;margin-top:3px}
+.legend{margin-top:14px;font-size:13.4px;color:#5B636B;line-height:1.6;border-top:1.4px solid #E0E4E8;padding-top:9px;font-weight:600}
+.zone{border:2px solid;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.zt{font-size:17px;font-weight:800;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;letter-spacing:-.3px}
+.zt em{font-style:normal;font-size:13px;font-weight:800;color:#fff;padding:3px 9px;border-radius:5px}
+.box{background:#fff;border:1.5px solid #CFD4DA;border-radius:7px;padding:7px 9px;font-size:14.6px;line-height:1.4;flex:1 1 0;min-width:0}
+.box b{display:block;font-size:15px;font-weight:800;margin-bottom:2px}
+.box i{font-style:normal;color:#5B636B;font-size:13px;font-weight:600}
+.if{text-align:center;font-size:14px;font-weight:800;color:#333A41;background:#EEF1F4;border:1.4px dashed #B0B8C0;border-radius:6px;padding:5px 0;margin:7px 0}
+
+h1.t{font-family:"NanumMyeongjoExtraBold","Nanum Myeongjo",serif;font-weight:800;letter-spacing:-.6px}
+.lt,.zt>span,.ct,.th{font-family:"NanumMyeongjoExtraBold","Nanum Myeongjo",serif;font-weight:800;letter-spacing:-.3px}
+.hd{font-family:"NanumMyeongjoExtraBold","Nanum Myeongjo",serif}
+.org{font-family:"NanumMyeongjoExtraBold","Nanum Myeongjo",serif}
+p.s{font-family:"NanumGothic","Nanum Gothic",sans-serif}
+.chip,.chip b,.chip i,.box,.box b,.box i,.govi,.item,.cell{word-break:keep-all}
+.chip b{font-size:14.4px}
+.chip{font-size:14.4px;padding:7px 6px}

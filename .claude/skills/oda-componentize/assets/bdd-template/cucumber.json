@@ -1,0 +1,7 @@
+{
+  "default": {
+    "import": ["features/steps/*.mjs"],
+    "paths": ["features/*.feature"],
+    "format": ["progress-bar", "summary"]
+  }
+}

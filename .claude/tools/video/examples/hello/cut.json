@@ -1,0 +1,13 @@
+{
+ "say": {
+  "한 개": "1개",
+  "영 개": "0개"
+ },
+ "thumb": "added+1",
+ "thumb_video": "main",
+ "sections": {
+  "intro": [["main", "start-1.2", "start"]],
+  "add": [["main", "start", "typed"], ["main", "typed", "added+2", 2.0]],
+  "done": [["main", "added+2", "end"]]
+ }
+}

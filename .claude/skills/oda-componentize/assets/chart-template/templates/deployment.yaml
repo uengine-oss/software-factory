@@ -1,0 +1,51 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{.Release.Name}}-impl
+  labels:
+    oda.tmforum.org/componentName: {{.Release.Name}}-{{.Values.component.name}}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      impl: {{.Release.Name}}-impl
+  template:
+    metadata:
+      labels:
+        app: {{.Release.Name}}-{{.Values.component.name}}
+        impl: {{.Release.Name}}-impl
+        version: {{.Values.image.versionlabel}}
+    spec:
+      containers:
+        - name: {{.Release.Name}}-impl
+          image: "{{.Values.image.repository}}:{{.Values.image.tag}}"
+          imagePullPolicy: {{.Values.image.pullPolicy}}
+          env:
+            - name: COMPONENT_PREFIX
+              value: /{{.Release.Name}}-{{.Values.component.name}}
+            - name: COMPONENT_NAME
+              value: {{.Release.Name}}-{{.Values.component.name}}
+            - name: RELEASE_NAME
+              value: {{.Release.Name}}
+          ports:
+            - name: http-impl
+              containerPort: {{.Values.containerPort}}
+          startupProbe:
+            httpGet:
+              path: /{{.Release.Name}}-{{.Values.component.name}}{{.Values.core.probeSuffix}}
+              port: {{.Values.containerPort}}
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            failureThreshold: 30
+          {{- if .Values.health.enabled }}
+          readinessProbe:
+            httpGet:
+              path: /{{.Release.Name}}-{{.Values.component.name}}{{.Values.health.readinessSuffix}}
+              port: {{.Values.containerPort}}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /{{.Release.Name}}-{{.Values.component.name}}{{.Values.health.livenessSuffix}}
+              port: {{.Values.containerPort}}
+            periodSeconds: 15
+          {{- end }}

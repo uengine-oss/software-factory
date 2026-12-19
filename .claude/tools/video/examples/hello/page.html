@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>할 일 — 영상 도구 예제</title>
+<style>
+  :root { --fg:#1d2129; --dim:#5b6270; --line:#e3e6eb; --accent:#2563eb; --bg:#f5f6f8; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--fg);
+    font-family: "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif; }
+  header { height:64px; display:flex; align-items:center; padding:0 40px; background:#fff; border-bottom:1px solid var(--line);
+    font-weight:700; font-size:20px; gap:12px; }
+  header .dot { width:14px; height:14px; border-radius:50%; background:var(--accent); }
+  main { max-width:760px; margin:56px auto; background:#fff; border:1px solid var(--line); border-radius:18px; padding:36px 40px; }
+  h1 { margin:0 0 6px; font-size:30px; }
+  p.sub { margin:0 0 28px; color:var(--dim); font-size:17px; }
+  form { display:flex; gap:12px; }
+  input[type=text] { flex:1; font:inherit; font-size:19px; padding:14px 18px; border:1px solid var(--line); border-radius:12px; outline:none; }
+  input[type=text]:focus { border-color:var(--accent); box-shadow:0 0 0 3px #dbe6ff; }
+  button { font:inherit; font-size:18px; font-weight:700; padding:0 26px; border:0; border-radius:12px; background:var(--accent); color:#fff; cursor:pointer; }
+  ul { list-style:none; margin:28px 0 0; padding:0; }
+  li { display:flex; align-items:center; gap:14px; padding:16px 6px; border-bottom:1px solid var(--line); font-size:20px;
+    animation: pop .35s ease-out; }
+  li.done span { color:#a3a9b4; text-decoration:line-through; }
+  li input { width:22px; height:22px; accent-color:var(--accent); }
+  .count { margin-top:22px; color:var(--dim); font-size:16px; }
+  @keyframes pop { from { opacity:0; transform:translateY(-6px) } to { opacity:1; transform:none } }
+</style>
+</head>
+<body>
+<header><span class="dot"></span>예제 앱</header>
+<main>
+  <h1>오늘 할 일</h1>
+  <p class="sub">녹화기와 편집기가 키 없이 도는지 확인하는 작은 화면입니다.</p>
+  <form id="f">
+    <input id="t" type="text" placeholder="할 일을 적으세요" autocomplete="off">
+    <button type="submit">추가</button>
+  </form>
+  <ul id="list"></ul>
+  <div class="count" id="count">남은 일 0개</div>
+</main>
+<script>
+  const list = document.getElementById('list'), t = document.getElementById('t'), count = document.getElementById('count')
+  const refresh = () => { count.textContent = `남은 일 ${list.querySelectorAll('li:not(.done)').length}개` }
+  document.getElementById('f').addEventListener('submit', (e) => {
+    e.preventDefault()
+    const text = t.value.trim(); if (!text) return
+    const li = document.createElement('li')
+    const box = document.createElement('input'); box.type = 'checkbox'; box.setAttribute('aria-label', text + ' 끝냄')
+    box.addEventListener('change', () => { li.classList.toggle('done', box.checked); refresh() })
+    const span = document.createElement('span'); span.textContent = text
+    li.append(box, span); list.append(li); t.value = ''; refresh()
+  })
+</script>
+</body>
+</html>

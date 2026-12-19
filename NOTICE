@@ -1,0 +1,21 @@
+uEngine Software Factory
+Copyright 2026 uEngine Solutions
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE),
+except for the third-party material listed below, which keeps its own license.
+
+----------------------------------------------------------------------------
+.claude/skills/ddd-starter/
+  The modelling flow follows ddd-crew/ddd-starter-modelling-process
+  (https://github.com/ddd-crew/ddd-starter-modelling-process) by Nick Tune
+  and the DDD Crew. Material adapted from DDD Crew — including the canvas
+  templates under .claude/skills/ddd-starter/assets/templates/ (Bounded
+  Context Canvas, Aggregate Design Canvas) — is licensed under the Creative
+  Commons Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0),
+  https://creativecommons.org/licenses/by-sa/4.0/
+
+.claude/skills/lecture-studio/scripts/lab_videos/vendor/
+  highlight.js (highlight.min.js, python.min.js) and its GitHub theme
+  (github.min.css), https://highlightjs.org — BSD 3-Clause License.
+  The original license headers are kept in each file.
+----------------------------------------------------------------------------

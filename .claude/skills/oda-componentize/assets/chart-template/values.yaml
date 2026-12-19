@@ -1,0 +1,46 @@
+# Generic ODA Component values. Adjust for the project being componentized.
+component:
+  id: TMFC999                       # a TMF component id, or your own
+  name: mycomponent                 # short component name (no spaces)
+  functionalBlock: CoreCommerce
+  publicationDate: 2026-01-01T00:00:00.000Z
+  version: "1.0.0"
+
+image:
+  repository: mycomponent           # image name loaded via `kind load docker-image`
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent          # use the kind-loaded image, do not pull
+  versionlabel: mycomponent-1.0.0
+
+containerPort: 8080
+
+# coreFunction business API
+core:
+  apiName: mycoreapi
+  specUrl: "https://raw.githubusercontent.com/tmforum-apis/TMF622_ProductOrdering/master/TMF622-ProductOrdering-v4.0.0.swagger.json"
+  # path suffix appended after /{release}-{name}
+  pathSuffix: /tmf-api/productOrderingManagement/v4
+  # a GET path (incl. prefix is added by templates) used by the startup probe
+  probeSuffix: /tmf-api/productOrderingManagement/v4/productOrder
+
+# managementFunction metrics
+management:
+  metricsSuffix: /metrics
+
+# securityFunction (drives Keycloak). The app MUST serve {securityPathSuffix}/hub (POST -> 201).
+security:
+  enabled: true
+  canvasSystemRole: Admin
+  apiName: partyrole
+  specUrl: "https://raw.githubusercontent.com/tmforum-apis/TMF669_PartyRole/master/TMF669-PartyRole-v4.0.0.swagger.json"
+  pathSuffix: /tmf-api/partyRoleManagement/v4
+
+# health probe paths (Spring Boot actuator defaults; adjust per framework or set enabled:false)
+health:
+  enabled: true
+  readinessSuffix: /actuator/health/readiness
+  livenessSuffix: /actuator/health/liveness
+
+roleInitialization:
+  enabled: false
+  image: lesterthomas/roleinitialization:0.6

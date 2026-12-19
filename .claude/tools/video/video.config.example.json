@@ -1,0 +1,52 @@
+{
+  "_comment": "이 파일을 같은 폴더의 video.config.json 으로 복사해 회사 값으로 바꾼다(video.config.json 은 커밋하지 않는다). 모든 항목은 선택 — 없으면 기본값. 상대 경로는 프로젝트 루트 기준. 키 · 목소리 ID · 포트는 여기 말고 .env 에.",
+
+  "product": "<YOUR_PRODUCT>",
+  "lang": "ko",
+  "videos_dir": "demo/product",
+  "explain_dir": "demo/explain",
+  "chapters_dir": "demo/chapters",
+  "font": "",
+  "rates": { "ko": 8.5, "en": 14.9 },
+
+  "narration": {
+    "model": "eleven_multilingual_v2",
+    "settings": { "stability": 0.5, "similarity_boost": 0.75, "style": 0.0, "use_speaker_boost": true }
+  },
+
+  "rec": {
+    "web_url": "http://localhost:5173",
+    "api_url": "http://localhost:3000/api",
+    "timezone": "Asia/Seoul",
+    "caption_top": 84
+  },
+
+  "youtube": {
+    "channel": "<YOUR_YOUTUBE_CHANNEL>",
+    "product_playlist": { "ko": null, "en": null },
+    "product_url": { "ko": "https://<YOUR_DOMAIN>/<YOUR_PRODUCT_PAGE>", "en": "https://<YOUR_DOMAIN>/en/<YOUR_PRODUCT_PAGE>" },
+    "desc_footer": {
+      "ko": "제품 소개: https://<YOUR_DOMAIN>/<YOUR_PRODUCT_PAGE>\n튜토리얼: https://<YOUR_DOMAIN>/docs/<YOUR_PRODUCT>/",
+      "en": "Product: https://<YOUR_DOMAIN>/en/<YOUR_PRODUCT_PAGE>\nTutorial: https://<YOUR_DOMAIN>/en/docs/<YOUR_PRODUCT>/"
+    }
+  },
+
+  "chapters": {
+    "order_file": "demo/chapters/chapters.json",
+    "src": { "ko": "<YOUR_SITE_TREE>/tools/<YOUR_DOCS>/src", "en": "<YOUR_SITE_TREE>/tools/<YOUR_DOCS>/src-en" },
+    "tut_images": { "ko": "<YOUR_SITE_TREE>/docs/<YOUR_PRODUCT>/img", "en": "<YOUR_SITE_TREE>/en/docs/<YOUR_PRODUCT>/img" },
+    "images": "<YOUR_SITE_TREE>/images",
+    "extra": { "ko": "demo/chapters/capture/extra", "en": "demo/chapters/capture/extra-en" },
+    "demo_root": "demo",
+    "logo": "",
+    "accent": "#2563eb",
+    "accent2": "#7c6cf0",
+    "docs_url": { "ko": "https://<YOUR_DOMAIN>/docs/<YOUR_PRODUCT>/", "en": "https://<YOUR_DOMAIN>/en/docs/<YOUR_PRODUCT>/" },
+    "links": { "ko": "GitHub: https://github.com/<YOUR_GITHUB_ORG>/<YOUR_PRODUCT_REPO>", "en": "GitHub: https://github.com/<YOUR_GITHUB_ORG>/<YOUR_PRODUCT_REPO>" },
+    "playlist": { "ko": "<YOUR_PRODUCT> 튜토리얼", "en": "<YOUR_PRODUCT> Tutorial" },
+    "title_format": { "ko": "{product} 튜토리얼 {no:02d}장 · {title}", "en": "{product} Tutorial {no:02d} · {title}" },
+    "appendix_part": "부록",
+    "parts_en": { "시작하기": "Getting started", "부록": "Appendix" },
+    "say": { "ko": {}, "en": {} }
+  }
+}

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: odacomponent
+description: A generic ODA Component Helm chart produced by the oda-componentize skill
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

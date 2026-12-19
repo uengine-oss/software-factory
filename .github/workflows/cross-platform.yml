@@ -1,0 +1,104 @@
+# 운영체제별 설치 · 수집기 시험 — Linux(우분투)와 Windows(PowerShell · Git Bash). 맥은 관리자가 손으로(docs/maintainers/sync-from-source.md).
+# 사람 몫(구글 「허용」 · gh 로그인 · .env 비밀값)은 CI 에서 하지 않는다 — doctor 의 [실패] · [사람] 은 결과만 남긴다.
+name: cross-platform
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 설치(install.sh --no-video)
+        run: bash install/install.sh --no-video
+      - name: 메모리 씨앗이 Claude Code 자리에 있음
+        run: |
+          MEM="$(python3 install/claude_paths.py memory-dir)"
+          echo "$MEM"
+          case "$MEM" in "$HOME/.claude/projects/-home-runner-work-"*/memory) ;; *) echo "자리가 틀림"; exit 1;; esac
+          test "$(ls "$MEM"/*.md | wc -l)" -eq "$(ls .claude/memory/*.md | wc -l)"
+      - name: 점검(doctor --quick) — 결과만
+        run: bash install/doctor.sh --quick || true
+      - name: 수집기 시험
+        working-directory: change-board/collector
+        run: python3 -m unittest discover -s tests -t tests
+      - name: 설치 시험
+        run: python3 -m unittest discover -s install/tests
+      - name: 주기 실행(crontab) 올리기 · 상태 · 내리기
+        run: |
+          python3 change-board/collector/schedule.py install --via cron
+          crontab -l | grep -F "# changeboard:local.changeboard."
+          python3 change-board/collector/schedule.py status --via cron
+          python3 change-board/collector/schedule.py uninstall --via cron
+          ! crontab -l 2>/dev/null | grep -F "# changeboard:"
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 줄바꿈 — .sh 는 LF · .ps1 은 CRLF(.gitattributes)
+        shell: bash
+        run: |
+          git config --get core.autocrlf || true
+          ! grep -lU $'\r' install/*.sh .claude/tools/change/*.sh
+          grep -lU $'\r' install/install.ps1
+      - name: install.ps1(Windows PowerShell 5.1)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File install\install.ps1 -NoVideo
+      - name: 메모리 씨앗이 Claude Code 자리(C--… 꼴)에 있음
+        shell: pwsh
+        run: |
+          $mem = (python install/claude_paths.py memory-dir)
+          Write-Host $mem
+          if ($mem -notmatch '\\\.claude\\projects\\[A-Z]--a-[^\\]+\\memory$') { throw "자리가 틀림: $mem" }
+          $n = (Get-ChildItem "$mem\*.md").Count; $m = (Get-ChildItem .claude\memory\*.md).Count
+          if ($n -ne $m) { throw "씨앗 $m 개 중 $n 개" }
+      - name: doctor.ps1 --quick — 결과만
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File install\doctor.ps1 --quick
+          exit 0
+      - name: install.sh(Git Bash) — 같은 폴더에 다시(여러 번 돌려도 됨)
+        shell: bash
+        run: bash install/install.sh --no-video
+      - name: change 도구(Git Bash — python3 대신 python)
+        shell: bash
+        run: |
+          bash .claude/tools/change/ask.sh list
+          bash .claude/tools/change/qa.sh list
+      - name: 수집기 시험
+        shell: pwsh
+        working-directory: change-board/collector
+        run: python -m unittest discover -s tests -t tests
+      - name: 설치 시험
+        shell: pwsh
+        run: python -m unittest discover -s install/tests
+      - name: 주기 실행(작업 스케줄러) 올리기 · 한 번 돌리기 · 상태 · 내리기
+        shell: pwsh
+        run: |
+          python change-board/collector/schedule.py install
+          if ($LASTEXITCODE -ne 0) { throw "install 실패" }
+          python change-board/collector/schedule.py status
+          $label = (python -c "import sys; sys.path.insert(0, 'change-board/collector'); from changeboard import config; print(config.LAUNCHD_LABEL)")
+          schtasks /Query /TN $label /V /FO LIST
+          schtasks /Run /TN $label
+          $out = ".change-board\state\launchd.out"
+          for ($i = 0; $i -lt 30 -and -not (Test-Path $out); $i++) { Start-Sleep 2 }
+          Start-Sleep 5
+          if (-not (Test-Path $out)) { throw "작업 스케줄러가 수집기를 돌리지 않음(launchd.out 없음)" }
+          Get-Content $out -Tail 20
+          python change-board/collector/schedule.py uninstall
+          schtasks /Query /TN $label 2>$null
+          if ($LASTEXITCODE -eq 0) { throw "내리지 못함" }
+          exit 0

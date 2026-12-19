@@ -1,0 +1,23 @@
+{
+  "skill_name": "oda-componentize",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Here is a project folder with a small REST API service. Make it into an ODA Component, deploy it to the ODA Canvas on my Kind cluster, integrate it with the Canvas authentication, and verify the whole lifecycle works.",
+      "expected_output": "A Helm chart with a Component CRD (core/management/security functions), the image built and kind-loaded, the component deployed to the 'components' namespace reaching DEPLOYMENT_STATUS=Complete, identityConfig listenerRegistered=true (Keycloak), and a passing BDD/verify run.",
+      "files": ["a REST API project directory"]
+    },
+    {
+      "id": 2,
+      "prompt": "Onboard this service onto the ODA Canvas and register it with Keycloak.",
+      "expected_output": "Component installed; securityFunction declared; identityConfig shows identityProvider=Keycloak and listenerRegistered=true; the app exposes a TMF669 /hub endpoint returning 201.",
+      "files": ["a REST API project directory"]
+    },
+    {
+      "id": 3,
+      "prompt": "Run a BDD lifecycle verification of my ODA component that's already deployed in the components namespace.",
+      "expected_output": "cucumber-js suite executed against the component checking deployment Complete, ExposedAPIs ready, Keycloak listener registered, and core/management APIs responding; all scenarios pass.",
+      "files": []
+    }
+  ]
+}

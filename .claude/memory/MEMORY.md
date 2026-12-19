@@ -1,0 +1,44 @@
+- [우리 팀 프로필(회사 작성)](team-profile.md) — 결정권자·자율 수준·검토 방식·언어·모델·목소리, 빈칸은 짐작하지 말고 묻기
+- [자료 위치(회사 작성)](where-things-live.md) — 결정 기록·스펙·시험 카탈로그·소프트웨어 공장·시트·영상·설명서 위치
+- [기능은 한 묶음으로 마무리](feature-ship-bundle.md) — 구현·시험·회귀·스펙·영상·튜토리얼·제품 페이지·CHANGELOG·메모리 아홉 항목, feature-ship-studio
+- [녹화부터 보고서까지](screen-recording-review-loop.md) — 녹화 경로만 받아도 묻지 않고 받아쓰기→수정→시험→스펙→결정→배포→보고서, screen-review-ship
+- [기능마다 설명·데모 영상](explain-demo-videos-always.md) — 스펙·구현을 마치면 묻지 않고 두 편 제작, 일부 공개·record.md 「영상」
+- [작은 결함도 스펙 + 회귀로](small-fixes-spec-regression.md) — 수정마다 시나리오·F-XX-NN·카탈로그 절을 같은 PR에 반영
+- [결정 기록 남기기](decision-log-practice.md) — docs/decisions/YYYY-MM.md · D-MMDD-NN · 위임 판단 · 결정 대기 · 쓰기 전 pull
+- [요청 = change](change-first-requests.md) — 해석 proposal → new-change.sh → 위치 알림 → 곧바로 구현(「검토 후」만 계획 검토), change-board 스킬
+- [소프트웨어 공장 감시](change-board-loop.md) — 회차 시작에 watch.sh · schedule.py status, 사건은 수집기를 거쳐서만
+- [문서별 검토 역할](change-review-roles.md) — proposal=PO · spec=비즈니스 · design=아키텍트, 시트 「역할」 탭, 승인은 사람만
+- [병합은 검수로](merge-on-review.md) — 끝나면 review-request · gh pr ready → 「검수 대기」 → Accept 나 채팅 「병합해」
+- [충돌은 기본 가지만 합쳐 진행](merge-after-conflict-fix.md) — 「병합 실패」면 merge(리베이스 금지) → 시험 → 재검수 없음
+- [Accept 뒤 운영 반영](accept-means-deploy.md) — 켜면 Accept = deploy.json 반영 승인(수집기), 꺼져 있으면 운영 SQL · 사이트 · 배포를 채팅으로 묻기
+- [단순 작업은 절차 없이](simple-work-no-ceremony.md) — 내부 도구 · 보드 · 정리는 change · 작업 트리 · 영상 없이, 「고객 화면이 바뀌나?」
+- [진행을 보드에](board-progress-updates.md) — tasks.md 를 단계 계획으로, 단계마다 체크 · record.md 한 줄
+- [첨부는 change 이름 폴더로](upload-media-to-drive-by-issue.md) — 「작업 요청 첨부/<이름> · 제목」, new-change.sh --attach · attach.py
+- [설계 노트도 같은 PR로](spec-with-design-notes.md) — docs/<feature>/design.md 날짜 절, change 밖이면 record.md 에 경로
+- [ADR = change 의 design.md](adr-at-implementation.md) — Mermaid 클래스 · 시퀀스 필수, 배포가 바뀌면 배포 그림, check_mermaid
+- [병합 전 검토 회차](review-rounds-before-merge.md) — 새 문맥 검토자 → 수정 → 같은 검토자 확인 → 최종, 깨끗할 때까지
+- [사람의 승인이 필요한 일](human-approval-gates.md) — 운영 SQL·릴리스·공개 범위·메일·결제·삭제, 검사기가 막으면 우회하지 말고 묻기
+- [승인 요청 · 질문 큐](approval-asks-queue.md) — 승인할 일은 ask.sh(시트 「승인 요청」 · 대시보드 알림), 질문 · 단순 작업은 qa.sh, 답은 감시 answer · qa-*
+- [추가 연구(tech-spike)](tech-spike-research.md) — 대시보드 「추가 연구」 · 채팅 「기술 검증」 → 독립 조사 · 작은 프로토타입 · 벤치 → research/ 에 가능 · 조건부 · 불가
+- [기존 구현부터 재사용](reuse-what-exists-first.md) — 설계 전 기존 구현 검색, 계획에 「계승 매핑」, 병행 구현 금지
+- [작업 트리·병렬 에이전트](worktree-parallel-agents.md) — PR 하나에 트리 하나·커밋은 주 세션에서·스쿼시 기준·푸시 뒤 main 병합
+- [일에 맞는 모델](model-choice-per-task.md) — 구현·조사는 구현 모델, 복잡한 설계·평가만 설계 모델
+- [설계 원칙: 다중 사용자 확장](design-principle-scale-out.md) — 상태는 공유 저장소·무거운 작업은 작업자 풀·임대·상한·준비 중
+- [정규식·하드코드·프롬프트 주입 금지](no-regex-hardcode-use-skills.md) — 의미는 판단 모델(보정한 기준값), 지식은 스킬 모듈
+- [스킬 라우팅(점진적 공개)](skill-routing-progressive-disclosure.md) — 이름·설명→본문→references, 형식 규칙만 허용 목록에, 커밋 전 검사 0
+- [공개 저장소에 운영 취약점 금지](public-repo-no-live-vuln.md) — 수정 전 취약점·키 끝자리·운영 설정은 사람에게만
+- [설정은 설명서·튜토리얼에](settings-to-manuals.md) — 환경 변수·기본값·한도가 생기면 묻지 않고 설정 표에 반영
+- [한국어는 항상 윤문 모델로](korean-polish-codex.md) — codex exec, 짧은 문구까지, 「」·백틱·숫자 대조와 직접 읽기
+- [DB 용어: 표·줄 금지](db-terms-korean.md) — 테이블·행 사용, 색인·질의·열도 허용
+- [비교는 방식의 차이로](compare-by-approach-not-disparage.md) — 상대 비하 금지, 소개 페이지에 구현 현황 표 금지
+- [교재는 말로 시키기 → 화면 → 형식](tutorial-prompt-first-order.md) — 파일 직접 편집 설명 금지, 창 하나씩 → 오케스트레이터 프롬프트 → 시트 → 대시보드 → change
+- [제품 페이지도 튜토리얼과 함께](product-page-with-tutorial.md) — 새 화면·카드별 영상·갤러리, 영문판에 남은 한국어 0
+- [유료 생성은 승인 먼저](paid-generation-confirm-first.md) — 무엇을·얼마에 만들지 보여 주고 승인 뒤 생성
+- [영상은 일부 공개·알림 없이](video-upload-unlisted-silent.md) — 공개 전환 시 구독자 알림 끄기, 사이트에 실린 현재 ID만 사용
+- [데모 영상 해상도](demo-video-resolution.md) — 1280×720 × 1.5처럼 낮은 논리 해상도로 글씨를 크게
+- [나레이션 목소리 고정](narration-voice-fixed.md) — 언어마다 목소리 하나, 공용 .env는 그대로
+- [쇼츠는 휴대폰 화면으로](shorts-mobile-capture.md) — 세로 뷰포트 또는 한 열을 잘라 휴대폰 틀에 배치, 확대 콜아웃
+- [쇼츠 나레이션은 비즈니스 가치](shorts-narration-business-value.md) — 기능 묘사보다 의미, 키워드 한두 개 + 고객의 말
+- [모바일 알약 메뉴는 가로 스크롤](mobile-nav-horizontal-scroll.md) — 축소로 배치를 깨뜨리지 말고 스크롤, 마지막 탭은 살짝 잘리게
+- [제안서는 자격·전략 검토부터](proposal-strategy-review-first.md) — 참여 자격·수주 가능성 → 전략 검토 → 승인 뒤 본문 작성, si-proposal
+- [rtk 출력은 패치가 아님(선택)](rtk-output-not-raw.md) — rtk를 쓸 때만, 패치·필터링은 rtk proxy나 python

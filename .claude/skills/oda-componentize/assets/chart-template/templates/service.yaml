@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{.Release.Name}}-impl
+  labels:
+    app: {{.Release.Name}}-{{.Values.component.name}}
+    oda.tmforum.org/componentName: {{.Release.Name}}-{{.Values.component.name}}
+spec:
+  type: NodePort
+  ports:
+    - port: {{.Values.containerPort}}
+      targetPort: http-impl
+      name: http-{{.Release.Name}}-impl    # Istio requires the "http-" prefix for protocol detection
+  selector:
+    impl: {{.Release.Name}}-impl

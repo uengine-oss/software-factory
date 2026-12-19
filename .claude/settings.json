@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/tools/load-env.sh\" 2>/dev/null || true",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Bash(gh pr view*)",
+      "Bash(gh run list*)",
+      "Bash(ls*)",
+      "Bash(node --check*)",
+      "Bash(openspec list*)",
+      "Bash(openspec validate*)",
+      "Bash(openspec show*)",
+      "Bash(bash .claude/tools/change/new-change.sh*)",
+      "Bash(bash .claude/tools/change/review-request.sh*)",
+      "Bash(bash .claude/tools/change/ask.sh*)",
+      "Bash(bash .claude/tools/change/qa.sh*)",
+      "Bash(bash .claude/tools/change/watch.sh*)",
+      "Bash(python3 change-board/collector/collect.py link-request*)",
+      "Bash(python change-board/collector/collect.py link-request*)",
+      "Bash(python3 change-board/collector/schedule.py status*)",
+      "Bash(python change-board/collector/schedule.py status*)",
+      "Bash(python3 change-board/collector/launchd.py status*)",
+      "Bash(python install/doctor.py*)",
+      "Bash(python3 install/doctor.py*)",
+      "Bash(bash install/doctor.sh*)",
+      "PowerShell(python change-board/collector/collect.py link-request*)",
+      "PowerShell(python change-board/collector/schedule.py status*)",
+      "PowerShell(python install/doctor.py*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./**/.env)",
+      "Read(./.change-board/config/**)"
+    ]
+  }
+}
