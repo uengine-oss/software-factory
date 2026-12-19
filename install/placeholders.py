@@ -14,9 +14,9 @@ def texts(root):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not os.path.islink(os.path.join(directory, d)))
         for name in sorted(files):
             path = os.path.join(directory, name)
-            rel = os.path.relpath(path, root)
+            rel = os.path.relpath(path, root).replace(os.sep, "/")     # Windows 도 / — SKIP_PATHS 와 견주게
             if (name == ".env" or name.startswith(".env.") or os.path.islink(path)
-                    or rel in SKIP_PATHS or any(rel.startswith(p + os.sep) for p in SKIP_PATHS)
+                    or rel in SKIP_PATHS or any(rel.startswith(p + "/") for p in SKIP_PATHS)
                     or rel.startswith("install/") and name.endswith(".py")
                     or os.path.splitext(name)[1] not in TEXT_EXT):
                 continue
