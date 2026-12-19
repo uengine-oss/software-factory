@@ -299,7 +299,7 @@ def tracked(path):
         return True
 
 
-rel = lambda p: os.path.relpath(p, repo)
+rel = lambda p: os.path.relpath(p, repo).replace(os.sep, "/")   # 보이는 경로는 / (Windows 도)
 dj = os.path.join(cdir, "deploy.json")
 spec, err = parse_deploy(open(dj, encoding="utf-8").read())
 bad, notes = [], []
@@ -438,7 +438,7 @@ def report(out, why, exe, tmp):
     lines = [x.strip() for x in out.splitlines() if x.strip()]
     spec = next((m.group(1) for m in map(REBUILT.match, lines) if m), None)
     errs = list(dict.fromkeys(x for x in lines if x.startswith(ERR)))
-    rel = lambda p: os.path.relpath(p, repo)
+    rel = lambda p: os.path.relpath(p, repo).replace(os.sep, "/")
     say("검수 요청 거절 — archive 미리 보기 실패(%s)" % why,
         "  openspec archive %s --yes 를 openspec/ 임시 사본에서 돌렸다. 실제 파일은 그대로다." % name)
     if spec:
