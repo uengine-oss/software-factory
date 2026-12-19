@@ -42,7 +42,7 @@ WSL 을 쓸 수 없는 회사(보안 정책 등)는 PowerShell 로 직접 설치
 
 ## PowerShell 로 직접 설치하기
 
-> 이 길은 아직 실제 Windows 에서 처음부터 끝까지 돌려 보지 않았다(2026-12-19 — CI 워크플로 `.github/workflows/cross-platform.yml` 의 windows 작업이 돌면 확인된다). 막히면 doctor 결과(`install\doctor.ps1 --quick`)를 그대로 보내 달라. WSL2 길은 Ubuntu 24.04 · Debian 12 새 컨테이너에서 설치 → 점검 → 1분마다 실행 → 해제까지 확인했다.
+> 이 길은 GitHub Actions 의 Windows(windows-latest · Windows PowerShell 5.1 · 파이썬 3.12)에서 처음부터 끝까지 돈다 — `install.ps1` → 메모리 씨앗(`C--…`) → `doctor.ps1` → Git Bash 의 `install.sh` · change 도구 → 수집기 시험 → 설치 시험 → 작업 스케줄러 올리기 · 한 회차 · 내리기(`.github/workflows/cross-platform.yml`). 회사 PC 에서 막히면 doctor 결과(`install\doctor.ps1 --quick`)를 그대로 보내 달라. WSL2 길은 Ubuntu 24.04 · Debian 12 새 컨테이너에서 설치 → 점검 → 1분마다 실행 → 해제까지 확인했다.
 
 ```powershell
 winget install Git.Git OpenJS.NodeJS.LTS Python.Python.3.12 GitHub.cli
