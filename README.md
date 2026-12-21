@@ -60,7 +60,7 @@ claude "소프트웨어 공장 설치해 줘"
 ```
 
 파이썬은 `python`(또는 `py -3`), 점검은 `install\doctor.ps1`, 수집기는 작업 스케줄러(창 없이 · 로그온한 동안)로 돈다. change 도구 · 감시 · 세션 시작 훅은 Git for Windows 의 Git Bash 가 있어야 돌고,
-버림 change 의 작업 트리 자동 정리는 하지 않는다 — 되는 것과 안 되는 것은 [docs/windows.md](docs/windows.md). 이 길은 아직 실제 Windows 에서 끝까지 확인하지 않았다(WSL2 길은 확인함).
+버림 change 의 작업 트리 자동 정리는 하지 않는다 — 되는 것과 안 되는 것은 [docs/windows.md](docs/windows.md). 이 길은 GitHub Actions 의 Windows 에서 설치 · 점검 · 수집기 시험 · 작업 스케줄러까지 돈다(`.github/workflows/cross-platform.yml`).
 
 수집기 주기 실행은 어느 운영체제든 `python3 change-board/collector/schedule.py install | status | uninstall`(Windows 는 `python`, 옛 이름 `launchd.py` 도 같음)이다.
 

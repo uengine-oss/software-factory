@@ -351,7 +351,7 @@ def _write(work, sub, name, text):
     d = os.path.join(work, sub)
     os.makedirs(d, exist_ok=True)
     p = os.path.join(d, name)
-    with open(p, "w", encoding="utf-8") as f:
+    with open(p, "w", encoding="utf-8", newline="") as f:      # 읽은 글 그대로(Windows 에서 \r 을 더하지 않게)
         f.write(text)
     return p
 

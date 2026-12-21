@@ -218,7 +218,7 @@ def read_text(path, limit=2_000_000):
     try:
         with open(path, "rb") as f:
             data = f.read(limit)
-        return data.decode("utf-8", "replace")
+        return data.decode("utf-8", "replace").replace("\r\n", "\n")
     except OSError:
         return None
 

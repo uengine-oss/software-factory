@@ -82,12 +82,7 @@ def abort_openspec(root, output, rc=0):
     with open(out, "w", encoding="utf-8") as f:
         f.write(output)
     os.environ["ABORT_OUTPUT"], os.environ["ABORT_RC"] = out, str(rc)
-    p = os.path.join(root, "bin-abort", "openspec")
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "w") as f:
-        f.write(ABORT_OPENSPEC.replace("/usr/bin/env python3", sys.executable, 1))
-    os.chmod(p, 0o755)
-    return p
+    return H.write_exe(os.path.join(root, "bin-abort", "openspec"), ABORT_OPENSPEC)
 
 
 class AbortReasonTest(unittest.TestCase):
@@ -235,7 +230,7 @@ FIXED_MAIN = BROKEN_MAIN.replace("### Requirement: 라는 겹치지 않는다\n"
                                  "### Requirement: 라는 겹치지 않는다\n시스템은 라와 마가 겹치지 않게 해야 한다(SHALL).\n\n")
 
 
-@unittest.skipUnless(os.path.isfile(REVIEW_SCRIPT) and shutil.which("openspec"), "review-request.sh 또는 openspec CLI 없음")
+@unittest.skipUnless(os.path.isfile(REVIEW_SCRIPT) and shutil.which("openspec") and H.BASH, "review-request.sh · openspec CLI · bash 가운데 없는 것이 있음")
 class ReviewRequestPrecheckTest(unittest.TestCase):
     """review-request.sh 새 판 — 검수 요청 전에 임시 사본에서 archive 를 미리 돌린다(실제 openspec)."""
 
@@ -260,7 +255,7 @@ class ReviewRequestPrecheckTest(unittest.TestCase):
         e = dict(os.environ, TMPDIR=self.tmp)
         e.pop("CHANGEBOARD_OPENSPEC", None)
         e.update(env)
-        return subprocess.run(["bash", REVIEW_SCRIPT] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        return subprocess.run([H.BASH, REVIEW_SCRIPT] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               stdin=subprocess.DEVNULL, text=True, timeout=300, env=e)
 
     def tree(self):

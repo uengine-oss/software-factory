@@ -134,7 +134,7 @@ class RejectTest(ProcessorBase):
                                 "result": "거절 — spec(비즈니스) · 작업자에게 되돌림", "doc": "spec", "role": "uiux",
                                 "group": "비즈니스", "who": "ux@example.invalid", "by": "민서",
                                 "text": "예외 흐름이 빠졌어요.\n오류 표시도",
-                                "path": os.path.join(self.wt, "openspec/changes/p/record.md"), "worktree": self.wt})
+                                "path": os.path.normpath(os.path.join(self.wt, "openspec/changes/p/record.md")), "worktree": self.wt})
         self.assertEqual(textutil.parse_rejections(self.read())["spec"]["reason"], "예외 흐름이 빠졌어요. / 오류 표시도")
         self.assertEqual(self.changes[0]["stage"], "proposal 검토")      # 회차 안에서는 단계를 다시 정하지 않음(다음 수집)
         # 수집기 단계: 거절된 문서의 차례(spec 검토) — 버림이 아님

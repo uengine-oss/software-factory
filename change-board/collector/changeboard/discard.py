@@ -95,7 +95,9 @@ def nfc(s):
 
 
 def fkey(s):
-    """경로 비교 키(macOS 는 NFD 이름 · 대소문자 무시)."""
+    """경로 비교 키(macOS 는 NFD 이름 · 대소문자 무시, Windows 는 readlink 가 붙이는 긴 경로 머리를 뗌)."""
+    if s.startswith("\\\\?\\"):
+        s = s[4:]
     return nfc(os.path.normpath(s)).casefold()
 
 
@@ -116,12 +118,13 @@ def real(p):
 
 
 def tilde(p):
+    """보이는 경로 — 홈 아래는 ~ 로, Windows 도 / 로(맥 · 리눅스와 같은 글)."""
     home = config.HOME
     if p == home:
         return "~"
     if p and p.startswith(home + os.sep):
-        return "~" + p[len(home):]
-    return p
+        p = "~" + p[len(home):]
+    return p.replace(os.sep, "/") if p and os.sep != "/" else p
 
 
 def _ex(p):
@@ -336,7 +339,7 @@ class PathIndex:
             self.keys.setdefault(fkey(p), p)
 
     def containing(self, path):
-        if not path or not path.startswith(os.sep):
+        if not path or not os.path.isabs(path):
             return []
         k, hits = fkey(path), []
         while True:
@@ -471,7 +474,7 @@ class Procs:
             for tok in args.split():
                 for part in tok.split("="):
                     part = part.strip("'\"")
-                    if part.startswith(os.sep):
+                    if os.path.isabs(part):
                         for k in idx.containing(part):
                             note(k, pid, cmd, "명령줄")
         return dict((k, list(v.values())) for k, v in found.items())
@@ -778,7 +781,7 @@ def inner_repos(path, rules, limit=INNER_LIMIT):
                 for e in it:
                     budget[0] -= 1
                     if e.name == ".git":
-                        found.append(os.path.relpath(d, path))
+                        found.append(os.path.relpath(d, path).replace(os.sep, "/"))
                         continue
                     try:
                         if e.is_dir(follow_symlinks=False) and not _match(e.name, rules.heavy):

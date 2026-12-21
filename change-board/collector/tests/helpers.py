@@ -16,6 +16,40 @@ sys.path.insert(0, os.path.dirname(HERE))  # collector/
 os.environ["CHANGEBOARD_ENV_FILE"] = os.devnull
 from changeboard import config  # noqa: E402
 
+
+
+def _git_bash():
+    """셸 스크립트(new-change.sh · review-request.sh)를 돌릴 bash. Windows 는 Git Bash(System32 의 bash.exe 는 WSL 이라 쓰지 않음)."""
+    if os.name != "nt":
+        return shutil.which("bash")
+    g = shutil.which("git")
+    cands = [os.environ.get("CLAUDE_CODE_GIT_BASH_PATH")]
+    if g:
+        top = os.path.dirname(os.path.dirname(g))
+        cands += [os.path.join(top, "bin", "bash.exe"), os.path.join(top, "usr", "bin", "bash.exe")]
+    cands.append(os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Git", "bin", "bash.exe"))
+    for c in cands:
+        if c and os.path.isfile(c):
+            return c
+    return None
+
+
+BASH = _git_bash()
+
+
+def write_exe(path, text):
+    """파이썬 스크립트를 실행 파일로 둔다 → 부를 경로. 맥 · 리눅스는 실행 비트, Windows 는 옆에 .cmd(파이썬으로 그 스크립트를 부름)."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text.replace("/usr/bin/env python3", sys.executable, 1))
+    if os.name != "nt":
+        os.chmod(path, 0o755)
+        return path
+    with open(path + ".cmd", "w", encoding="utf-8", newline="\r\n") as f:
+        f.write('@"%s" "%s" %%*\n' % (sys.executable, path))
+    return path + ".cmd"
+
+
 KST = dt.timezone(dt.timedelta(hours=9))
 NOW = dt.datetime(2026, 12, 5, 21, 0, tzinfo=KST).timestamp()
 
@@ -109,7 +143,7 @@ def git(cwd, *args):
 
 def write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(textwrap.dedent(text).lstrip("\n"))
 
 
@@ -320,10 +354,7 @@ class FakeGh:
         os.makedirs(self.bin, exist_ok=True)
         self.fixture_path = os.path.join(root, "gh-fixture.json")
         self.log_path = os.path.join(root, "gh-calls.log")
-        p = os.path.join(self.bin, "gh")
-        with open(p, "w") as f:
-            f.write(FAKE_GH.replace("/usr/bin/env python3", sys.executable, 1))
-        os.chmod(p, 0o755)
+        write_exe(os.path.join(self.bin, "gh"), FAKE_GH)
         self.set(fixture)
         self._old = None
 
@@ -563,12 +594,7 @@ print("Change '%s' archived as '%s-%s'." % (name, date, name))
 
 
 def fake_openspec(root):
-    p = os.path.join(root, "bin-openspec", "openspec")
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    with open(p, "w") as f:
-        f.write(FAKE_OPENSPEC.replace("/usr/bin/env python3", sys.executable, 1))
-    os.chmod(p, 0o755)
-    return p
+    return write_exe(os.path.join(root, "bin-openspec", "openspec"), FAKE_OPENSPEC)
 
 
 class GitSandbox:
