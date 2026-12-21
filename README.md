@@ -1,5 +1,7 @@
 # 유엔진 소프트웨어 공장 — Claude Code AX 작업 공간 템플릿
 
+**“공장돌려”** 라고 이 저장소를 연 Codex 또는 Claude Code에서 요청하세요. [기동 스킬](.claude/skills/factory-start/SKILL.md)이 설치 상태를 확인하고 멈춘 서비스만 시작합니다. 최초 Google 로그인 등 계정 소유자가 직접 해야 하는 단계가 있으면 안내합니다. 새 스킬이 보이지 않으면 저장소에서 새 세션을 여세요.
+
 [CS 유지보수와 AI CTO 연결](change-board-cs/docs/CS.md) · [처리 순서 그림](change-board-cs/docs/CS-sequence.md)
 
 기본 설치는 기존 change-board를 사용합니다. 사이트 등록, 유지보수 칸반과 Codex 접수 기능이 필요하면 별도 macOS 계정에서 change-board-cs 설치 안내를 따르세요.

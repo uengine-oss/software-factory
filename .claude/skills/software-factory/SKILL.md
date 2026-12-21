@@ -9,6 +9,8 @@ description: >
 
 # 소프트웨어 공장 열기 — 설치 혹은 재시작(software-factory)
 
+“공장돌려”로 CS 연동판을 시작할 때는 [factory-start](../factory-start/SKILL.md)의 CS 절차만 따른다. “CS돌려”는 이웃 cs-assistant의 cs-start, “AI CTO 돌려”는 ai-cto의 ai-cto-start로 연결한다. 해당 요청으로 일반 공장의 설치나 재시작을 수행하지 않는다.
+
 ## 열기 — 설치와 재시작이 하나
 
 「소프트웨어 공장 실행해」(또는 「설치해 줘」 · 「다시 시작해 줘」)라는 말을 받으면 먼저 `bash install/doctor.sh --quick` 으로 어디까지 됐는지 본다.

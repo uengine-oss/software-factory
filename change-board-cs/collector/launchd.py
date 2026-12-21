@@ -17,7 +17,7 @@ from changeboard import config  # noqa: E402
 
 LABEL = config.LAUNCHD_LABEL     # local.changeboard.collector
 PLIST = os.path.expanduser("~/Library/LaunchAgents/%s.plist" % LABEL)
-PYTHON = "/usr/bin/python3"
+PYTHON = sys.executable
 COLLECT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "collect.py")
 
 
