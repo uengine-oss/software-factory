@@ -1,5 +1,9 @@
 # 유엔진 소프트웨어 공장 — Claude Code AX 작업 공간 템플릿
 
+[CS 유지보수와 AI CTO 연결](change-board-cs/docs/CS.md) · [처리 순서 그림](change-board-cs/docs/CS-sequence.md)
+
+기본 설치는 기존 change-board를 사용합니다. 사이트 등록, 유지보수 칸반과 Codex 접수 기능이 필요하면 별도 macOS 계정에서 change-board-cs 설치 안내를 따르세요.
+
 한 회사가 Claude Code로 일하는 방식(유엔진 소프트웨어 공장)을 그대로 옮겨 적용할 수 있는 프로젝트 템플릿이다. 받은 폴더에서
 Claude Code에 「소프트웨어 공장 설치해 줘」(또는 「열어 줘」)라고 말하면 설치 스킬 `software-factory`이 스킬 · 훅 · 메모리 · 도구 · 소프트웨어 공장을 차례로 설정한다.
 이미 설치된 폴더에서는 묻지 않고 수집기 · 감시 · 대시보드를 다시 띄운다(설치와 재시작이 한 스킬).

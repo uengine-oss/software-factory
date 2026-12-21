@@ -1,0 +1,8 @@
+{
+  "comment": "등록 저장소 견본 — 이 파일을 repos.json 으로 복사해 고친다(repos.json 은 맥마다 다르므로 커밋하지 않는다. CHANGEBOARD_REPOS 로 다른 자리를 줄 수 있다). short = change key 앞부분(약칭, auto 는 쓰지 않음), repo = GitHub owner/name(원격 없는 저장소는 null — 로컬 main 으로 보고 PR 은 없다), paths = 이 맥의 로컬 클론(그 클론의 git worktree 전부를 읽음, ~ 사용 가능). enabled:false 는 건너뜀. direct_archive:true 인 저장소만 코드 없는 change 의 accept 가 archive 커밋을 원격 main 에 바로 푸시한다 — main 푸시가 운영 배포를 부르는 저장소에는 켜지 않는다.",
+  "repos": [
+    {"short": "app", "repo": "<YOUR_GITHUB_ORG>/<YOUR_PRODUCT_REPO>", "paths": ["<YOUR_WORKSPACE>/<YOUR_PRODUCT_REPO>"]},
+    {"short": "docs", "repo": null, "paths": ["<YOUR_WORKSPACE>/handbook"], "enabled": false,
+     "note": "원격 없는 저장소의 예 — 쓰려면 enabled 를 지운다"}
+  ]
+}

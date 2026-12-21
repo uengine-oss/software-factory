@@ -1,0 +1,14 @@
+
+.env*
+*.key
+*.pem
+*.p12
+token*.json
+client_secret*.json
+credentials*.json
+.venv/
+node_modules/
+__pycache__/
+.pytest_cache/
+.DS_Store
+collector/repos.json
