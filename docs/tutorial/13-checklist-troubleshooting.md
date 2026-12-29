@@ -97,6 +97,7 @@ bash install/doctor.sh --quick    # 네트워크 · 빌드는 건너뜀
 | 대시보드 로그인 뒤 빈 화면 | 그 사람에게 시트가 공유되지 않았거나, 「승인된 JavaScript 원본」이 페이지 주소와 다릅니다 | 시트 주인이 공유하고, 웹 클라이언트의 원본을 확인합니다 |
 | 단추 옆에 「소유자만」 | 그 사람이 「받은 사건」에 쓸 수 없습니다 | 4장의 `domain_edit` |
 | 다른 컴퓨터로 옮김 | 상태 · 설정 폴더는 컴퓨터마다 다릅니다 | 그 컴퓨터에서 「초기 설정 해 줘」(1 · 3 · 5 · 7단계). `sheet.json`을 옮기면 같은 시트를 씁니다. 옛 컴퓨터의 주기 실행은 `schedule.py uninstall` 로 내립니다(한 시트에 수집기는 하나) |
+| `git pull`이 「Your local changes to the following files would be overwritten」 메시지와 함께 멈춥니다 | 예전 설치 도구가 실행 권한을 바꾼 파일을 git이 수정된 파일로 인식합니다 | `git diff --summary`에 `mode change`만 보이면 `git -c core.fileMode=false pull`로 받습니다. 내용이 바뀐 파일이 있으면 먼저 커밋합니다 |
 
 ### 운영체제(Linux · WSL2 · Windows)
 

@@ -46,6 +46,17 @@ bash install/setup.sh later    # 나중에 켜도 되는 것
 `python3 change-board/collector/dashboard.py open` 으로 엽니다. 이 컴퓨터(127.0.0.1)에서만 열리고, 한 번 쓰는 주소로 들어갑니다. 요청 · 승인 · 피드백 · Accept 를 모두 누를 수 있습니다.
 파일 · 음성 첨부, 휴대폰, 여러 사람의 역할은 구글을 연결해야 됩니다(4장). 컴퓨터를 다시 켠 뒤에는 「소프트웨어 공장 실행해」 또는 위 명령으로 다시 엽니다.
 
+### 새 판 받기와 되돌리기
+
+```bash
+git -c core.fileMode=false pull      # 실행 권한만 바뀐 파일은 바뀐 것으로 보지 않음
+bash install/setup.sh go             # 끝난 단계는 건너뛰고 새로 생긴 단계부터
+```
+
+`.env` · 등록한 저장소 · 요청과 기록(`.change-board/`)은 git이 추적하지 않는 곳에 있어 그대로 남습니다. 회사에 맞게 수정한 파일이 있으면 새 판을 받기 전에 커밋합니다. 예전 설치 도구가 실행 권한을 바꾼 파일이 있어, 그냥 `git pull`을 실행하면 「Your local changes … would be overwritten」 메시지와 함께 멈출 수 있습니다.
+
+되돌리려면 `git -c core.fileMode=false checkout <앞 판>`으로 이전 판으로 옮긴 뒤 `python3 change-board/collector/schedule.py install`을 실행합니다. 설정과 기록은 남습니다. 다만 2026-12-21까지의 판에는 초기 설정 안내와 이 컴퓨터의 대시보드가 없어, 해당 판에서는 구글 시트를 연결해야 화면을 볼 수 있습니다.
+
 ## ① 말로 시키기
 
 ### 템플릿 받기 — 한 줄로
