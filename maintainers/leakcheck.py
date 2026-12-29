@@ -91,7 +91,7 @@ def tree():
 def commits(rng):
     """커밋마다 글 · 작성자와 더한 줄. 나중 커밋에서 지워도 이력에는 남으므로 커밋마다 본다."""
     for c in git("rev-list", rng).split():
-        yield "커밋 %s(글 · 작성자)" % c[:9], git("show", "-s", "--format=%an <%ae>%n%cn <%ce>%n%B", c)
+        yield "커밋 %s(글 · 작성자)" % c[:9], re.sub(r"\d+\+[\w-]+(?=@users\.noreply\.github\.com)", "0+user", git("show", "-s", "--format=%an <%ae>%n%cn <%ce>%n%B", c))   # 답장 없는 주소의 계정 이름은 이미 공개된 것
         path = ""
         lines = {}
         for ln in git("show", "--format=", "--no-color", "-U0", "-m", "--first-parent", c).split("\n"):
