@@ -77,3 +77,14 @@ def held(path, blocking=True):
     finally:
         unlock(f)
         f.close()
+
+
+@contextlib.contextmanager
+def appending(path):
+    """줄 덧붙이기를 한 번에 하나씩 — Windows 의 O_APPEND 는 끝으로 옮기고 쓰기가 나뉘어, 함께 쓰면 줄이 사라진다.
+    맥 · 리눅스는 O_APPEND 한 번이 나뉘지 않으므로 아무것도 하지 않는다. 잠금 파일은 폴더에 하나(`.append.lock`)."""
+    if os.name != "nt":
+        yield
+        return
+    with held(os.path.join(os.path.dirname(os.path.abspath(path)), ".append.lock")):
+        yield

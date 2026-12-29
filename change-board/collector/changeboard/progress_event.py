@@ -739,6 +739,15 @@ def append(path, ev):
     d = os.path.dirname(path)
     if not os.path.isdir(d):
         os.makedirs(d, mode=0o700, exist_ok=True)
+    if os.name == "nt":          # Windows 에는 flock 이 없고 덧붙이기도 나뉘어 돈다 — 잠금 파일로 차례를 세운다
+        from . import filelock
+        with filelock.appending(path):
+            _append(path, line)
+    else:
+        _append(path, line)
+
+
+def _append(path, line):
     fd = os.open(path, os.O_RDWR | os.O_CREAT | os.O_APPEND, 0o600)
     try:
         try:
