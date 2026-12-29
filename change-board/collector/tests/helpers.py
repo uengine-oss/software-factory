@@ -47,6 +47,8 @@ if os.name == "nt":
             except OSError:
                 if not ignore_errors:
                     raise
+        if "onexc" in kw or "onerror" in kw:      # tempfile 은 제 것을 준다(읽기 전용도 스스로 지운다)
+            return _orig(path, ignore_errors, **kw)
         _orig(path, onexc=again, **kw)
     shutil.rmtree = _rmtree
 

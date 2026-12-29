@@ -331,7 +331,7 @@ scn = json.load(open(sys.argv[1]))
 prompt = sys.stdin.read()
 files = []
 for root, _, names in os.walk("repo"):
-    files += [os.path.relpath(os.path.join(root, n), "repo") for n in names]
+    files += [os.path.relpath(os.path.join(root, n), "repo").replace(os.sep, "/") for n in names]
 log = os.path.join(os.path.dirname(sys.argv[1]), "claude-calls.jsonl")
 with open(log, "a") as f:
     f.write(json.dumps({"args": sys.argv[2:], "cwd": os.getcwd(), "env": sorted(os.environ), "prompt": prompt, "files": sorted(files),
@@ -597,13 +597,13 @@ class WeeklyRunTest(RunBase):
         self.assertEqual((wk["status"], wk["title"], wk["arch"]["report"], wk["arch"]["counts"]),
                          ("보고 있음", "주간 아키텍처 점검 — notes 2026-12-14", rp, {"high": 2, "medium": 1, "low": 0}))
         self.assertTrue(wk["report"].startswith("# 아키텍처 주간 점검"))
-        self.assertEqual(wk["sources"][0], {"title": "주간 점검 보고 · %s" % rp, "url": ""})
+        self.assertEqual(wk["sources"][0], {"title": "주간 점검 보고 · %s" % archcheck.shown_path(rp), "url": ""})
         r = dict(zip(scout.HEADER, scout.rows(d, at(14))[0]))
         self.assertEqual((r["심각도"], r["위반"]), ("", "주간 점검 · notes · 높음 2 · 중간 1 · 낮음 0"))
         new_high = [i for i in d["items"].values() if (i.get("arch") or {}).get("rule") == "P1"]
         self.assertEqual(len(new_high), 1)                              # 새 「높음」만 항목 — 중간(L4)은 보고서 · 장부에만
         self.assertEqual(new_high[0]["arch"]["report"], rp)
-        self.assertIn({"title": "주간 점검 보고 · %s" % rp, "url": ""}, new_high[0]["sources"])
+        self.assertIn({"title": "주간 점검 보고 · %s" % archcheck.shown_path(rp), "url": ""}, new_high[0]["sources"])
         fp_l4 = "notes/V-05"                                             # 새 위반: P1 → V-04 · L4 → V-05
         self.assertEqual((d["arch"]["fps"][fp_l4]["state"], d["arch"]["fps"][fp_low]["state"], d["arch"]["fps"][fp_l5]["state"]), ("report", "gone", "open"))
         w = d["arch"]["repos"]["notes"]["weekly"]

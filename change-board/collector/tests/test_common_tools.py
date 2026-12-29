@@ -157,8 +157,9 @@ class CommonToolsTest(unittest.TestCase):
         self.assertEqual(self.check(ok), 0, self.out)
         self.assertIn("A6 Edge Cases", self.sent())
         self.assertEqual(self.review(), 0, self.out)
-        if shutil.which("openspec"):                               # 없으면 도구가 미리 보기를 건너뛴다고 알린다
-            self.assertIn("archive 미리 보기 통과", self.out)
+        if not shutil.which("openspec"):                           # 없으면 도구가 미리 보기를 건너뛴다고 알린다
+            return self.assertIn("openspec CLI 를 찾지 못함", self.out)
+        self.assertIn("archive 미리 보기 통과", self.out)
         self.assertTrue(os.path.isdir(self.ch))
         self.assertFalse(os.path.exists(os.path.join(self.repo, "openspec", "specs", "note-archive")))
         self.osenv["CHANGEBOARD_ROOT"] = self.env.root

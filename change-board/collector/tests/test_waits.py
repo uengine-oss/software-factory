@@ -488,17 +488,27 @@ class WallsTest(unittest.TestCase):
 
 @unittest.skipUnless(os.path.isfile(WATCH), "공용 감시 도구가 없음")
 class WatchTest(ToolBase):
+    def raw(self, path):
+        with open(path, "rb") as f:
+            return f.read()
+
     def test_release_line_reaches_the_watch(self):
         env = dict(os.environ, CHANGEBOARD_STATE_DIR=self.state, CHANGEBOARD_ORCH="/nonexistent", HOME=self.root)
-        p = subprocess.Popen([H.BASH, WATCH], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, start_new_session=True)
+        log = os.path.join(self.root, "watch.out")      # 파이프로 받으면 Windows 에서 셸 아래 것이 붙잡고 있어 끝나지 않는다
+        with open(log, "wb") as f:
+            p = subprocess.Popen([H.BASH, WATCH], stdout=f, stderr=subprocess.DEVNULL, env=env, start_new_session=True)
         try:
-            time.sleep(1.5)
+            time.sleep(1.5 if os.name != "nt" else 8)      # Windows 는 셸이 파이썬을 여럿 띄우는 데 더 걸린다
             self.run_tool("wait.py", "add", "notes/example", "--on", "notes/ledger", "--until", "design", "--why", "원장을 씀", "--what", "실제 테이블로 바뀜")
             self.run_tool("wait.py", "release", "notes/example", "--why", "채팅에서 설계 승인")
-            time.sleep(2.5)
+            for _ in range(60):
+                if b"wait notes/example" in self.raw(log):
+                    break
+                time.sleep(0.5)
         finally:
             H.stop_group(p)
-        out = p.communicate(timeout=10)[0].decode()
+        p.wait(timeout=10)
+        out = self.raw(log).decode()
         line = [x for x in out.splitlines() if x.startswith("change 보드: wait notes/example")]
         self.assertEqual(len(line), 1, out)
         self.assertIn("이어서 진행", line[0])
