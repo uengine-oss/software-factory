@@ -405,7 +405,7 @@ class ReviewRequestVerifyGateTest(unittest.TestCase):
 
     def run_script(self, *args):
         e = dict(os.environ, CHANGEBOARD_OPENSPEC=os.path.join(self.root, "없는-openspec"))
-        return subprocess.run(["bash", REVIEW_SCRIPT, self.ch, "--at", self.AT] + list(args), stdout=subprocess.PIPE,
+        return subprocess.run([H.BASH, REVIEW_SCRIPT, self.ch, "--at", self.AT] + list(args), stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True, timeout=60, env=e)
 
     def read(self):
@@ -568,7 +568,7 @@ class TypeFollowsTest(unittest.TestCase):
         self.env.__exit__()
 
     def run_script(self, *extra, name="fix-x"):
-        args = ["bash", self.script, "--repo", self.repo, "--name", name, "--title", "고치기", "--request-file", self.req, "--base", "main"] + list(extra)
+        args = [H.BASH, self.script, "--repo", self.repo, "--name", name, "--title", "고치기", "--request-file", self.req, "--base", "main"] + list(extra)
         return subprocess.run(args, env=self.envv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
 
     def proposal(self, name="fix-x"):
@@ -707,7 +707,7 @@ class SalesLinkLineTest(unittest.TestCase):
             return f.read()
 
     def run_script(self, *extra, name="fix-login"):
-        args = ["bash", self.script, "--repo", self.repo, "--name", name, "--title", "로그인", "--request-file", self.req,
+        args = [H.BASH, self.script, "--repo", self.repo, "--name", name, "--title", "로그인", "--request-file", self.req,
                 "--base", "main", "--source", "영업 · 영업B"] + list(extra)
         return subprocess.run(args, env=self.envv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
 

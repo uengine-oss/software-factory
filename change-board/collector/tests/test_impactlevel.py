@@ -354,7 +354,7 @@ class RequestTest(ProcessorBase):
         at = {"worktree": self.wt, "branch": "feat/p"}
         self.changes = [{"key": "board/p", "stage": "검수 대기", "where": at, "impactLevel": {"stale": False}}, {"key": "board/z", "stage": "종료", "where": at}, {"key": "board/n", "stage": "구현 중", "where": {"worktree": None}}]
         self.woken = []
-        old, il.wake = il.wake, lambda key, cdir: self.woken.append((key, os.path.relpath(cdir, self.wt)))
+        old, il.wake = il.wake, lambda key, cdir: self.woken.append((key, os.path.relpath(cdir, self.wt).replace(os.sep, "/")))
         self.addCleanup(setattr, il, "wake", old)
 
     def ask(self, *keys, who="ux@example.invalid", now=H.NOW):

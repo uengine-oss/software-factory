@@ -39,6 +39,11 @@ def fail(tool, tool_input, cwd, error, interrupt=False, **extra):
     return d
 
 
+def setUpModule():
+    if os.name == "nt":
+        raise unittest.SkipTest("훅은 POSIX 셸 한 줄이라 Windows 에는 설치하지 않는다(progress_install.py)")
+
+
 class HookBase(unittest.TestCase):
     def setUp(self):
         self.root = os.path.realpath(tempfile.mkdtemp(prefix="cb-hook-"))

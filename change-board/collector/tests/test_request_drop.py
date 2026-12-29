@@ -86,7 +86,7 @@ class RequestDropTest(ProcessorBase):
     @unittest.skipUnless(os.path.isfile(CHECK), "오케스트레이터 점검 스크립트가 없는 맥")
     def test_check_script_skips_dropped(self):
         def todo():
-            out = subprocess.run(["bash", CHECK], capture_output=True, text=True,
+            out = subprocess.run([H.BASH, CHECK], capture_output=True, text=True,
                                  env=dict(os.environ, CHANGEBOARD_STATE_DIR=config.STATE_DIR)).stdout
             return [x for x in out.splitlines() if "fp=" in x]
         self.assertEqual(len(todo()), 2)

@@ -21,7 +21,7 @@ def clean_env():
     """헤드리스 Claude 에 넘기는 환경 — 몇 개만(토큰 · 키가 든 변수는 넘기지 않는다)."""
     keep = ("HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "SHELL",
             # Windows 에서 헤드리스 Claude 가 돌려면 있어야 하는 자리(맥 · 리눅스에는 없음)
-            "SYSTEMROOT", "WINDIR", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "COMSPEC", "PATHEXT", "USERNAME")
+            "SYSTEMROOT", "WINDIR", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP", "COMSPEC", "PATHEXT", "USERNAME", "PYTHONUTF8")
     env = {k: os.environ[k] for k in keep if os.environ.get(k)}
     if not env.get("USER") and os.name != "nt":
         import getpass
@@ -32,6 +32,13 @@ def clean_env():
     env.setdefault("LANG", "en_US.UTF-8")
     env["TERM"] = "dumb"
     return env
+
+
+def split_cmd(v):
+    """명령 글 → 낱말들. Windows 는 역슬래시가 경로라 그대로 두고 둘러싼 따옴표만 벗긴다."""
+    if os.name != "nt":
+        return shlex.split(v)
+    return [x[1:-1] if len(x) > 1 and x[0] == x[-1] and x[0] in "'\"" else x for x in shlex.split(v, posix=False)]
 
 
 class Asker:
@@ -65,7 +72,7 @@ class Asker:
         """한 번 묻기 → (ok, 답 글, 메타 — took · code · model · total_cost_usd … · 실패면 error). tools = 쓸 수 있는 도구(기본 없음 — 읽기 도구만 준다)."""
         timeout = int(self.env("TIMEOUT") or timeout)
         v = self.env("CLAUDE")
-        base = shlex.split(v) if v else [shutil.which("claude") or "claude"]
+        base = split_cmd(v) if v else [shutil.which("claude") or "claude"]
         args = base + ["-p", "--model", self.model, "--restricted", "--tools", ",".join(tools), "--permission-mode", "dontAsk", "--strict-mcp-config",
                        "--no-session-persistence", "--output-format", "json"] + self.extra + (["--allowedTools"] + list(tools) if tools else [])
         t0 = time.time()

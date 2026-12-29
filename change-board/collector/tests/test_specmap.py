@@ -73,7 +73,8 @@ class SpecMapTest(unittest.TestCase):
         self.assertEqual(g["code"][P % "note-share"], {"링크로 나눈다": [["server/share.js", "makeLink", 5, "링크를 만드는 줄"]]})
         self.assertEqual(g["tests"][P % "note-share"], {"링크로 나눈다": [["tests/share.test.js", "링크를 만든다", 3, "만든 링크를 연다"]]})
         self.assertEqual(g["asked"][P % "note-share"], ["링크를 끊는다"])
-        self.assertEqual(os.stat(specmap.path_of("memo")).st_mode & 0o777, 0o600)
+        if os.name != "nt":                                   # Windows 는 권한 비트가 없다
+            self.assertEqual(os.stat(specmap.path_of("memo")).st_mode & 0o777, 0o600)
 
     def test_same_documents_are_never_asked_again_and_only_the_changed_spec_is(self):
         self.model.ans["group"] = lambda t: {"groups": [{"name": "메모", "about": "모두", "specs": [1, 2, 3]}]} if "묶어라" in t else {"1": {"g": "G9"}, "2": {"new": {"name": "들어오기", "about": "로그인"}}}

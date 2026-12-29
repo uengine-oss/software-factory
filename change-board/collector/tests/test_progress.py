@@ -455,7 +455,7 @@ class UploadTest(Base):
         self.fail_next = False
 
     def runner(self, script, name, title, paths, log):
-        self.calls.append((name, title, [os.path.relpath(p, os.path.realpath(self.wt)) for p in paths]))
+        self.calls.append((name, title, [os.path.relpath(p, os.path.realpath(self.wt)).replace(os.sep, "/") for p in paths]))
         if self.fail_next:
             return False, {}, None, "끝 코드 1 · 드라이브 루트 없음"
         return True, {os.path.realpath(p): "ID" + os.path.basename(p).split(".")[0] for p in paths}, "https://drive.google.com/drive/folders/F", None

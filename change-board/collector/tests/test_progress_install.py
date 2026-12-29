@@ -14,6 +14,11 @@ sys.path.insert(0, os.path.dirname(HERE))
 import progress_install as _pi  # noqa: E402
 
 
+def setUpModule():
+    if os.name == "nt":
+        raise unittest.SkipTest("훅은 POSIX 셸 한 줄이라 Windows 에는 설치하지 않는다(progress_install.py)")
+
+
 class _Quiet:
     """설치 도구의 안내 글은 시험 출력에 섞지 않는다."""
 

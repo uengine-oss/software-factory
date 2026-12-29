@@ -92,7 +92,7 @@ class SalesFactoryEndToEnd(R.ProcessorBase):
         ib = [x for x in self.inbox() if x["kind"] == "propose"][0]
         self.assertEqual((ib["link"]["customer"], ib["link"]["issue"], ib["po"]), ("CU-0001", "IS-0001", False))
         # 3) 오케스트레이터: new-change.sh --event-fp → proposal 연결 줄
-        args = ["bash", self.script, "--repo", self.repo, "--name", "fix-doc-open", "--title", "모바일 문서 열람", "--base", "main",
+        args = [H.BASH, self.script, "--repo", self.repo, "--name", "fix-doc-open", "--title", "모바일 문서 열람", "--base", "main",
                 "--request-file", self._req(ib["text"]), "--source", ib["source"], "--event-fp", ib["fp"]]
         p = subprocess.run(args, env=self.envv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
         self.assertEqual(p.returncode, 0, p.stderr)

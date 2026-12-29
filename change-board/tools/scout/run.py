@@ -46,7 +46,6 @@ import mimetypes
 import os
 import plistlib
 import re
-import shlex
 import shutil
 import subprocess
 import sys
@@ -56,7 +55,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOARD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(BOARD, "collector"))
-from changeboard import archcheck, config, filelock, gitlocal, issues, queues, scout, textutil  # noqa: E402
+from changeboard import archcheck, config, filelock, gitlocal, issues, judge, queues, scout, textutil  # noqa: E402
 from changeboard.core import iso, to_epoch  # noqa: E402
 from changeboard.sheet import load_json  # noqa: E402
 
@@ -136,23 +135,12 @@ def log(msg):
         pass
 
 
-def clean_env():
-    """헤드리스 Claude · codex · 받아쓰기에 넘기는 환경 — 몇 개만(토큰 · 키가 든 변수는 넘기지 않는다)."""
-    env = {k: os.environ[k] for k in ("HOME", "USER", "LOGNAME", "LANG", "LC_ALL", "LC_CTYPE", "TMPDIR", "SHELL") if os.environ.get(k)}
-    if not env.get("USER"):                    # claude 로그인(키체인)은 USER 가 있어야 읽힌다 — launchd 에 없으면 채움
-        import pwd
-        env["USER"] = env["LOGNAME"] = pwd.getpwuid(os.getuid()).pw_name
-    env.setdefault("HOME", os.path.expanduser("~"))
-    extra = ["/opt/homebrew/bin", "/usr/local/bin", os.path.expanduser("~/.local/bin"), "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
-    env["PATH"] = ":".join(dict.fromkeys([p for p in (os.environ.get("PATH") or "").split(":") if p] + extra))
-    env.setdefault("LANG", "en_US.UTF-8")
-    env["TERM"] = "dumb"
-    return env
+clean_env = judge.clean_env         # 헤드리스 Claude · codex · 받아쓰기에 넘기는 환경 — 몇 개만(토큰 · 키가 든 변수는 넘기지 않는다)
 
 
 def cmd_of(var, default):
     v = os.environ.get(var)
-    return shlex.split(v) if v else list(default)
+    return judge.split_cmd(v) if v else list(default)
 
 
 def short(t, n=200):

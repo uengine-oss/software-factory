@@ -122,7 +122,7 @@ def install(short, tree, day, with_stories, repos, drafts=None):
 
 
 def brief(cdir, repos, drafts=None):
-    m = re.match(r"^(.*)/openspec/changes/([^/]+)$", os.path.realpath(cdir))
+    m = re.match(r"^(.*)/openspec/changes/([^/]+)$", os.path.realpath(cdir).replace(os.sep, "/"))
     if not m:
         raise ValueError("change 폴더가 아님: " + cdir)
     tree = m.group(1)

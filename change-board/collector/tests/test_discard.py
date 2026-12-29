@@ -282,7 +282,7 @@ class SafetyTest(Base):
         self.assertEqual(H.git(self.clone, "branch", "--show-current").strip(), "feat/other-work")
         self.assertTrue(os.path.isfile(os.path.join(res.backup, "old", "proposal.md")))
         meta = discard.read_meta(res.backup)
-        self.assertEqual((meta["folderOnly"], meta["folder"], meta["removed"]), (True, cdir, ["change 폴더"]))
+        self.assertEqual((meta["folderOnly"], os.path.normpath(meta["folder"]), meta["removed"]), (True, cdir, ["change 폴더"]))
         item = discard.load_json(discard.dropped_file(), {})["items"]["r/old"]
         self.assertEqual(item["state"], "removed")
         # 되살리기 = 도로 옮김

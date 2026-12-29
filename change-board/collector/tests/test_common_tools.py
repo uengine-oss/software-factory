@@ -56,11 +56,11 @@ STORY = """# Feature Specification: 노트 보관함
 - **AS-001**: 보관한 노트는 지우지 않는다.
 """
 
-FAKE = """#!%s
+FAKE = """#!/usr/bin/env python3
 import json, os, sys
 open(os.environ["FAKE_PROMPT"], "w").write(sys.stdin.read())
 print(json.dumps({"result": open(os.environ["FAKE_ANSWER"]).read()}))
-""" % sys.executable
+"""
 
 
 @unittest.skipUnless(os.path.isdir(TOOLS) and H.BASH, "공용 도구가 없는 맥")
@@ -78,9 +78,7 @@ class CommonToolsTest(unittest.TestCase):
         self.ch = H.write_change(self.repo, "box", "노트 보관함")
         H.commit_all(self.repo)
         self.answer, self.prompt = (os.path.join(self.env.root, x) for x in ("answer", "prompt"))
-        fake = os.path.join(self.env.root, "claude")
-        H.write(fake, FAKE)
-        os.chmod(fake, 0o755)
+        fake = H.write_exe(os.path.join(self.env.root, "claude"), FAKE)
         self.osenv = dict(os.environ, CHANGE_WS_ROOT=os.path.dirname(ROOT), CHANGEBOARD_COLLECT=os.path.join(ROOT, "collector", "collect.py"), CHANGEBOARD_ROOT=ROOT, SPEC_CHECK_CLAUDE=fake, FAKE_ANSWER=self.answer, FAKE_PROMPT=self.prompt)
 
     @staticmethod
@@ -108,7 +106,7 @@ class CommonToolsTest(unittest.TestCase):
             return f.read()
 
     def review(self, *more):
-        p = subprocess.run(["bash", os.path.join(self.tools, "review-request.sh"), self.ch, *more], env=self.osenv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        p = subprocess.run([H.BASH, os.path.join(self.tools, "review-request.sh"), self.ch, *more], env=self.osenv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.out = p.stdout + p.stderr
         return p.returncode
 
@@ -213,7 +211,7 @@ class CommonToolsTest(unittest.TestCase):
     def test_new_change_leaves_pending_line(self):
         req = os.path.join(self.env.root, "req.txt")
         H.write(req, "보관함을 만들어 주세요\n")
-        run = lambda name, *a, **e: subprocess.run(["bash", os.path.join(self.tools, "new-change.sh"), "--repo", self.repo, "--name", name, "--title", "제목", "--request-file", req, "--no-worktree", *a],
+        run = lambda name, *a, **e: subprocess.run([H.BASH, os.path.join(self.tools, "new-change.sh"), "--repo", self.repo, "--name", name, "--title", "제목", "--request-file", req, "--no-worktree", *a],
                                                    env=dict(self.osenv, **e), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         p = run("one", "--board", os.path.join(ROOT, "collector", "collect.py"), "--no-ledger")
         self.assertEqual(p.returncode, 0, p.stderr)

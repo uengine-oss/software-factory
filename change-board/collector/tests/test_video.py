@@ -85,7 +85,7 @@ class VideoEventTest(ProcessorBase):
                          {"kind": "video", "key": "board/p", "status": "받음", "result": events.RESULT_VIDEO, "role": "uiux",
                           "stage": "검수 대기", "branch": "feat/p", "pr": "https://github.com/o/r/pull/7", "sentAt": AT})
         self.assertNotIn("text", line, "글이 없으면 text 를 넣지 않음")
-        self.assertEqual(line["path"], os.path.join(self.wt, "openspec/changes/p/record.md"))
+        self.assertEqual(os.path.normpath(line["path"]), os.path.join(self.wt, "openspec", "changes", "p", "record.md"))
         self.assertNotIn("@", json.dumps(line, ensure_ascii=False))
         # 요청이 걸려 있는 동안 다시 누르면 거절
         rows.append(ev("video", "board/p", "한 번 더", at="2026-12-08T03:31:00+09:00"))

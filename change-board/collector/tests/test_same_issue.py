@@ -92,7 +92,8 @@ class LedgerFileTest(unittest.TestCase):
     def test_update_writes_private_sorted_file(self):
         issues.update(lambda d: d.update({"notes/z": issues.entry("notes/a", "same-problem", "까닭", "나", at(T0), "orchestrator"),
                                           "notes/b": issues.entry("notes/a", "related", "", "나", at(T0), "judge", 0.81234)}))
-        self.assertEqual(stat.S_IMODE(os.stat(issues.follows_file()).st_mode), 0o600)
+        if os.name != "nt":                                   # Windows 는 권한 비트가 없다
+            self.assertEqual(stat.S_IMODE(os.stat(issues.follows_file()).st_mode), 0o600)
         with open(issues.follows_file()) as f:
             raw = json.load(f)
         self.assertEqual(list(raw), ["notes/b", "notes/z"])

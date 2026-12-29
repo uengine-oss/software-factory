@@ -180,7 +180,8 @@ class LocalFileTest(unittest.TestCase):
 
     def test_file_is_private_and_who_is_forced(self):
         localevents.append("r/x", "hold", now=T0)
-        self.assertEqual(os.stat(localevents.path()).st_mode & 0o777, 0o600)
+        if os.name != "nt":                                   # Windows 는 권한 비트가 없다
+            self.assertEqual(os.stat(localevents.path()).st_mode & 0o777, 0o600)
         with open(localevents.path(), "w", encoding="utf-8") as f:
             f.write(json.dumps({"id": "i1", "at": "2026-12-05T21:00:00+09:00", "who": "evil@x", "key": "r/x", "kind": "hold", "text": ""}) + "\n")
         self.assertEqual(localevents.read(T0)[0]["who"], localevents.LOCAL_WHO)

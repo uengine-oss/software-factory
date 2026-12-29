@@ -264,8 +264,9 @@ class TickTest(Base):
 
     def test_state_and_documents_are_private_files(self):
         self.tick()
-        self.assertEqual(os.stat(atlas.path()).st_mode & 0o777, 0o600)
-        self.assertEqual(os.stat(job.out_dir("notes")).st_mode & 0o777, 0o700)
+        if os.name != "nt":                                   # Windows 는 권한 비트가 없다
+            self.assertEqual(os.stat(atlas.path()).st_mode & 0o777, 0o600)
+            self.assertEqual(os.stat(job.out_dir("notes")).st_mode & 0o777, 0o700)
 
 
 class NotesTest(Base):
@@ -364,7 +365,8 @@ class NotesTest(Base):
 
     def test_answers_and_evidence_stay_on_this_machine(self):
         self.run_notes()
-        self.assertEqual(os.stat(os.path.join(job.CACHE, "desc", "notes.json")).st_mode & 0o777, 0o600)
+        if os.name != "nt":                                   # Windows 는 권한 비트가 없다
+            self.assertEqual(os.stat(os.path.join(job.CACHE, "desc", "notes.json")).st_mode & 0o777, 0o600)
         self.assertNotIn("ctx", job.files_of("notes"))
         self.assertIn("notes", job.files_of("notes"))
         self.assertIn("AI 설명 1", atlas.summary("erd", {"sets": 1, "tables": 1}, self.state()["notes"]))

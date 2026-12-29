@@ -4,7 +4,6 @@
 import json
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import tempfile
@@ -491,14 +490,14 @@ class WallsTest(unittest.TestCase):
 class WatchTest(ToolBase):
     def test_release_line_reaches_the_watch(self):
         env = dict(os.environ, CHANGEBOARD_STATE_DIR=self.state, CHANGEBOARD_ORCH="/nonexistent", HOME=self.root)
-        p = subprocess.Popen(["bash", WATCH], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, start_new_session=True)
+        p = subprocess.Popen([H.BASH, WATCH], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, start_new_session=True)
         try:
             time.sleep(1.5)
             self.run_tool("wait.py", "add", "notes/example", "--on", "notes/ledger", "--until", "design", "--why", "원장을 씀", "--what", "실제 테이블로 바뀜")
             self.run_tool("wait.py", "release", "notes/example", "--why", "채팅에서 설계 승인")
             time.sleep(2.5)
         finally:
-            os.killpg(p.pid, signal.SIGTERM)
+            H.stop_group(p)
         out = p.communicate(timeout=10)[0].decode()
         line = [x for x in out.splitlines() if x.startswith("change 보드: wait notes/example")]
         self.assertEqual(len(line), 1, out)

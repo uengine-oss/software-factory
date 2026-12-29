@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -35,6 +36,27 @@ def _git_bash():
 
 
 BASH = _git_bash()
+
+if os.name == "nt":
+    # git 이 읽기 전용으로 둔 파일(.git/objects)은 Windows 에서 그대로는 지워지지 않는다 — 쓰기로 바꾸고 다시
+    def _rmtree(path, ignore_errors=False, _orig=shutil.rmtree, **kw):
+        def again(fn, p, _exc):
+            try:
+                os.chmod(p, 0o700)
+                fn(p)
+            except OSError:
+                if not ignore_errors:
+                    raise
+        _orig(path, onexc=again, **kw)
+    shutil.rmtree = _rmtree
+
+
+def stop_group(p):
+    """start_new_session 으로 띄운 셸과 그 아래를 끝낸다."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        os.killpg(p.pid, signal.SIGTERM)
 
 
 def write_exe(path, text):

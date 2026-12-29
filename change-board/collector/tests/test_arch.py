@@ -191,8 +191,8 @@ class UnitTest(unittest.TestCase):
             with open(os.path.join(config.CONFIG_DIR, "scout.json"), "w") as f:
                 json.dump({"gemini": {"authuser": 1}, "arch": {"reportsDir": "~/r", "weeklyDay": "thu", "repos": ["notes"], "fetch": False, "dailyMax": 3}}, f)
             st = archcheck.settings()
-            self.assertEqual((st["reportsDir"], st["weeklyDay"], st["repos"], st["fetch"], st["dailyMax"]),
-                             (os.path.expanduser("~/r"), 3, ["notes"], False, 3))
+            self.assertEqual((os.path.normpath(st["reportsDir"]), st["weeklyDay"], st["repos"], st["fetch"], st["dailyMax"]),
+                             (os.path.normpath(os.path.expanduser("~/r")), 3, ["notes"], False, 3))
         finally:
             env.__exit__()
 

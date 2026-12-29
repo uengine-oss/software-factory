@@ -91,7 +91,8 @@ class QueueShapeTest(Base):
         r = dict(zip(scout.HEADER, rows[1]))
         self.assertEqual((r["갈래"], r["상태"], r["쓸모"], r["관련 기능"], r["출처"]),
                          ("신제품", "새로", "개선 — 브라우저 작업이 나아짐", "agent-browser", "발표 글 https://example.com/b"))
-        self.assertEqual(oct(os.stat(scout.path()).st_mode & 0o777), "0o600")
+        if os.name != "nt":                                   # Windows 는 권한 비트가 없다
+            self.assertEqual(oct(os.stat(scout.path()).st_mode & 0o777), "0o600")
         # 닫힌 것(버림)은 30일 뒤 시트에서 빠지고 장부에는 남는다
         later = T0 + 31 * 86400
         self.assertEqual([r[0] for r in scout.rows(scout.load(), later)], [a, b])

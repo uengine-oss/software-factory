@@ -88,7 +88,7 @@ class PendingAsksTest(unittest.TestCase):
 
     def env(self, **kw):
         e = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_CODE_SESSION")}
-        e.update(HOME=self.root, CHANGEBOARD_STATE_DIR=self.state, CHANGEBOARD_NO_KICK="1", CLAUDE_CODE_SESSION_ID=SID, PENDING_ASKS_NOW=str(NOW),
+        e.update(HOME=self.root, USERPROFILE=self.root, CHANGEBOARD_STATE_DIR=self.state, CHANGEBOARD_NO_KICK="1", CLAUDE_CODE_SESSION_ID=SID, PENDING_ASKS_NOW=str(NOW),
                  PENDING_ASKS_CLAUDE="%s %s %s" % (sys.executable, os.path.join(self.model, "fake.py"), self.model))
         e.update(kw)
         return {k: v for k, v in e.items() if v is not None}
@@ -355,7 +355,7 @@ class PendingAsksTest(unittest.TestCase):
 
     # ---- 감시 ----
     def watch(self):
-        return subprocess.Popen(["bash", WATCH], env=self.env(CHANGEBOARD_PENDING_ASKS=TOOL, CHANGEBOARD_ASK_SYNC="on"), stdout=subprocess.PIPE, text=True, start_new_session=True)
+        return subprocess.Popen([H.BASH, WATCH], env=self.env(CHANGEBOARD_PENDING_ASKS=TOOL, CHANGEBOARD_ASK_SYNC="on"), stdout=subprocess.PIPE, text=True, start_new_session=True)
 
     def gone(self, pid):
         for _ in range(60):
@@ -376,10 +376,11 @@ class PendingAsksTest(unittest.TestCase):
                     break
             self.assertIn("질문 동기화: 1건을 올림", line)
         finally:
-            os.killpg(p.pid, signal.SIGTERM)
+            H.stop_group(p)
             p.stdout.close()
             p.wait(10)
 
+    @unittest.skipIf(os.name == "nt", "Windows 에는 프로세스 무리 신호가 없다")
     def test_watch_end_stops_running_model(self):
         self.says(ASK_TEXT)
         open(os.path.join(self.model, "slow"), "w").close()

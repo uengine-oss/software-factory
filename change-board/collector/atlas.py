@@ -28,7 +28,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from changeboard import atlas, atlasnotes as notes, config, constitution, filelock, gitlocal, scheduler, specmap, textutil  # noqa: E402
+from changeboard import atlas, atlasnotes as notes, config, constitution, filelock, gitlocal, judge, scheduler, specmap, textutil  # noqa: E402
 
 TOOL = os.path.join(os.path.dirname(HERE), "tools", "code-graph")
 CACHE = os.environ.get("CHANGEBOARD_ATLAS_HOME") or os.path.join(config.STATE_DIR, "atlas")
@@ -279,10 +279,7 @@ def ask_model(prompt, model=MODEL):
     exe = shutil.which("claude") or next((p for p in ("/opt/homebrew/bin/claude", os.path.expanduser("~/.local/bin/claude")) if os.path.exists(p)), None)
     if not exe:
         return None, {}
-    import pwd
-    env = {k: os.environ[k] for k in ("HOME", "LANG", "TMPDIR") if os.environ.get(k)}
-    env["USER"] = env["LOGNAME"] = pwd.getpwuid(os.getuid()).pw_name
-    env["PATH"] = os.pathsep.join(["/opt/homebrew/bin", "/usr/local/bin", os.path.expanduser("~/.local/bin"), "/usr/bin", "/bin"])
+    env = judge.clean_env()
     try:
         r = subprocess.run([exe, "-p", "--model", model, "--restricted", "--tools", "", "--permission-mode", "dontAsk", "--strict-mcp-config",
                             "--no-session-persistence", "--output-format", "json"], input=prompt, stdout=subprocess.PIPE, stderr=subprocess.PIPE,

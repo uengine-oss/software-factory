@@ -402,7 +402,7 @@ class NewChangePatchTest(Base):
         super().tearDown()
 
     def run_script(self, name, *extra):
-        args = ["bash", self.script, "--repo", self.repo, "--name", name, "--title", "휴지통", "--request-file", self.req,
+        args = [H.BASH, self.script, "--repo", self.repo, "--name", name, "--title", "휴지통", "--request-file", self.req,
                 "--base", "main", "--board", COLLECT] + list(extra)
         return subprocess.run(args, env=self.envv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
 
@@ -450,7 +450,7 @@ class NewChangePatchTest(Base):
         old = os.path.join(d, "collect.py")
         with open(old, "w") as f:
             f.write("import sys\nsys.exit(0)\n")
-        args = ["bash", self.script, "--repo", self.repo, "--name", "old-board", "--title", "t", "--request-file", self.req,
+        args = [H.BASH, self.script, "--repo", self.repo, "--name", "old-board", "--title", "t", "--request-file", self.req,
                 "--base", "main", "--board", old]
         p = subprocess.run(args, env=self.envv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
         self.assertEqual(p.returncode, 0, p.stderr)
