@@ -151,6 +151,42 @@ APPROVAL_DOCS = ("proposal", "spec", "design")
 APPROVAL_SEP = " · "
 
 
+# (v1.17 · 2026-12-10 사용자 「채팅에 주는 일들은 그 프로포절 승인을 받을 필요 없어. 곧바로 승인된 거야. 그거는 곧바로 구현으로
+# 넘어가면 되는 거야.」) new-change.sh --source 채팅 이 proposal.md 「## 요청」 절에 쓰는 기계 줄
+# 「- 받은 때: <시각> · 받은 곳: 채팅」 — 사람 말이 아니라 도구가 쓴 칸이라 글자로 견준다.
+SOURCE_PREFIX = "- 받은 때:"
+SOURCE_SEP = "받은 곳:"
+CHAT_SOURCE = "채팅"
+
+
+def from_chat(proposal):
+    """proposal.md 의 「받은 때 · 받은 곳」 줄이 받은 곳 = 채팅인지. 채팅 요청은 proposal 승인 없이 곧바로 구현한다."""
+    if not proposal:
+        return False
+    for line in proposal.splitlines():
+        t = line.strip()
+        if t.startswith(SOURCE_PREFIX) and SOURCE_SEP in t:
+            return t.split(SOURCE_SEP, 1)[1].strip().split(" ")[0] == CHAT_SOURCE
+    return False
+
+
+# (v1.18 · 2026-12-11) 요청자가 PO 인 change — proposal 승인 없이 곧바로 구현(채팅 요청과 같다). new-change.sh 가 inbox 의 propose
+# 줄(po: true)을 보고 「받은 때」 줄 아래에 이 줄을 쓴다. 글자 그대로 — new-change.sh PO_REQUEST_LINE 과 같아야 한다(test_newchange 가 견줌).
+# 사용자 원문: 「PO에 해당하는 사람이 올린 내용은 기본적으로 프로포즐에서 승인이 필요 없어 그냥 바로 그 다음 단계로 넘어가는 거야」
+PO_REQUEST_LINE = "- 요청자 역할: PO(proposal 승인 없이 곧바로 구현)"
+PO_REQUEST_FIELD = "- 요청자 역할: PO"
+
+
+def po_requested(proposal):
+    """proposal.md 에 PO 요청 줄이 있는지 — 있으면 보드가 proposal 검토 없이 곧바로 「구현 중」에 둔다."""
+    # (2026-12-29) 칸의 값이 PO 이면 된다 — 괄호 안 설명이 다르게 적힌 change 가 「proposal 검토」에 이틀 멈춰 있었다(engine-actor-from-login).
+    for line in (proposal or "").splitlines():
+        t = line.strip()
+        if t == PO_REQUEST_FIELD or t.startswith(PO_REQUEST_FIELD + "("):
+            return True
+    return False
+
+
 def plan_marked(proposal):
     """proposal.md 에 계획 검토 표시 줄이 있는지."""
     return bool(proposal) and any(line.strip() == PLAN_REVIEW_LINE for line in proposal.splitlines())
@@ -242,7 +278,7 @@ def record_has_work(record):
         return False
     lines = record.splitlines()
     # (v1.8) 「## 승인 요청」 · 「## 연구」 절도 수집기 · 도구가 쓴다 — 그것만 있으면 기록이 아님
-    for head in (APPROVAL_HEAD, ASK_RECORD_HEAD, RESEARCH_HEAD):
+    for head in (PREFLIGHT_HEAD, PRIOR_HEAD, APPROVAL_HEAD, ASK_RECORD_HEAD, RESEARCH_HEAD, VIDEO_REQ_HEAD, LEVEL_HEAD):
         span = _section_span(lines, head)
         if span:
             lines = lines[:span[0]] + lines[span[1]:]
@@ -298,7 +334,11 @@ PROPOSAL_PLACEHOLDER = "(계획 단계에서 씀)"
 # (v1.8) 승인 요청(대시보드 · 채팅 답) · 연구(추가 연구 · 기술 검증 요청과 결론) 절도 수집기 · 도구가 쓴다
 ASK_RECORD_HEAD = "## 승인 요청"
 RESEARCH_HEAD = "## 연구"
-TOOL_SECTIONS = (APPROVAL_HEAD, "## 피드백", "## 검수 요청", ASK_RECORD_HEAD, RESEARCH_HEAD)
+LEVEL_HEAD = "## 영향 수준"        # (v1.38) 만들기 전의 예상도 적는다 — 이 절만으로는 구현한 흔적이 아니다
+VIDEO_REQ_HEAD = "## 영상 요청"   # (v1.10) 영상 만들기 요청 · 진행 — 영상 링크 자체는 사람 · 작업자가 쓰는 「## 영상」 절
+PREFLIGHT_HEAD = "## 구현 전 확인"   # (v1.35) 만들기 전에 도구가 쓰는 절(preflight.py)
+PRIOR_HEAD = "## 기존 설계 조사"     # (v1.36) 앞선 change 의 그때 설계를 조사한 결과(prior.py)
+TOOL_SECTIONS = (PREFLIGHT_HEAD, PRIOR_HEAD, APPROVAL_HEAD, "## 피드백", "## 검수 요청", ASK_RECORD_HEAD, RESEARCH_HEAD, VIDEO_REQ_HEAD, LEVEL_HEAD)
 
 # (v1.8) 「## 연구」 절 — 기계 꼴 줄 둘(사람 말의 뜻은 읽지 않는다):
 #   수집기(research 사건):   - 연구 요청 · <시각> · <역할> · <글 첫 줄>
@@ -361,6 +401,71 @@ def parse_research(record):
         return None
     cur["requests"] = requests
     return cur
+
+
+# (v1.10) 「## 영상 요청」 절 — 기계 꼴 줄 둘(사람 말의 뜻은 읽지 않는다):
+#   수집기(video 사건):    - 영상 요청 · <시각> · <역할> · <글 첫 줄 또는 (글 없음)>
+#   작업자(video.sh):      - 영상 · <시각> · <만드는 중|못 만듦> · <메모>
+# 절 안의 마지막 줄이 지금 상태. 영상이 다 되면 작업자는 「## 영상」 절에 유튜브 링크를 쓴다 — 링크가 있으면 상태보다 링크가 앞선다.
+VIDEO_REQ = "- 영상 요청"
+VIDEO_LINE = "- 영상"
+VIDEO_REQUESTED, VIDEO_RUNNING, VIDEO_FAILED = "요청됨", "만드는 중", "못 만듦"
+VIDEO_STATES = (VIDEO_REQUESTED, VIDEO_RUNNING, VIDEO_FAILED)
+
+
+def video_request_line(when, role_ko, text):
+    """video 사건 → 「## 영상 요청」 한 줄(글은 첫 줄만 · 가림 · 200자까지)."""
+    first = next((x.strip() for x in (text or "").splitlines() if x.strip()), "")
+    first = " ".join((mask(first) or "").split())
+    if len(first) > RESEARCH_TEXT_MAX:
+        first = first[:RESEARCH_TEXT_MAX - 1] + "…"
+    return SEP_RESEARCH.join([VIDEO_REQ, kst_minute(when), role_ko, first or "(글 없음)"])
+
+
+def video_state_line(when, state, note=""):
+    """작업자가 쓰는 진행 줄 — state 는 만드는 중 · 못 만듦."""
+    if state not in (VIDEO_RUNNING, VIDEO_FAILED):
+        raise ValueError("영상 상태는 %s · %s 만" % (VIDEO_RUNNING, VIDEO_FAILED))
+    note = " ".join((mask(note or "") or "").split())[:RESEARCH_TEXT_MAX]
+    return SEP_RESEARCH.join([VIDEO_LINE, kst_minute(when), state] + ([note] if note else []))
+
+
+def parse_video_request(record):
+    """record.md 「## 영상 요청」 절 → {"state": 요청됨|만드는 중|못 만듦, "at", "note", "requests": N} 또는 None."""
+    if not record:
+        return None
+    lines = record.splitlines()
+    span = _section_span(lines, VIDEO_REQ_HEAD)
+    if not span:
+        return None
+    cur, requests, fence = None, 0, False
+    for line in lines[span[0] + 1:span[1]]:
+        s = line.strip()
+        if s.startswith("```"):
+            fence = not fence
+            continue
+        if fence or not s.startswith("- "):
+            continue
+        parts = [x.strip() for x in s.split(SEP_RESEARCH)]
+        if parts[0] == VIDEO_REQ and len(parts) >= 3:
+            requests += 1
+            cur = {"state": VIDEO_REQUESTED, "at": parts[1], "note": ""}
+        elif parts[0] == VIDEO_LINE and len(parts) >= 3 and parts[2] in (VIDEO_RUNNING, VIDEO_FAILED):
+            cur = {"state": parts[2], "at": parts[1], "note": SEP_RESEARCH.join(parts[3:])}
+    if cur is None:
+        return None
+    cur["requests"] = requests
+    return cur
+
+
+def video_state_text(videos, req):
+    """(v1.10) 「변경」 탭 「영상 만들기」 칸: 영상이 있으면 `있음 · N편`, 없으면 요청 상태 `<상태> · <시각>[ · <메모>]`,
+    요청도 없으면 `없음`."""
+    if videos:
+        return "있음 · %d편" % len(videos)
+    if not req:
+        return "없음"
+    return SEP_RESEARCH.join([req["state"], req.get("at") or ""] + ([req["note"]] if req.get("note") else []))
 
 
 def research_text(r):
@@ -492,6 +597,18 @@ def count_tasks(tasks):
     return [done, total] if total else None
 
 
+def task_items(tasks):
+    """(v1.28) tasks.md 의 체크 항목 → [[상태, 글], …](2 마침 · 0 남음, 문서 차례). count_tasks 와 같은 줄만."""
+    out = []
+    for line in (tasks or "").splitlines():
+        m = _TASK.match(line)
+        if m:
+            text = " ".join(_MD_DECOR.sub("", line[m.end():]).split())
+            if text:
+                out.append([2 if m.group(1) in "xX" else 0, text])
+    return out
+
+
 _YT = re.compile(
     r"(?:https?://)?(?:www\.|m\.)?(?:youtu\.be/|youtube\.com/(?:watch\?(?:[^\s)\]|]*&)?v=|shorts/|embed/|live/))"
     r"([A-Za-z0-9_\-]{11})(?![A-Za-z0-9_\-])"
@@ -499,39 +616,95 @@ _YT = re.compile(
 _MD_DECOR = re.compile(r"[*_`#>\[\]]")
 
 
-def _label_for(line, start):
-    if "데모" in line:
-        return "데모"
-    if "설명" in line:
-        return "설명"
+# 같은 줄에서 영상 이름이 되는 말 — 링크 바로 앞 구간에서 가장 가까운 것(「구현 설명: … 데모 화면 …」은 설명)
+_KIND_WORDS = ("설명", "데모")
+# 다시 찍어 밀려난 영상 표시(기계 꼴): 링크 앞 글(괄호 안 제외)이나 그 줄이 속한 제목에 이 말이 있으면 이전 판
+OLD_VIDEO_MARKS = ("이전 버전", "이전 판", "이전 영상", "예전")
+_HEADING = re.compile(r"^\s{0,3}#{1,6}\s+(.*)$")
+
+
+def _strip_parens(s):
+    """괄호 안 글을 뺀다(겹친 괄호도) — 「데모(대역 — … 그림 읽기(실제 모델) …)」의 설명 글이 이름이 되지 않게."""
+    out, depth = [], 0
+    for ch in s:
+        if ch in "(（":
+            depth += 1
+        elif ch in ")）" and depth:
+            depth -= 1
+        elif not depth:
+            out.append(ch)
+    return "".join(out)
+
+
+def _last_kind(seg):
+    best, at = None, -1
+    for w in _KIND_WORDS:
+        i = seg.rfind(w)
+        if i > at:
+            best, at = w, i
+    return best
+
+
+def _label_for(line, start, prev_end=0, prev_label=None):
     s = line.strip()
     if s.startswith("|"):
         cells = [c.strip() for c in s.strip("|").split("|")]
         if cells:
             first = _MD_DECOR.sub("", cells[0])
-            first = re.sub(r"\(.*?\)", "", first).strip()
+            first = _strip_parens(first).strip()
             if first and not _YT.search(first):
-                return first[:20]
+                return _last_kind(first) or first[:20]
         return ""
-    before = _MD_DECOR.sub("", line[:start]).strip(" -:·|\t")
-    before = re.sub(r"\(.*?\)", "", before).strip()
+    seg = _strip_parens(line[prev_end:start])
+    kind = _last_kind(seg)
+    if kind:
+        return kind
+    if prev_label is not None:          # 「데모: 링크 · 링크」 — 같은 줄 앞 링크의 이름을 이어 씀
+        return prev_label
+    before = _MD_DECOR.sub("", seg).strip(" -:·|\t")
     if before and len(before) <= 20:
         return before
-    return ""
+    return _last_kind(_strip_parens(line)) or ""
 
 
-def find_videos(*texts):
-    seen, out = set(), []
+def _is_old(line, start, heading):
+    before = _strip_parens(line[:start])
+    return any(m in before for m in OLD_VIDEO_MARKS) or any(m in heading for m in OLD_VIDEO_MARKS)
+
+
+def find_videos(*texts, with_old=False):
+    """record.md · proposal.md 의 유튜브 링크 → [{id, label}]. 다시 찍어 밀려난 영상(「이전 버전: 링크」 ·
+    「## 이전 버전」 아래)은 빼고 지금 판만 돌려준다 — 같은 영상이 여러 편으로 보이지 않게.
+    with_old=True 면 이전 판도 {old: True} 로 붙여 돌려준다. 같은 id 가 한 곳에서라도 지금 판이면 지금 판."""
+    order, info = [], {}
     for text in texts:
         if not text:
             continue
+        heading = ""
         for line in text.splitlines():
+            h = _HEADING.match(line)
+            if h:
+                heading = _strip_parens(h.group(1))
+                continue
+            prev_end, prev_label = 0, None
             for m in _YT.finditer(line):
                 vid = m.group(1)
-                if vid in seen:
-                    continue
-                seen.add(vid)
-                out.append({"id": vid, "label": _label_for(line, m.start())})
+                label = _label_for(line, m.start(), prev_end, prev_label)
+                old = _is_old(line, m.start(), heading)
+                prev_end, prev_label = m.end(), label
+                if vid not in info:
+                    order.append(vid)
+                    info[vid] = {"id": vid, "label": label, "old": old}
+                elif info[vid]["old"] and not old:
+                    info[vid] = {"id": vid, "label": label, "old": False}
+    out = []
+    for vid in order:
+        v = info[vid]
+        if v["old"] and not with_old:
+            continue
+        out.append(dict(v) if with_old else {"id": v["id"], "label": v["label"]})
+    if with_old:                         # 지금 판 먼저, 이전 판은 뒤로
+        out.sort(key=lambda v: v["old"])
     return out
 
 
@@ -541,3 +714,196 @@ def truncate_cell(text, limit=45000, suffix="…(잘림)"):
     if len(text) <= limit:
         return text
     return text[: limit - len(suffix)] + suffix
+
+
+# ---- (v1.13) 유형 · 고치는 change · 받은 곳 · 피드백 줄 · 제작 파일 -------------------------------------------------
+# 모두 도구가 쓰는 기계 꼴 줄이다(사람 말의 뜻은 읽지 않는다 — 유형은 사람 · 모델이 정해 이 줄 · 시트 칸 · types.json 에 적는다).
+#   proposal.md 「## 요청」:  - 받은 때: <YYYY-MM-DD HH:MM> · 받은 곳: <채팅 | 대시보드 · <이름> | …>   (new-change.sh — v1.3)
+#                            - 유형: <결함 수정|기능 추가|개선|운영|문서 · 영상|조사>               (new-change.sh --type — v1.13)
+#                            - 고치는 change: <약칭>/<이름>                                        (new-change.sh --follows — v1.13)
+#                            - 같은 이슈: <같은 문제 다시|같은 요청 다시>[ · <까닭>]               (new-change.sh --follows-kind · --follows-why — v1.15)
+#   record.md 「## 피드백」:  - <ISO 시각> — <글 첫 줄>                                              (수집기 feedback 사건 — v1.2)
+#   record.md 어디든:        - 제작 파일 삭제 · <YYYY-MM-DD HH:MM>[ · <메모>]  /  - 제작 파일 남김 · <시각>[ · <까닭>]   (영상 브리프 8번 — v1.13)
+TYPE_PREFIX = "- 유형: "
+FOLLOWS_PREFIX = "- 고치는 change: "
+SAME_ISSUE_PREFIX = "- 같은 이슈: "          # (v1.15) 고치는 change 의 kind · 까닭(이 줄이 없어도 고치는 change 는 재작업으로 셈)
+SAME_ISSUE_KO = {"같은 문제 다시": "same-problem", "같은 요청 다시": "same-request", "same-problem": "same-problem", "same-request": "same-request"}
+SOURCE_MARK = "받은 곳: "
+FEEDBACK_HEAD = "## 피드백"
+PROD_DELETED_PREFIX = "- 제작 파일 삭제 · "
+PROD_KEPT_PREFIX = "- 제작 파일 남김 · "
+_FEEDBACK_LINE = re.compile(r"^- (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:[+-]\d{2}:?\d{2}|Z)?) — ")
+_KEY_RE = re.compile(r"^[A-Za-z0-9._-]+/[a-z0-9][a-z0-9-]*$")
+
+
+def _request_lines(proposal):
+    """「## 요청」 절의 줄들(앞뒤 빈칸을 뗀 것). 절이 없으면 []."""
+    body = section(proposal, "요청")
+    return [x.strip() for x in (body or "").splitlines()]
+
+
+def parse_type_line(proposal):
+    """proposal 「## 요청」 의 `- 유형: <값>` → 값 글(그대로 — 맞는 유형인지는 people.norm_type). 없으면 None."""
+    for s in _request_lines(proposal):
+        if s.startswith(TYPE_PREFIX):
+            return s[len(TYPE_PREFIX):].strip() or None
+    return None
+
+
+def parse_follows(proposal):
+    """proposal 「## 요청」 의 `- 고치는 change: <key>` → key(꼴이 맞을 때만), 없으면 None."""
+    for s in _request_lines(proposal):
+        if s.startswith(FOLLOWS_PREFIX):
+            key = s[len(FOLLOWS_PREFIX):].strip().strip("`")
+            return key if _KEY_RE.match(key) else None
+    return None
+
+
+def parse_same_issue(proposal):
+    """(v1.15) proposal 「## 요청」 의 `- 같은 이슈: <같은 문제 다시|같은 요청 다시>[ · <까닭>]` → (kind, 까닭) — 모르는 kind 면 (None, None)."""
+    for s in _request_lines(proposal):
+        if s.startswith(SAME_ISSUE_PREFIX):
+            rest = s[len(SAME_ISSUE_PREFIX):].strip()
+            head, _, why = rest.partition(" · ")
+            kind = SAME_ISSUE_KO.get(" ".join(head.split()))
+            if not kind:
+                return None, None
+            why = " ".join(why.split())
+            if why.startswith("까닭:"):
+                why = why[3:].strip()
+            return kind, (mask(why)[:200] or None)
+    return None, None
+
+
+# ---- (v1.23) 영업 연결 줄 ------------------------------------------------------------------------------------------
+# 영업 비서의 「개발로 보내기」가 propose 글 끝에 붙인 `연결:` 묶음의 ID 들을 new-change.sh --link 가 proposal 「## 요청」에 한 줄로 남긴다:
+#   - 고객: CU-0007 · 영업기회: OP-0031 · 이슈: IS-0123        (영업기회는 없을 수 있음 · 고객 또는 이슈 하나는 있어야 함)
+# 연결의 원천은 이 한 줄이다(git 에는 ID 만 — 고객 이름 · 연락처 금지). ID 꼴은 정확히 맞는지만 본다(뜻을 읽지 않는다).
+LINK_PREFIX = "- 고객: "
+CUSTOMER_ID_RE = re.compile(r"^CU-\d{4,}$")
+OPPORTUNITY_ID_RE = re.compile(r"^OP-\d{4,}$")
+ISSUE_ID_RE = re.compile(r"^IS-\d{4,}$")
+SITE_ID_RE = re.compile(r"^ST-\d{4,}$")           # (CS) 사이트 ID — CS 시트가 정한다
+LINK_KINDS = ("개발", "조사", "데모")            # `연결:` 묶음의 유형= 값(사람이 고름 — 뜻을 읽어 고르지 않는다)
+
+
+def link_line(customer=None, opportunity=None, issue=None, site=None):
+    """ID 들 → proposal 줄(`- 고객: … · 영업기회: … · 이슈: …`). 고객이 없고 이슈만 있어도 `- 고객: -` 로 자리를 지킨다."""
+    parts = [LINK_PREFIX + (customer or "-")]
+    if opportunity:
+        parts.append("영업기회: " + opportunity)
+    if issue:
+        parts.append("이슈: " + issue)
+    if site:
+        parts.append("사이트: " + site)
+    return " · ".join(parts)
+
+
+def parse_link(proposal):
+    """proposal 「## 요청」 의 `- 고객: CU-… · 영업기회: OP-… · 이슈: IS-…` → {"customer", "opportunity", "issue"}(있는 것만, ID 꼴이 맞는 것만).
+    고객 · 이슈 둘 다 없으면 None."""
+    for s in _request_lines(proposal):
+        if not s.startswith(LINK_PREFIX):
+            continue
+        out = {}
+        for part in s[2:].split(" · "):
+            k, _, v = part.partition(":")
+            k, v = k.strip(), v.strip()
+            if k == "고객" and CUSTOMER_ID_RE.match(v):
+                out["customer"] = v
+            elif k == "영업기회" and OPPORTUNITY_ID_RE.match(v):
+                out["opportunity"] = v
+            elif k == "이슈" and ISSUE_ID_RE.match(v):
+                out["issue"] = v
+            elif k == "사이트" and SITE_ID_RE.match(v):
+                out["site"] = v
+        return out if ("customer" in out or "issue" in out or "site" in out) else None
+    return None
+
+
+def parse_source(proposal):
+    """proposal 「## 요청」 의 `- 받은 때: … · 받은 곳: <곳>` → 곳 글(예 `채팅` · `대시보드 · 민서`), 없으면 None."""
+    for s in _request_lines(proposal):
+        if s.startswith("- 받은 때:") and SOURCE_MARK in s:
+            return " ".join(s.split(SOURCE_MARK, 1)[1].split()) or None
+    return None
+
+
+# (v1.20) 받은 곳 갈래 — 「요청」 탭 · 사람 통계가 같은 셈으로 나눈다. 받은 곳 글은 도구가 쓴 기계 꼴이다:
+#   new-change.sh --source 「채팅」 · 「음성 · V-MMDD-NN」(음성 앞단 접수 번호) · 「대시보드 · <이름>」(--event-fp 또는 끝난 change 피드백),
+#   수집기 inbox propose 줄 source 「대시보드 · <이름>」 · 「조사 · R-MMDD-NN · <이름>」(조사 채택)
+VIA_DASHBOARD, VIA_CHAT, VIA_VOICE, VIA_SCOUT, VIA_OTHER = "대시보드", "채팅", "음성", "조사", "그 밖"
+VIAS = (VIA_DASHBOARD, VIA_CHAT, VIA_VOICE, VIA_SCOUT, VIA_OTHER)
+VOICE_ID_RE = re.compile(r"\bV-\d{4}-\d{2,3}\b")
+SCOUT_ID_RE = re.compile(r"\bR-\d{4}-\d{2,3}\b")
+
+
+def source_via(src):
+    """받은 곳 글 → (갈래, 덧붙임). 갈래 = 대시보드 · 채팅 · 음성 · 조사 · 그 밖. 덧붙임 = 대시보드 · 조사의 보낸 이름,
+    음성의 접수 번호(V-…), 조사의 번호는 번호(R-…) · 이름 순으로 (번호, 이름) 대신 「R-… · 이름」, 그 밖은 글 그대로."""
+    s = " ".join(str(src or "").split())
+    if not s:
+        return VIA_OTHER, ""
+    head, _, rest = s.partition(" · ")
+    head = head.strip()
+    if head == VIA_CHAT:
+        return VIA_CHAT, rest.strip()
+    if head == VIA_VOICE or s.startswith(VIA_VOICE + " "):
+        m = VOICE_ID_RE.search(s)
+        return VIA_VOICE, (m.group(0) if m else rest.strip())
+    if head == VIA_DASHBOARD:
+        return VIA_DASHBOARD, rest.strip()
+    if head == VIA_SCOUT and SCOUT_ID_RE.search(s):
+        return VIA_SCOUT, rest.strip()
+    return VIA_OTHER, s
+
+
+def parse_feedback_times(record):
+    """record.md 의 「## 피드백」 절(여럿이어도)에서 수집기가 쓴 줄 `- <ISO 시각> — <글>` 의 시각 글들(차례대로).
+    코드 울타리 안 · 다른 꼴의 줄은 건너뛴다(글의 뜻은 읽지 않는다)."""
+    out, inside, fence = [], False, False
+    for line in (record or "").splitlines():
+        s = line.strip()
+        if s.startswith("```"):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        if s.startswith("## ") or (s.startswith("# ") and not s.startswith("## ")):
+            inside = s == FEEDBACK_HEAD
+            continue
+        if inside:
+            m = _FEEDBACK_LINE.match(s)
+            if m:
+                out.append(m.group(1))
+    return out
+
+
+def parse_prod_files(record):
+    """record.md 의 제작 파일 줄(마지막 것) → "지움" · "남김", 없으면 None(모름). 코드 울타리 안은 보지 않는다."""
+    found, fence = None, False
+    for line in (record or "").splitlines():
+        s = line.strip()
+        if s.startswith("```"):
+            fence = not fence
+            continue
+        if fence:
+            continue
+        if s.startswith(PROD_DELETED_PREFIX) and s[len(PROD_DELETED_PREFIX):].strip():
+            found = "지움"
+        elif s.startswith(PROD_KEPT_PREFIX) and s[len(PROD_KEPT_PREFIX):].strip():
+            found = "남김"
+    return found
+
+
+def review_request_epoch(record):
+    """검수 요청 줄의 시각(「YYYY-MM-DD HH:MM」, 한국 시각) → epoch. 없거나 못 읽으면 None."""
+    import datetime as _dt
+    when = review_requested(record)
+    if not when:
+        return None
+    try:
+        t = _dt.datetime.strptime(when.strip()[:16], "%Y-%m-%d %H:%M")
+    except ValueError:
+        return None
+    return t.replace(tzinfo=_dt.timezone(_dt.timedelta(hours=9))).timestamp()

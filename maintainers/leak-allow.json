@@ -1,0 +1,137 @@
+[
+ {
+  "rule": "메일",
+  "text": "*@example.com",
+  "why": "예시로 쓰라고 비워 둔 도메인"
+ },
+ {
+  "rule": "메일",
+  "text": "*@example.org",
+  "why": "예시 도메인"
+ },
+ {
+  "rule": "메일",
+  "text": "*@*.example",
+  "why": "예시 도메인"
+ },
+ {
+  "rule": "메일",
+  "text": "*@example.invalid",
+  "why": "예시 도메인"
+ },
+ {
+  "rule": "메일",
+  "text": "*@*.invalid",
+  "why": "예시 도메인"
+ },
+ {
+  "rule": "메일",
+  "text": "noreply@anthropic.com",
+  "why": "커밋 끝줄"
+ },
+ {
+  "rule": "메일",
+  "text": "*@users.noreply.github.com",
+  "why": "GitHub 이 주는 답장 없는 주소"
+ },
+ {
+  "rule": "홈 경로",
+  "text": "/home/me",
+  "why": "지어낸 경로"
+ },
+ {
+  "rule": "메일",
+  "text": "git@github.com",
+  "why": "SSH 원격 주소"
+ },
+ {
+  "rule": "메일",
+  "text": "action@github.com",
+  "why": "GitHub Actions 봇"
+ },
+ {
+  "rule": "메일",
+  "path": "*/vendor/*",
+  "text": "*",
+  "why": "공개 라이브러리의 저작권 표시"
+ },
+ {
+  "rule": "메일",
+  "text": "*@this-computer.local",
+  "why": "이 컴퓨터의 주인을 뜻하는 지어낸 주소"
+ },
+ {
+  "rule": "메일",
+  "text": "*@local.voice",
+  "why": "로컬 사건 길의 지어낸 주소"
+ },
+ {
+  "rule": "메일",
+  "text": "*@*xample.com",
+  "why": "예시 도메인"
+ },
+ {
+  "rule": "메일",
+  "text": "*@b.example.com",
+  "why": "예시 도메인"
+ },
+ {
+  "rule": "메일",
+  "text": "[a-z]@[a-z].*",
+  "why": "시험이 가림을 확인하려고 지어낸 한 글자 주소"
+ },
+ {
+  "rule": "홈 경로",
+  "text": "/Users/[xa]",
+  "why": "지어낸 경로"
+ },
+ {
+  "rule": "홈 경로",
+  "text": "/Users/dev",
+  "why": "지어낸 경로"
+ },
+ {
+  "rule": "홈 경로",
+  "text": "/Users/someone",
+  "why": "지어낸 경로"
+ },
+ {
+  "rule": "홈 경로",
+  "text": "*[/\\\\]kim",
+  "why": "지어낸 경로"
+ },
+ {
+  "rule": "홈 경로",
+  "text": "*[/\\\\]me",
+  "why": "지어낸 경로"
+ },
+ {
+  "rule": "구글 문서 주소",
+  "text": "*EXAMPLE*",
+  "why": "견본 자료의 지어낸 주소"
+ },
+ {
+  "rule": "키 꼴",
+  "path": "*/tests/*",
+  "text": "*",
+  "why": "비밀값 가림 시험에 쓰는 지어낸 글자"
+ },
+ {
+  "rule": "개인 키",
+  "path": "*/tests/*",
+  "text": "*",
+  "why": "비밀값 가림 시험에 쓰는 지어낸 글자"
+ },
+ {
+  "rule": "이름",
+  "path": "docs/*",
+  "text": "*engine.org*",
+  "why": "공개 교재 주소"
+ },
+ {
+  "rule": "키 꼴",
+  "path": ".gitleaks.toml",
+  "text": "*",
+  "why": "가림 시험의 가짜 값을 넘기는 설정"
+ }
+]

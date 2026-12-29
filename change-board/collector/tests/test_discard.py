@@ -9,11 +9,14 @@ import os
 import subprocess
 import sys
 import tarfile
+import types
 import unittest
 
 import helpers as H
-from changeboard import config, discard, events, roles, sheet
+from changeboard import config, core, discard, events, roles, sheet
+from changeboard.core import iso
 from changeboard.sheet import HEADERS, TAB_CHANGES
+from test_events import PrBase
 from test_requests import PEOPLE, ProcessorBase, docs, ev, proposal_with_plan
 
 T0 = H.NOW
@@ -199,7 +202,7 @@ class SafetyTest(Base):
     def assertKept(self, res, wt, why):
         self.assertEqual(res.state, "kept", res.text)
         self.assertIn(why, res.text)
-        self.assertTrue(res.text.startswith("지우지 못함("))
+        self.assertTrue(res.text.startswith("정리 남음("))
         if wt:
             self.assertTrue(os.path.isdir(wt))
         item = discard.load_json(discard.dropped_file(), {})["items"]
@@ -261,17 +264,57 @@ class SafetyTest(Base):
         res = self.drop(self.change("x", wt, branch="feat/something-else"))
         self.assertKept(res, wt, "가지 이름이 change 이름과 다름(feat/something-else)")
 
+    def test_untracked_change_in_other_branch_moves_only_its_folder(self):
+        # 주 체크아웃(다른 기능 가지)에 커밋된 적 없이 남은 옛 change — 그 폴더만 보관본으로 옮기고 나머지는 그대로
+        H.git(self.clone, "checkout", "-q", "-b", "feat/other-work")
+        H.write(os.path.join(self.clone, "work.txt"), "다른 기능의 커밋 안 한 변경\n")
+        H.write_change(self.clone, "old", "제목 old")
+        cdir = os.path.join(self.clone, "openspec", "changes", "old")
+        c = self.change("old", self.clone, branch="feat/other-work")
+        plan = self.drop(c, dry_run=True)
+        self.assertEqual(plan.state, "plan")
+        self.assertTrue(os.path.isdir(cdir))
+        res = self.drop(c)
+        self.assertEqual(res.state, "removed", res.text)
+        self.assertIn("change 폴더만 보관본으로 옮김", res.text)
+        self.assertFalse(os.path.exists(cdir))
+        self.assertTrue(os.path.isfile(os.path.join(self.clone, "work.txt")))
+        self.assertEqual(H.git(self.clone, "branch", "--show-current").strip(), "feat/other-work")
+        self.assertTrue(os.path.isfile(os.path.join(res.backup, "old", "proposal.md")))
+        meta = discard.read_meta(res.backup)
+        self.assertEqual((meta["folderOnly"], meta["folder"], meta["removed"]), (True, cdir, ["change 폴더"]))
+        item = discard.load_json(discard.dropped_file(), {})["items"]["r/old"]
+        self.assertEqual(item["state"], "removed")
+        # 되살리기 = 도로 옮김
+        self.assertEqual(discard.restore(res.backup, out=lambda *a: None), 0)
+        self.assertTrue(os.path.isfile(os.path.join(cdir, "proposal.md")))
+        self.assertFalse(os.path.exists(res.backup))
+
+    def test_committed_change_in_other_branch_is_kept(self):
+        wt = self.make_wt("x", branch="feat/something-else", dirty=False, untracked=False)
+        res = self.drop(self.change("x", wt, branch="feat/something-else"))
+        self.assertKept(res, wt, "가지 이름이 change 이름과 다름(feat/something-else)")
+        self.assertTrue(os.path.isdir(os.path.join(wt, "openspec", "changes", "x")))
+
+    def test_partly_tracked_change_in_other_branch_is_kept(self):
+        H.git(self.clone, "checkout", "-q", "-b", "feat/other-work")
+        H.write_change(self.clone, "half", "제목 half")
+        H.git(self.clone, "add", "openspec/changes/half/proposal.md")
+        res = self.drop(self.change("half", self.clone, branch="feat/other-work"))
+        self.assertKept(res, self.clone, "가지 이름이 change 이름과 다름(feat/other-work)")
+
     def test_kept_drop_still_shows_as_dropped(self):
         wt = self.make_wt("x")
         H.FakeProcs.users = {wt: ["vite(77, cwd)"]}
         self.drop(self.change("x", wt))
         changes = [self.change("x", wt, stage="구현 중")]       # 다음 수집: PR 없는 change 는 단계가 그대로 나옴
         discard.merge(changes, {}, T0 + 60)
-        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]["text"]), ("버림", "지우지 못함(쓰는 프로세스: vite(77, cwd))"))
-        # 버린 뒤 다시 일했으면(작업 트리가 바뀜) 건드리지 않음
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]["text"]), ("버림", "정리 남음(쓰는 프로세스: vite(77, cwd))"))
+        # (2026-12-19) 버린 뒤 남은 작업 트리가 바뀌어도(쓰는 프로세스가 계속 일함) 버림 결정은 그대로 — 되살리는 것은
+        # 되살리기 도구 · 다시 연 PR 뿐(KeptDropStageTest)
         changes = [self.change("x", wt, stage="구현 중", updated="2026-12-05T22:00:00+09:00")]
         discard.merge(changes, {}, T0 + 3600)
-        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]), ("구현 중", None))
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]["state"]), ("버림", "kept"))
 
 
 # ---- 받은 사건(drop · proposal 거절) 길 -------------------------------------------------------------------
@@ -375,7 +418,7 @@ class SweepTest(Base):
         out = []
         rows = discard.sweep(self.repos, changes, T0, out=out.append)
         self.assertEqual([(r["key"], r["ok"], r["verdict"]) for r in rows],
-                         [("r/a", True, "지울 수 있음"), ("r/b", False, "지우지 못함(쓰는 프로세스: next-server(9, cwd))")])
+                         [("r/a", True, "지울 수 있음"), ("r/b", False, "정리 남음(쓰는 프로세스: next-server(9, cwd))")])
         self.assertTrue(all(r["size"] for r in rows))
         self.assertIn("(목록만 — 지우려면 --apply)", out[0])
         self.assertTrue(os.path.isdir(a) and os.path.isdir(b))
@@ -613,7 +656,7 @@ class DoneRoundTripTest(unittest.TestCase):
         self.assertIsNone(by["board/d2"]["cleanup"])
         rows = self.client.grid(TAB_CHANGES)
         head = rows[0]
-        self.assertEqual(head[-1], "정리")
+        self.assertEqual(head[-11:], ["정리", "영상 만들기", "유형", "요청자", "재작업", "작업 진행", "기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트"])   # (v1.10 「영상 만들기」 · v1.13 · v1.26 · v1.30 뒤에 덧붙임)
         d1 = next(r for r in rows if r[0] == "board/d1")
         self.assertEqual(d1[head.index("정리")], "작업 트리 정리됨 · 보관본 14일")
         meta = discard.read_meta(by["board/d1"]["cleanup"]["backup"] or discard.find_backups()[0][0])
@@ -625,6 +668,345 @@ class DoneRoundTripTest(unittest.TestCase):
         by = {c["key"]: c for c in snap["changes"]}
         self.assertEqual(by["board/d1"]["cleanup"]["text"], "작업 트리 정리됨 · 보관본 14일")
         self.assertEqual([os.path.isdir(w) for w in self.wts], [False] + [True] * 5)
+
+
+# ---- (2026-12-19 drop-stage-when-cleanup-fails) 정리를 못 해도 버림은 버림 -----------------------------------------
+# 사건: board/voice-front-avatar-tts 를 버렸는데(16:45) 작업 트리를 쓰는 프로세스가 있어 지우지 못했고, 버린 줄 모르는 구현
+# 에이전트가 40분 뒤(17:28) 남은 작업 트리에 커밋하자 merge 의 「버린 뒤 10분 넘어 바뀜 = 다시 일함」 규칙이 「구현 중」으로 되돌렸다.
+
+KEPT_PY = "정리 남음(쓰는 프로세스: Python(41352, cwd))"
+
+
+class KeptDropStageTest(Base):
+    """지우지 못한 버림(정리 남음) — 남은 작업 트리에서 일이 이어져도 단계는 「버림」. 되살리는 것은 되살리기 도구 · 다시 연 PR 뿐."""
+
+    def kept(self, wt, **kw):
+        H.FakeProcs.users = {wt: ["Python(41352, cwd)"]}
+        res = self.drop(self.change("x", wt, **kw), reason="필요 없어짐")
+        self.assertEqual((res.state, res.text), ("kept", KEPT_PY))
+        return res
+
+    def test_leftover_work_after_drop_does_not_revive(self):
+        wt = self.make_wt("x")
+        self.kept(wt)
+        # 40분 뒤: 버린 줄 모르는 에이전트가 남은 작업 트리에 커밋 → 수집은 「구현 중」 · 바뀐 때가 버림보다 40분 늦음
+        changes = [self.change("x", wt, stage="구현 중", updated=iso(T0 + 2400))]
+        discard.merge(changes, {}, T0 + 2460)
+        c = changes[0]
+        self.assertEqual(c["stage"], "버림")
+        self.assertEqual((c["cleanup"]["state"], c["cleanup"]["text"]), ("kept", KEPT_PY))
+        row = dict(zip(HEADERS[TAB_CHANGES], sheet.change_row(c)))
+        self.assertEqual((row["단계"], row["정리"]), ("버림", KEPT_PY))
+        # 하루 뒤에도 그대로(30일 안)
+        changes = [self.change("x", wt, stage="구현 중", updated=iso(T0 + DAY))]
+        discard.merge(changes, {}, T0 + DAY + 60)
+        self.assertEqual(changes[0]["stage"], "버림")
+
+    def test_old_ledger_text_reads_as_cleanup_pending(self):
+        # 고치기 전 수집기가 남긴 흔적(「지우지 못함(…)」) — 카드 · 「정리」 칸에는 「정리 남음(…)」
+        wt = self.make_wt("x")
+        self.kept(wt)
+        data = discard.load_json(discard.dropped_file(), {})
+        data["items"]["r/x"]["text"] = "지우지 못함(쓰는 프로세스: Python(41352, cwd))"
+        discard.save_json(discard.dropped_file(), data)
+        changes = [self.change("x", wt, stage="구현 중", updated=iso(T0 + 2400))]
+        discard.merge(changes, {}, T0 + 2460)
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]["text"]), ("버림", KEPT_PY))
+
+    def test_pr_repo_closed_pr_then_leftover_work_stays_dropped(self):
+        # PR 있는 저장소: 버림이 PR 을 닫았지만 작업 트리를 지우지 못함 → 닫힌 뒤 작업 트리가 바뀌면 core 는 「구현 중」으로 읽는다
+        wt = self.make_wt("x")
+        pr = {"number": 7, "url": "https://github.com/o/r/pull/7", "state": "CLOSED", "draft": False}
+        self.kept(wt, pr=pr)
+        stage, _, _ = core.decide_stage({"closed_pr": {"closedAt": iso(T0)}, "has_worktree": True, "wt_latest": T0 + 2400,
+                                         "from_chat": True}, T0 + 2460)
+        self.assertEqual(stage, "구현 중")
+        changes = [self.change("x", wt, stage=stage, pr=pr, updated=iso(T0 + 2400))]
+        discard.merge(changes, {}, T0 + 2460)
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]["text"]), ("버림", KEPT_PY))
+        # PR 을 다시 열면(GitHub 에서 사람이) 되살린 것 — 버림으로 덮지 않음
+        changes = [self.change("x", wt, stage="검수 대기", pr=dict(pr, state="OPEN"), updated=iso(T0 + 3000))]
+        discard.merge(changes, {}, T0 + 3060)
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]), ("검수 대기", None))
+
+    def test_restored_kept_drop_is_not_covered(self):
+        # 되살리기 도구로 되살린 흔적(restored)은 예전처럼 덮지 않음
+        wt = self.make_wt("x")
+        self.kept(wt)
+        data = discard.load_json(discard.dropped_file(), {})
+        data["items"]["r/x"]["state"] = "restored"
+        discard.save_json(discard.dropped_file(), data)
+        changes = [self.change("x", wt, stage="구현 중", updated=iso(T0 + 2400))]
+        discard.merge(changes, {}, T0 + 2460)
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]), ("구현 중", None))
+
+    def test_kept_drop_outlives_30_days_while_tree_remains(self):
+        # 30일이 지나도 작업 트리가 남아 있으면 흔적을 지우지 않음(지우면 다시 「구현 중」) — 작업 트리가 없어진 뒤에야 30일 규칙
+        wt = self.make_wt("x")
+        self.kept(wt)
+        changes = [self.change("x", wt, stage="구현 중", updated=iso(T0 + 31 * DAY))]
+        discard.merge(changes, {}, T0 + 31 * DAY + 60)
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]["text"]), ("버림", KEPT_PY))
+        self.assertIn("r/x", self.items())
+        H.git(self.clone, "worktree", "remove", "--force", wt)
+        changes = []
+        discard.merge(changes, {}, T0 + 31 * DAY + 120)
+        self.assertEqual((changes, self.items()), ([], {}))
+
+    def test_second_drop_on_kept_retries_and_keeps_first_time(self):
+        # 정리 남음 change 를 한 번 더 버림 — 곧바로 다시 지워 보되 처음 버린 때 · 까닭은 그대로
+        wt = self.make_wt("x")
+        self.kept(wt)
+        c = self.change("x", wt, stage="버림")
+        proc = types.SimpleNamespace(changes={"r/x": c}, change_list=[c], repo_list=self.repos, now=T0 + 600, dry_run=False,
+                                     log=self.logs.append, out=self.logs.append)
+        self.assertEqual(discard.after_drop(proc, "r/x", "drop", "한 번 더"), " · " + KEPT_PY)   # 아직 씀
+        it = self.items()["r/x"]
+        self.assertEqual((it["state"], it["at"], it["reason"], it["tries"]), ("kept", iso(T0), "필요 없어짐", 1))
+        H.FakeProcs.users = {}
+        proc.now = T0 + 700
+        self.assertEqual(discard.after_drop(proc, "r/x", "drop", "한 번 더"), " · " + DROPPED)
+        it = self.items()["r/x"]
+        self.assertEqual((it["state"], it["at"], it["reason"], it["tries"]), ("removed", iso(T0), "필요 없어짐", 2))
+        self.assertFalse(os.path.isdir(wt))
+
+    def items(self):
+        return discard.load_json(discard.dropped_file(), {}).get("items", {})
+
+    def test_restore_tool_lifts_kept_drop(self):
+        # 정리 남음은 보관본이 없다 — 되살리기 도구는 흔적만 풀고(restored) 작업 트리를 끝난 작업 트리 정리에서 뺀다
+        wt = self.make_wt("x")
+        self.kept(wt)
+        out = []
+        self.assertEqual(discard.restore("r/x", now=T0 + 60, out=out.append, dry_run=True), 0)
+        self.assertEqual(discard.load_json(discard.dropped_file(), {})["items"]["r/x"]["state"], "kept")
+        self.assertEqual(discard.restore("r/x", now=T0 + 60, out=out.append), 0)
+        self.assertIn("버림 흔적만 풀기", "\n".join(out))
+        self.assertEqual(discard.load_json(discard.dropped_file(), {})["items"]["r/x"]["state"], "restored")
+        self.assertIn(wt, discard.load_json(discard.cleanup_file(), {})["pins"])
+        self.assertTrue(os.path.isdir(wt))
+        changes = [self.change("x", wt, stage="구현 중", updated=iso(T0 + 2400))]
+        discard.merge(changes, {}, T0 + 2460)
+        H.FakeProcs.users = {}
+        discard.cycle(self.repos, changes, T0 + 2460, self.logs.append)
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"], os.path.isdir(wt)), ("구현 중", None, True))
+        # 흔적도 보관본도 없는 key 는 예전처럼 「보관본을 찾지 못함」
+        self.assertEqual(discard.restore("r/none", out=out.append), 2)
+
+    def test_removed_drop_keeps_old_revive_rule(self):
+        # 지운 버림(removed): 같은 이름의 작업 트리를 새로 만들어 일하면 예전처럼 되살린 것으로 본다(바뀌지 않음)
+        wt = self.make_wt("x")
+        self.drop(self.change("x", wt))
+        wt2 = self.make_wt("x")
+        changes = [self.change("x", wt2, stage="구현 중", updated=iso(T0 + 2400))]
+        discard.merge(changes, {}, T0 + 2460)
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]), ("구현 중", None))
+
+    def test_kept_card_stays_when_change_leaves_the_scan(self):
+        # 남은 작업 트리를 누가 손으로 지웠거나 change 폴더가 사라져 수집에 안 나와도 「버림」 카드는 30일
+        wt = self.make_wt("x")
+        self.kept(wt)
+        H.git(self.clone, "worktree", "remove", "--force", wt)
+        changes = []
+        discard.merge(changes, {}, T0 + 2460)
+        [card] = changes
+        self.assertEqual((card["key"], card["stage"], card["where"]["worktree"], card["cleanup"]), ("r/x", "버림", None, None))
+        changes = []
+        discard.merge(changes, {}, T0 + 31 * DAY)
+        self.assertEqual(changes, [])
+
+    def test_cleanup_error_still_records_the_drop(self):
+        # 지우기 처리가 고장 나도(예외) 버림 결정은 장부에 남는다 — 다음 회차에 되돌아가지 않음
+        wt = self.make_wt("x")
+        c = self.change("x", wt)
+        proc = types.SimpleNamespace(changes={"r/x": c}, change_list=[c], repo_list=self.repos, now=T0, dry_run=False,
+                                     log=self.logs.append, out=self.logs.append)
+        saved = discard.make_backup
+
+        def broken(*a, **kw):
+            raise OSError("디스크 가득")
+        discard.make_backup = broken
+        try:
+            tail = discard.after_drop(proc, "r/x", "drop", "필요 없어짐")
+        finally:
+            discard.make_backup = saved
+        self.assertEqual(tail, " · 정리 남음(처리 오류 OSError)")
+        item = discard.load_json(discard.dropped_file(), {})["items"]["r/x"]
+        self.assertEqual((item["state"], item["kind"], item["why"]), ("kept", "drop", "처리 오류 OSError"))
+        self.assertEqual(c["stage"], "버림")
+        changes = [self.change("x", wt, stage="구현 중", updated=iso(T0 + 2400))]
+        discard.merge(changes, {}, T0 + 2460)
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]["text"]), ("버림", "정리 남음(처리 오류 OSError)"))
+
+
+class KeptRetryTest(Base):
+    """정리 남음은 회차마다(5분 간격) 다시 본다 — 쓰는 프로세스가 사라지면 같은 길(보관본 14일 → 작업 트리 → 가지 → 원격 가지)로 지운다.
+    버린 때 · 종류 · 까닭은 처음 버림 그대로."""
+
+    def items(self):
+        return discard.load_json(discard.dropped_file(), {})["items"]
+
+    def test_retry_until_process_ends(self):
+        wt = self.make_wt("x")
+        H.FakeProcs.users = {wt: ["Python(41352, cwd)"]}
+        self.drop(self.change("x", wt), reason="필요 없어짐")
+        # 같은 회차 · 5분 안: 다시 보지 않음(lsof 를 회차마다 부르지 않게)
+        changes = [self.change("x", wt, updated=iso(T0 + 30))]
+        discard.merge(changes, {}, T0 + 60)
+        discard.cycle(self.repos, changes, T0 + 60, self.logs.append)
+        self.assertEqual((self.items()["r/x"]["state"], self.items()["r/x"].get("tries", 0)), ("kept", 0))
+        # 5분 뒤 · 아직 씀 → 그대로, 보관본도 남기지 않음
+        discard.cycle(self.repos, changes, T0 + 400, self.logs.append)
+        it = self.items()["r/x"]
+        self.assertEqual((it["state"], it["tries"], it["text"]), ("kept", 1, KEPT_PY))
+        self.assertTrue(os.path.isdir(wt))
+        self.assertEqual(os.listdir(discard.discarded_dir()) if os.path.isdir(discard.discarded_dir()) else [], [])
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]["text"]), ("버림", KEPT_PY))
+        # 프로세스가 끝남 → 다음 회차에 지움(보관본 14일)
+        H.FakeProcs.users = {}
+        discard.cycle(self.repos, changes, T0 + 800, self.logs.append)
+        self.assertFalse(os.path.isdir(wt))
+        self.assertNotIn("feat/x", self.local_branches())
+        self.assertNotIn("feat/x", self.remote_branches())
+        it = self.items()["r/x"]
+        self.assertEqual((it["state"], it["kind"], it["at"], it["reason"], it["tries"]),
+                         ("removed", "drop", iso(T0), "필요 없어짐", 2))
+        meta = discard.read_meta(it["backup"])
+        self.assertEqual((meta["kind"], meta["removed"]), ("drop", ["작업 트리", "가지", "원격 가지"]))
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]["text"], changes[0]["where"]["worktree"]),
+                         ("버림", "지움 · 보관본 14일", None))
+        self.assertTrue(any(x.startswith("버림 정리(다시) r/x: 지움(작업 트리 · 가지 · 원격 가지)") for x in self.logs), self.logs)
+        # 다음 회차: 작업 트리가 없어 수집에 안 나옴 → 흔적 카드(30일)
+        nxt = []
+        discard.merge(nxt, {}, T0 + 900)
+        self.assertEqual([(c["key"], c["stage"], c["cleanup"]["text"]) for c in nxt], [("r/x", "버림", "지움 · 보관본 14일")])
+
+    def test_retry_skips_revived_and_other_states(self):
+        a, b = self.make_wt("a"), self.make_wt("b")
+        H.FakeProcs.users = {a: ["Python(1, cwd)"], b: ["Python(2, cwd)"]}
+        self.drop(self.change("a", a))
+        self.drop(self.change("b", b, pr={"number": 3, "state": "CLOSED"}))
+        H.FakeProcs.users = {}
+        # b 는 PR 을 다시 엶 → 되살림: 지우지 않음
+        changes = [self.change("a", a, updated=iso(T0 + 30)),
+                   self.change("b", b, stage="검수 대기", pr={"number": 3, "state": "OPEN"}, updated=iso(T0 + 2400))]
+        discard.merge(changes, {}, T0 + 2460)
+        discard.cycle(self.repos, changes, T0 + 2460, self.logs.append)
+        self.assertFalse(os.path.isdir(a))
+        self.assertTrue(os.path.isdir(b))
+        self.assertEqual((self.items()["r/a"]["state"], self.items()["r/b"]["state"]), ("removed", "kept"))
+
+    def test_retry_failure_warns_after_three(self):
+        wt = self.make_wt("x")
+        H.FakeProcs.users = {wt: ["Python(41352, cwd)"]}
+        self.drop(self.change("x", wt))
+        changes = [self.change("x", wt)]
+        discard.merge(changes, {}, T0 + 60)
+        for i in range(1, 6):
+            discard.cycle(self.repos, changes, T0 + i * 400, self.logs.append)
+        warns = [x for x in self.logs if x.startswith("경고: 버림 정리를")]
+        self.assertEqual(len(warns), 1, self.logs)
+        self.assertIn("4번 미룸", warns[0])
+        self.assertIn("r/x", warns[0])
+
+
+class PrDropKeptTest(PrBase):
+    """PR 있는 저장소(노트 앱 · web 꼴)의 버림: PR 닫기는 그대로, 작업 트리를 지우지 못하면 「정리 남음」 · 단계는 버림."""
+
+    def test_drop_closes_pr_and_keeps_tree_in_use(self):
+        self.make_branch()
+        H.FakeProcs.users = {self.wt: ["node(4242, cwd)"]}
+        rows = [ev("drop", "r/x")]
+        self.round(rows, T0)
+        self.assertEqual(rows[0][6], "버림 — PR 닫음 · 정리 남음(쓰는 프로세스: node(4242, cwd))")
+        self.assertIn("pr close 5 -R o/r", self.gh.calls())
+        self.assertTrue(os.path.isdir(self.wt))
+        self.assertEqual(self.changes[0]["stage"], "버림")
+        item = discard.load_json(discard.dropped_file(), {})["items"]["r/x"]
+        self.assertEqual((item["state"], item["kind"]), ("kept", "drop"))
+        # 다음 회차: 닫힌 PR 뒤 작업 트리가 바뀌어 core 가 「구현 중」으로 읽어도 버림
+        c = dict(self.changes[0], key="r/x", name="x", stage="구현 중", updatedAt=iso(T0 + 2400),
+                 pr={"number": 5, "state": "CLOSED"})
+        changes = [c]
+        discard.merge(changes, {}, T0 + 2460)
+        self.assertEqual((changes[0]["stage"], changes[0]["cleanup"]["text"]),
+                         ("버림", "정리 남음(쓰는 프로세스: node(4242, cwd))"))
+        # 프로세스가 끝나면 다음 회차에 지움(원격 가지까지)
+        H.FakeProcs.users = {}
+        discard.cycle(self.repos, changes, T0 + 2460, self.logs.append)
+        self.assertFalse(os.path.isdir(self.wt))
+        self.assertEqual(H.git(self.root, "--git-dir", self.origin, "branch", "--list", "feat/x"), "")
+        self.assertEqual(discard.load_json(discard.dropped_file(), {})["items"]["r/x"]["state"], "removed")
+
+
+class KeptDropRoundTripTest(unittest.TestCase):
+    """run_once 끝까지(원격 없는 저장소 — board 꼴): 버림 사건 · 쓰는 프로세스 → 정리 남음 · 버림 → 40분 뒤 남은 작업 트리에 커밋
+    → 그래도 버림 → 프로세스가 끝남 → 지움 → 흔적 카드. 단계 기록(stages.json)에 「구현 중」으로 되돌아간 줄이 없다."""
+
+    def setUp(self):
+        self.env = H.TempEnv().__enter__()
+        self.root = self.env.root
+        self.gitsb = H.GitSandbox(self.root).__enter__()
+        self.saved_repos_file = config.REPOS_FILE
+        config.REPOS_FILE = os.path.join(self.root, "repos.json")
+        with open(config.REPOS_FILE, "w") as f:
+            json.dump({"repos": []}, f)
+        self.repo = H.make_repo(self.root, "board")
+        H.commit_all(self.repo, "main")
+        self.wt = os.path.join(self.root, "board-w")
+        H.git(self.repo, "worktree", "add", "-q", "-b", "feat/w", self.wt)
+        H.write_change(self.wt, "w", "아바타 대화", record="# 기록\n")
+        H.write(os.path.join(self.wt, "app.txt"), "code\n")
+        H.commit_all(self.wt, "w")
+        self.repos = [{"short": "board", "repo": None, "paths": [self.repo]}]
+        self.client = H.FakeSheets()
+        self.logs = []
+
+    def tearDown(self):
+        config.REPOS_FILE = self.saved_repos_file
+        self.gitsb.__exit__()
+        self.env.__exit__()
+
+    def run_round(self, now):
+        from changeboard.runner import run_once
+        run_once(self.repos, sheet_client=self.client, log=self.logs.append, now=now)
+        snap = discard.load_json(config.SNAPSHOT_FILE, {})
+        card = next(c for c in snap["changes"] if c["key"] == "board/w")
+        rows = dict((r[0], dict(zip(HEADERS[TAB_CHANGES], r))) for r in self.client.grid(TAB_CHANGES)[1:])
+        return card, rows["board/w"]
+
+    def test_round_trip(self):
+        from changeboard import people
+        card, _ = self.run_round(T0)
+        self.assertEqual(card["stage"], "구현 중")
+        self.client.append_event("2026-12-05T21:01:00+09:00", "po@example.invalid", "board/w", "drop", "")
+        H.FakeProcs.users = {self.wt: ["Python(41352, cwd)"]}
+        card, row = self.run_round(T0 + 60)
+        self.assertEqual([x[6] for x in self.client.grid(sheet.TAB_EVENTS)[1:]], ["버림 — 닫을 PR 없음 · " + KEPT_PY])
+        self.assertEqual((card["stage"], card["cleanup"]["text"]), ("버림", KEPT_PY))
+        # 40분 뒤 — 버린 줄 모르는 에이전트가 남은 작업 트리에 커밋(avatar-tts 17:28 과 같음)
+        H.write(os.path.join(self.wt, "openspec/changes/w/record.md"), "# 기록\n\n- 사용자 결정 반영\n")
+        when = iso(T0 + 2400)
+        H.git(self.wt, "add", "-A")
+        H.sh(["git", "commit", "-q", "-m", "docs: 늦은 커밋"], self.wt, env={"GIT_COMMITTER_DATE": when, "GIT_AUTHOR_DATE": when})
+        card, row = self.run_round(T0 + 2460)
+        self.assertEqual((card["stage"], card["cleanup"]["state"], card["cleanup"]["text"]), ("버림", "kept", KEPT_PY))
+        self.assertEqual((row["단계"], row["정리"]), ("버림", KEPT_PY))
+        self.assertTrue(os.path.isdir(self.wt))
+        # 프로세스가 끝남 → 시트를 쓰지 않는 수동 실행(--no-sheet)은 지우지 않고, 5분 뒤 회차에 지움
+        H.FakeProcs.users = {}
+        from changeboard.runner import run_once
+        run_once(self.repos, use_sheet=False, log=self.logs.append, now=T0 + 2460 + 300)
+        self.assertTrue(os.path.isdir(self.wt))
+        card, row = self.run_round(T0 + 2460 + 301)
+        self.assertFalse(os.path.isdir(self.wt))
+        self.assertNotIn("feat/w", H.git(self.repo, "branch", "--list"))
+        self.assertEqual((card["stage"], card["cleanup"]["text"]), ("버림", "지움 · 보관본 14일"))
+        self.assertEqual((row["단계"], row["정리"]), ("버림", "지움 · 보관본 14일"))
+        card, row = self.run_round(T0 + 2460 + 400)
+        self.assertEqual((card["stage"], card["sources"], card["cleanup"]["text"]), ("버림", ["dropped"], "지움 · 보관본 14일"))
+        hist = discard.load_json(people.stages_file(), {})["changes"]["board/w"]["log"]
+        self.assertEqual([r[1] for r in hist], ["구현 중", "버림"])
 
 
 @unittest.skipIf(os.name == "nt", "Windows 에는 ps · lsof · /proc 가 없다 — 쓰는 중 확인을 못 해 지우지 않는다")

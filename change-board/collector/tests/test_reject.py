@@ -152,7 +152,7 @@ class RejectTest(ProcessorBase):
         rows = [ev("reject", "board/p", "doc=proposal\n이번 분기 범위 밖", at="2026-12-06T10:05:00+09:00")]
         self.round(rows)
         # (v1.8.1) board/q 가 같은 작업 트리를 써서 지우지 않음(다른 change 가 쓰는 가지)
-        self.assertEqual(rows[0][6], "거절 — proposal(PO) · 버림 — 닫을 PR 없음 · 지우지 못함(다른 change 가 씀(board/q))")
+        self.assertEqual(rows[0][6], "거절 — proposal(PO) · 버림 — 닫을 PR 없음 · 정리 남음(다른 change 가 씀(board/q))")
         self.assertEqual(self.changes[0]["stage"], "버림")
         self.assertIn("· proposal · 거절 · PO · 하윤 · 까닭: 이번 분기 범위 밖\n", self.read())
         line = self.inbox()[-1]

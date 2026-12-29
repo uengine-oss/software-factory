@@ -15,7 +15,7 @@ CONTRACT_V1 = ["key", "저장소", "이름", "제목", "단계", "만든 때", "
 
 
 def change(key="lite/a", stage="검수 대기", **kw):
-    c = {"key": key, "repo": "example-org/process-gpt-lite", "repoShort": key.split("/")[0], "name": key.split("/")[1],
+    c = {"key": key, "repo": "example-org/shop-app", "repoShort": key.split("/")[0], "name": key.split("/")[1],
          "title": "제목 " + key, "stage": stage, "createdAt": "2026-12-05T20:33:00+09:00",
          "updatedAt": "2026-12-05T21:00:00+09:00", "request": "> 요청",
          "where": {"worktree": os.path.join(config.HOME, "wt", key), "branch": "feat/x", "dirty": 2, "dirtyAll": 7, "ahead": 1},
@@ -70,10 +70,10 @@ class RowShapeTest(unittest.TestCase):
         self.assertEqual(rows["단계별 수"], "구현 중 1 · 검수 대기 1")          # (v1.5) 흐름 순서
         self.assertEqual(rows["약속 판"], "1.25")
         self.assertEqual(rows["등록 저장소"], "")
-        repos = [{"short": "lite", "repo": "example-org/process-gpt-lite"}, {"short": "board", "repo": None},
-                 {"short": "pgpt", "repo": "example-org/process-gpt"}]
+        repos = [{"short": "lite", "repo": "example-org/shop-app"}, {"short": "board", "repo": None},
+                 {"short": "shop", "repo": "example-org/shop"}]
         rows = sheet.info_rows([change()], "mac", "T1", "T0", repos)
-        self.assertEqual(rows[-1], ["등록 저장소", "lite=example-org/process-gpt-lite · board · pgpt=example-org/process-gpt"])
+        self.assertEqual(rows[-1], ["등록 저장소", "lite=example-org/shop-app · board · shop=example-org/shop"])
         self.assertEqual([r[0] for r in rows], ["마지막 수집 시각", "마지막 반영 시각", "수집한 맥", "수집기 판", "change 수", "단계별 수",
                                                 "약속 판", "등록 저장소"])
 

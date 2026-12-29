@@ -2,6 +2,7 @@
 
 시트 · 드라이브는 가짜 클라이언트(helpers.FakeSheets)로만. 메일 주소는 지어낸 example.com 주소만 쓴다.
 """
+import json
 import unittest
 
 import helpers as H
@@ -32,7 +33,7 @@ class ParseTest(unittest.TestCase):
     def test_seed_rows_and_header(self):
         self.assertEqual(roles.seed_rows({"b@example.com", "a@example.com"}),
                          [["a@example.com", "", True, True, True], ["b@example.com", "", True, True, True]])
-        self.assertEqual(roles.HEADER, ["이메일", "이름(선택)", "po — 프로덕트 오너", "uiux — UI/UX 담당", "architect — 아키텍트"])
+        self.assertEqual(roles.HEADER, ["이메일", "이름(선택)", "po — 프로덕트 오너", "uiux — UI/UX 담당", "architect — 아키텍트", "sales — 영업 담당", "cs — 현장 · CS 담당"])
 
     def test_domain_edit_flag(self):
         self.assertFalse(roles.domain_edit_on(None))
@@ -93,7 +94,7 @@ class KindPermissionEventsTest(R.ProcessorBase):
             "거절: 역할 없음(po)", "보류함", "거절: 역할 없음(po)", "접수 — change 로 만드는 중",
             "피드백 받음 — 따로 둠(작업 트리 · record.md 없음)", "거절: 역할 없음(po)", "거절: 역할 없음(po)",
             "거절: 역할 없음(po 또는 uiux 또는 architect)"])
-        self.assertEqual(self.inbox()[0]["source"], "대시보드 · 도현")    # 역할 탭의 이름(메일 주소가 아님)
+        self.assertEqual(next(x for x in self.inbox() if x["kind"] == "propose")["source"], "대시보드 · 도현")    # 역할 탭의 이름(메일 주소가 아님)
 
 
 class RolesSheetTest(unittest.TestCase):
@@ -121,7 +122,7 @@ class RolesSheetTest(unittest.TestCase):
 
     def test_seed_once_then_read_only(self):
         self.run_at(H.NOW)
-        self.assertEqual(self.client.grid(TAB_ROLES), [HEADERS[TAB_ROLES], ["owner@example.com", "", True, True, True]])
+        self.assertEqual(self.client.grid(TAB_ROLES), [HEADERS[TAB_ROLES], ["owner@example.com", "", True, True, True, "", ""]])   # F 열 sales · G 열 cs 는 비움
         self.assertTrue(self.client.sheets[TAB_ROLES]["protected"])
         self.assertEqual(self.client.sheets[TAB_ROLES]["protectDesc"], "시트 주인만 고침(역할 데이터베이스)")
         # 사람이 고침: 주인은 po 만 남기고, 새 사람 하나(uiux)
@@ -134,13 +135,47 @@ class RolesSheetTest(unittest.TestCase):
         self.client.append_event("T3", "ux@example.com", "board", "propose", "review=none\n\n새 기능")
         self.run_at(H.NOW + 60)
         self.run_at(H.NOW + config.FULL_RESYNC_SEC + 120)                # 통째로 다시 쓰는 회차에도
-        self.assertEqual(self.client.grid(TAB_ROLES)[1:], [["owner@example.com", "", True, False, False],
-                                                           ["ux@example.com", "민서", False, True, False]])   # 덮지 않음
+        self.assertEqual(self.client.grid(TAB_ROLES)[1:], [["owner@example.com", "", True, False, False, "", ""],
+                                                           ["ux@example.com", "민서", False, True, False, "", ""]])   # 덮지 않음
         self.assertEqual([r[6] for r in self.client.grid(TAB_EVENTS)[1:]],
                          ["거절: 역할 없음(po)", "보류함", "접수 — change 로 만드는 중"])
         self.assertIn("UNFORMATTED_VALUE", self.client.renders)            # 체크박스는 값 그대로 읽음
         self.assertFalse(any("@" in m for m in self.logs))                 # 로그에 메일 주소를 쓰지 않음
         self.assertFalse(any(c[0].startswith("drive_") for c in self.client.calls))   # domain_edit 기본 꺼짐
+
+    def test_old_sheet_gets_sales_column_once(self):
+        """(v1.22) v1.21 까지 만든 시트(F 열 없음) — 머리글 한 칸과 체크박스만 더하고, 사람이 넣은 줄은 건드리지 않는다."""
+        self.run_at(H.NOW)
+        cells = self.client.sheets[TAB_ROLES]["cells"]
+        cells.pop((1, 6), None)                                            # 옛 시트처럼 F1 이 없음
+        st = json.load(open(config.SHEET_STATE_FILE, encoding="utf-8"))
+        st["tabs"][TAB_ROLES].pop("salesCol", None)
+        save_json(config.SHEET_STATE_FILE, st)
+        self.run_at(H.NOW + config.HEARTBEAT_SEC + 60)                     # 쓸 게 있는 회차(심장박동)에 prepare 가 돈다
+        self.assertEqual(self.client.grid(TAB_ROLES)[0][5], "sales — 영업 담당")
+        self.assertEqual(self.client.grid(TAB_ROLES)[1][:5], ["owner@example.com", "", True, True, True])
+        n = len(self.client.calls)
+        self.run_at(H.NOW + 2 * config.HEARTBEAT_SEC + 120)                # 한 번만
+        self.assertFalse(any(c[0] == "batch_update" and c[1] == ["setDataValidation"] for c in self.client.calls[n:]))
+
+    def test_old_sheet_gets_cs_column_once(self):
+        """(v1.24) F 열(sales)까지 있는 시트 — G 열 cs 머리글 한 칸과 체크박스만 더하고 사람이 넣은 줄은 건드리지 않는다."""
+        self.run_at(H.NOW)
+        cells = self.client.sheets[TAB_ROLES]["cells"]
+        cells.pop((1, 7), None)                                            # G1 이 없는 옛 시트
+        st = json.load(open(config.SHEET_STATE_FILE, encoding="utf-8"))
+        st["tabs"][TAB_ROLES].pop("csCol", None)
+        save_json(config.SHEET_STATE_FILE, st)
+        self.run_at(H.NOW + config.HEARTBEAT_SEC + 60)
+        self.assertEqual(self.client.grid(TAB_ROLES)[0][6], "cs — 현장 · CS 담당")
+        self.assertEqual(self.client.grid(TAB_ROLES)[1][:5], ["owner@example.com", "", True, True, True])
+        n = len(self.client.calls)
+        self.run_at(H.NOW + 2 * config.HEARTBEAT_SEC + 120)                # 한 번만
+        self.assertFalse(any(c[0] == "batch_update" and c[1] == ["setDataValidation"] for c in self.client.calls[n:]))
+
+    def test_cs_role_is_read_from_column_g(self):
+        r = roles.parse_rows([["c@example.com", "", False, False, False, False, True]])
+        self.assertEqual(r["people"]["c@example.com"]["roles"], ["cs"])
 
     def test_empty_roles_tab_falls_back_to_owners(self):
         save_json(config.owners_file(), {"owners": []})                    # 채울 계정이 없으면 머리글만
@@ -176,6 +211,25 @@ class DomainEditTest(unittest.TestCase):
     def editors(self, tab):
         return sorted(self.client.sheets[tab].get("editors") or [])
 
+    def test_sales_only_person_edits_only_the_sales_tab(self):
+        """(v1.22) sales 만 가진 사람은 「영업 받은 사건」 편집자이고 공장 「받은 사건」 편집자는 아니다."""
+        people = dict(self.people, **{"s@example.com": {"name": "영업", "roles": ["sales"]}})
+        self.sync(False, H.NOW, people)
+        self.sync(True, H.NOW + 60, people)
+        self.assertNotIn("s@example.com", self.editors(TAB_EVENTS))
+        self.assertIn("s@example.com", self.editors("영업 받은 사건"))
+        self.assertEqual(self.editors(TAB_ROLES), ["owner@example.com"])
+
+    def test_cs_only_person_edits_neither_event_tab(self):
+        """(v1.24) cs 만 가진 사람은 어느 사건 탭도 고치지 못하고, sales · cs 를 함께 가진 CS 오케스트레이터 계정은 영업 받은 사건 편집자다."""
+        people = dict(self.people, **{"c@example.com": {"name": "현장", "roles": ["cs"]}, "bot@example.com": {"name": "오케", "roles": ["sales", "cs"]}})
+        self.sync(False, H.NOW, people)
+        self.sync(True, H.NOW + 60, people)
+        for t in (TAB_EVENTS, "영업 받은 사건"):
+            self.assertNotIn("c@example.com", self.editors(t))
+        self.assertIn("bot@example.com", self.editors("영업 받은 사건"))
+        self.assertNotIn("bot@example.com", self.editors(TAB_EVENTS))
+
     def test_off_by_default_touches_nothing(self):
         self.assertEqual(self.sync(False, H.NOW, self.people), "")
         self.assertEqual(self.client.domain_role(), ["reader"])
@@ -192,8 +246,10 @@ class DomainEditTest(unittest.TestCase):
         self.assertLess(calls.index("batch_update"), calls.index("drive_permission_update"))   # 보호 뒤에 넓힘
         self.assertEqual(self.editors(TAB_EVENTS), ["arch@example.com", "owner@example.com", "po@example.com", "ux@example.com"])
         for t in TABS:
-            if t != TAB_EVENTS:
+            if t not in (TAB_EVENTS, "영업 받은 사건"):
                 self.assertEqual(self.editors(t), ["owner@example.com"], t)
+        # (v1.22) 「영업 받은 사건」 편집자 = 주인 + 역할 탭의 모든 사람
+        self.assertEqual(self.editors("영업 받은 사건"), ["arch@example.com", "owner@example.com", "po@example.com", "ux@example.com"])
         self.assertEqual(self.client.domain_role(), ["writer"])
         self.assertFalse(any("@" in m for m in self.logs))                  # 로그에 메일 주소를 쓰지 않음
         # 그대로면 아무 호출도 없음

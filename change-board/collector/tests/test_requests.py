@@ -177,7 +177,7 @@ class ProposeTest(ProcessorBase):
         fp = events.fingerprints(rows)[0]
         self.assertEqual(line, {
             "at": "2026-12-05T21:00:00+09:00", "kind": "propose", "key": "notes", "status": "received",
-            "result": "접수 — change 로 만드는 중", "fp": fp, "who": "Po@Example.invalid", "source": "대시보드 · Po",
+            "result": "접수 — change 로 만드는 중", "fp": fp, "who": "Po@Example.invalid", "po": True, "source": "대시보드 · Po",
             "review": True, "repo": "o/notes", "repoPath": os.path.join(self.root, "notes"),
             "text": "휴지통을 만들어 주세요.\n30일 동안 되살릴 수 있게.",
             "attachments": [{"name": "문의 모음.xlsx", "url": "https://drive.google.com/file/d/F1/view", "kind": "file"}],
@@ -348,7 +348,7 @@ class ApproveTest(ProcessorBase):
         rows.append(ev("hold", "board/p", who="po@example.invalid", at="T9"))
         self.round(rows)
         self.assertEqual([r[6] for r in rows], ["승인 — proposal(PO)", "승인 — spec(비즈니스)", "승인 — design(아키텍트)", "보류함"])
-        self.assertEqual([x["kind"] for x in self.inbox()], ["approve", "approve", "approve"])
+        self.assertEqual([x["kind"] for x in self.inbox()], ["approve", "approve", "approve", "hold"])
         self.assertEqual(len(textutil.parse_approvals(self.read("q"))), 3)
 
     def test_owners_fallback_when_roles_empty(self):
@@ -409,7 +409,7 @@ class RoundTripTest(ProcessorBase):
         self.assertEqual(self.stage(), "proposal 검토")
         info = dict((r[0], r[1]) for r in self.client.grid(TAB_INFO)[1:])
         self.assertEqual(info["등록 저장소"], "board")
-        self.assertEqual(info["약속 판"], "1.9")
+        self.assertEqual(info["약속 판"], "1.44")
         self.assertEqual(info["단계별 수"], "proposal 검토 1")
         self.client.append_event("2026-12-05T21:01:00+09:00", "po@example.invalid", "board", "propose",
                                  propose_text("새 기능", "plan"))

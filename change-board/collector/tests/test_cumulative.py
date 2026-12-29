@@ -45,6 +45,24 @@ class CumulativeTest(ProcessorBase):
         with open(path, encoding="utf-8") as f:
             return f.read()
 
+    def test_design_approval_waits_for_prior_survey(self):
+        """(v1.36) 「스펙 · 설계 먼저」 change 가 조사를 기다리는 동안(proposal 승인 · 접수)에는 spec · design 승인을 받지 않는다."""
+        c = self.changes[0]
+        c.update(stage="접수", approvals={"proposal": dict(A)}, prior={"hold": True})
+        rows = [ev("approve", "board/p", "doc=spec", who="all@example.invalid", at=AT),
+                ev("approve", "board/p", "doc=design", who="all@example.invalid", at=AT.replace("30:00", "31:00"))]
+        self.round(rows)
+        self.assertEqual([r[6] for r in rows], [events.NO_PRIOR] * 2)
+        self.assertEqual(self.read(), "")
+        c.update(stage="proposal 검토", approvals={})      # proposal 승인 전에 뒤 문서로 한꺼번에 승인하는 길도 막는다
+        rows.append(ev("approve", "board/p", "doc=design", who="all@example.invalid", at=AT.replace("30:00", "33:00")))
+        self.round(rows)
+        self.assertEqual((rows[2][6], self.read(), c["approvals"]), (events.NO_PRIOR, "", {}))
+        c.update(stage="spec 검토", approvals={"proposal": dict(A)}, prior={"hold": False})      # 조사가 끝나면 그대로 받는다
+        rows.append(ev("approve", "board/p", "doc=spec", who="all@example.invalid", at=AT.replace("30:00", "32:00")))
+        self.round(rows)
+        self.assertTrue(rows[3][6].startswith("승인 — spec"), rows[3][6])
+
     def test_all_roles_design_approves_three(self):
         rows = [ev("approve", "board/p", "doc=design", who="all@example.invalid", at=AT)]
         self.round(rows)

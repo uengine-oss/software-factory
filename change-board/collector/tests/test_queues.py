@@ -145,6 +145,17 @@ class AskToolTest(unittest.TestCase):
         self.t("ask", "list", "--open")
         self.assertEqual(self.t.out, ["(없음)"])
 
+    def test_done_after_fail(self):
+        # 못 함(권한에 막힘 등) 뒤 다시 해서 됐으면 처리함으로 — 거꾸로(처리함 → 못 함) · 두 번 처리함은 막음
+        self.t("ask", "new", "--title", "병합", "--body", BODY)
+        self.t("ask", "answer", "A-1205-01", "--decision", "승인", "--by", "chat")
+        self.assertEqual(self.t("ask", "fail", "A-1205-01", "--result", "권한 검사기가 막음"), 0)
+        self.assertEqual(self.t("ask", "done", "A-1205-01", "--result", "채팅 승인 뒤 병합 · 3363ca0", now=T0 + 120), 0)
+        self.assertEqual(self.t("ask", "done", "A-1205-01", "--result", "또"), 3)
+        self.assertEqual(self.t("ask", "fail", "A-1205-01", "--result", "또"), 3)
+        d = queues.load(queues.ASKS)["items"]["A-1205-01"]
+        self.assertEqual((d["handled"], d["result"]), ("처리함", "채팅 승인 뒤 병합 · 3363ca0"))
+
     def test_sheet_rows_order(self):
         self.t("ask", "new", "--title", "옛 기다림", "--body", "b")
         self.t("ask", "new", "--title", "답함", "--body", "b", now=T0 + 60)
@@ -155,7 +166,8 @@ class AskToolTest(unittest.TestCase):
         self.assertEqual(dict(zip(queues.ASK_HEADER, rows[2])), {
             "번호": "A-1205-02", "올린 때": "2026-12-05T21:01:00+09:00", "올린 쪽": "오케스트레이터", "change": "", "종류": "기타",
             "제목": "답함", "내용": "b", "답함": "예", "답": "승인", "답한 때": "2026-12-05T21:03:00+09:00", "답한 사람": "채팅", "답 글": "",
-            "처리": "대기", "처리 결과": "", "처리한 때": "", "답할 역할": "PO"})
+            "처리": "대기", "처리 결과": "", "처리한 때": "", "답할 역할": "PO",
+            "고른 것": "", "자동 진행": "", "물음 자료": ""})
         self.assertEqual((rows[0][7], rows[0][8], rows[0][15]), ("아니오", "기다림", "UI/UX"))
 
 
@@ -350,6 +362,18 @@ class QaTest(ProcessorBase):
         rows.append(ev("qa-reclass", "Q-1205-02", at="2026-12-05T21:30:00+09:00"))
         self.round(rows, T0 + 120)
         self.assertEqual(rows[-1][6], "거절: 이미 change 로 옮김(board/x)")
+
+    def test_failed_simple_task_can_be_acked_or_asked_again(self):
+        """(Q-1229-06) 못 한 단순 작업은 보드에서 까닭을 확인하거나 다시 요청한다. 질문 · 마케팅의 「못 함」은 그대로 거절."""
+        self.t("qa", "new", "--kind", "단순작업", "--text", "기록 내려받기")
+        self.t("qa", "new", "--kind", "질문", "--text", "왜 느려?")
+        for n in ("Q-1205-01", "Q-1205-02"):
+            self.t("qa", "fail", n, "--result", "기록이 없음")
+        rows = [ev("qa-followup", "Q-1205-01", "남은 것만이라도", at=AT), ev("qa-ack", "Q-1205-01", at="2026-12-05T21:11:00+09:00"),
+                ev("qa-ack", "Q-1205-02", at=AT)]
+        self.round(rows)
+        self.assertEqual([r[6] for r in rows], [events.RESULT_FOLLOWUP, "확인함 — 기록 내려받기", "거절: 아직 답하지 않음(못 함)"])
+        self.assertEqual((self.item("Q-1205-01")["status"], self.item("Q-1205-01")["answer"]), ("확인함", "기록이 없음"))
 
     def test_from_request_links_propose_row(self):
         rows = [ev("propose", "auto", "review=none hint=question\n\napp #231 운영 반영됐어?", at=AT)]

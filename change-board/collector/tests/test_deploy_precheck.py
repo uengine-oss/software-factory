@@ -68,6 +68,7 @@ class DeployPrecheckTest(unittest.TestCase):
         self.repo = os.path.join(self.root, "repo")
         H.write_change(self.repo, "trash", "휴지통")
         self.ch = os.path.join(self.repo, "openspec/changes/trash")
+        H.write_verify(self.ch)          # 검수 요청 관문(verify.md 통과) — 여기서 보는 것은 그 뒤의 deploy.json 미리 보기
         self.rec = os.path.join(self.ch, "record.md")
         self.put("server/sql/078_trash.sql", GOOD_SQL)
         self.put("server/sql/verify/078_trash.sql", GOOD_VERIFY)
@@ -89,7 +90,8 @@ class DeployPrecheckTest(unittest.TestCase):
         H.write(os.path.join(self.ch, "deploy.json"), obj if isinstance(obj, str) else json.dumps(obj, ensure_ascii=False))
 
     def run_script(self, *args):
-        e = dict(os.environ, CHANGEBOARD_OPENSPEC=os.path.join(self.root, "없는-openspec"))   # archive 미리 보기 건너뜀
+        e = dict(os.environ, CHANGEBOARD_OPENSPEC=os.path.join(self.root, "없는-openspec"),   # archive 미리 보기 건너뜀
+                 CHANGEBOARD_ROOT=os.path.join(self.root, "없는-보드"))   # 영향 수준 관문 건너뜀(test_impactlevel 이 본다)
         return subprocess.run([H.BASH, REVIEW_SCRIPT, self.ch, "--at", "2026-12-07 10:00"] + list(args), stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True, timeout=120, env=e)
 

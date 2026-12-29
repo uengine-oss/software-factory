@@ -6,6 +6,7 @@
   window.CB_SOURCE = {
     preview: true,
     read: function () { return Promise.resolve({ kind: 'snapshot', snapshot: JSON.parse(JSON.stringify(P.snapshot || {})) }) },
+    atlasDoc: function (repo, name) { var d = (P.atlas || {})[repo]; return d && d[name] ? Promise.resolve(d[name]) : name === 'notes' ? Promise.resolve(null) : Promise.reject(new Error('미리 보기에 이 자료가 없어요.')) },
     docs: function (c) { return Promise.resolve((P.docs && P.docs[c.key]) || []) },
   }
 })()

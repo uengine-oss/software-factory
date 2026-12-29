@@ -3,8 +3,8 @@
 deploy.json 꼴(약속 — 수집기는 모양만 본다, 글의 뜻은 읽지 않는다):
     {"prod_sql": [{"file": "server/sql/078_x.sql", "verify": "server/sql/verify/078_x.sql"}],   ← 병합 전, 여러 번 돌려도 되는 SQL
      "homepage": [{"branch": "publish/1207"}],                                               ← 홈페이지 저장소의 가지
-     "k8s_prs": ["example-org/process-gpt-k8s#16"],                                          ← 함께 병합할 매니페스트 PR
-     "deploy_check": {"workflow": "process-gpt-lite-build-and-deploy",                       ← 병합 sha 의 배포 실행
+     "k8s_prs": ["example-org/deploy-manifests#16"],                                          ← 함께 병합할 매니페스트 PR
+     "deploy_check": {"workflow": "build-and-deploy",                       ← 병합 sha 의 배포 실행
                       "url": "https://…/lite/", "bundle_text": "새 글"}}                      ← (선택) 운영 번들에 그 글
 칸은 모두 선택이고, 모르는 칸이 있으면 꼴 틀림이다(오타가 조용히 빠지지 않게). 대시보드는 저장소 설정(repos.json
 "dashboard")의 폴더를 바꾼 change 면 deploy.json 이 없어도 저절로 켠다.

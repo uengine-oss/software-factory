@@ -66,6 +66,8 @@ TOOLS_DIR = _env_path("CHANGEBOARD_TOOLS", os.path.join(WORKSPACE_DIR, ".claude"
 LABEL = os.environ.get("CHANGEBOARD_LABEL") or "local.changeboard." + (
     re.sub(r"[^A-Za-z0-9-]+", "-", os.path.basename(WORKSPACE_DIR)).strip("-").lower() or "workspace")
 
+PROMPTS_DIR = _env_path("CHANGEBOARD_PROMPTS_DIR", os.path.join(COLLECTOR_DIR, "prompts"))   # (v1.39) 이 기능 전에 끝난 change 의 보충 프롬프트 기록
+
 SNAPSHOT_FILE = os.path.join(STATE_DIR, "snapshot.json")
 CACHE_FILE = os.path.join(STATE_DIR, "cache.json")
 SHEET_STATE_FILE = os.path.join(STATE_DIR, "sheet_state.json")
@@ -96,7 +98,10 @@ WORKERS = 8
 # ---- 2단계: 「받은 사건」 처리 ----------------------------------------------------------------------
 ACCEPT_CI_TIMEOUT_SEC = 3600   # 새 head 의 CI 를 기다리는 상한
 MERGEABLE_WAIT_SEC = 600       # GitHub 이 mergeable 을 계산하는 동안 기다리는 상한
+BLOCKED_WAIT_SEC = 3 * 86400   # (v1.11) 검수 끝 · 병합 실패(충돌 · CI 실패)가 풀리기를 기다리는 상한
 PUSH_SETTLE_SEC = 50           # 푸시 직후 검사가 붙기 전에 「검사 없음」으로 보지 않는 시간
+CI_APPEAR_SEC = 600            # (v1.17) 검수한 head 에 검사가 있었어도 archive 커밋에 검사가 이만큼 안 붙으면 「검사 없음」
+CI_BASE_LOOKBACK = 10          # (2026-12-18) 원래 깨진 검사 — 기준 가지 최근 커밋 몇 개까지 그 검사의 결과를 찾나
 READ_ERROR_LIMIT = 5           # 읽기 오류가 이만큼 이어지면 멈춤
 ACTION_KEEP_DAYS = 7           # 끝난 accept 상태를 남기는 날 수
 OPENSPEC_TIMEOUT = 180
@@ -119,6 +124,9 @@ def actions_lock():
     return os.path.join(STATE_DIR, "actions.lock")
 
 
+HOLD_RELEASED_KEEP_DAYS = 7             # holds.json 의 released(재생한 때) — 자동 진행의 시계를 새로 센 뒤에는 쓰이지 않는다
+
+
 def holds_file():
     return os.path.join(STATE_DIR, "holds.json")
 
@@ -129,6 +137,11 @@ def inbox_file():
 
 def feedback_dir():
     return os.path.join(STATE_DIR, "feedback")
+
+
+def waits_file():
+    """(v1.30) change 사이의 기다림 · 영향 알림 — waits.py 가 읽고 쓴다(수집기 회차 · tools/wait.py · tools/impact.py)."""
+    return os.path.join(STATE_DIR, "waits.json")
 
 
 def requests_file():
@@ -153,6 +166,20 @@ def asks_file():
     return os.path.join(STATE_DIR, "asks.json")
 
 
+def auto_answer_sec():
+    """(v1.31) 답이 없는 물음을 추천안으로 진행하기까지의 시간(초) · 0 = 하지 않음. 기본 1시간. CONFIG_DIR/auto-answer.json
+    {"on": true, "minutes": 60} 으로 바꾼다. 꼴이 틀리면 하지 않는다(사람이 끄려다 틀린 것일 수 있다)."""
+    try:
+        with open(os.path.join(CONFIG_DIR, "auto-answer.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        m = d.get("minutes", 60)
+        return int(m * 60) if d.get("on", True) is True and type(m) in (int, float) and m >= 1 else 0
+    except FileNotFoundError:
+        return 3600
+    except (OSError, ValueError, AttributeError):
+        return 0
+
+
 def qa_file():
     """(v1.8) 질문 · 단순 작업(Q-MMDD-NN) — tools/qa.py 가 올리고 답하며, 수집기가 확인함(qa-ack)을 적는다."""
     return os.path.join(STATE_DIR, "qa.json")
@@ -167,6 +194,10 @@ def queues_lock():
 DEPLOY_RUN_APPEAR_SEC = 900     # 병합 뒤 배포 실행(GitHub Actions)이 보이기까지 기다리는 상한
 DEPLOY_RUN_TIMEOUT_SEC = 3600   # 배포 실행이 끝나기까지 기다리는 상한
 DEPLOY_BUNDLE_WAIT_SEC = 600    # 배포가 끝난 뒤 운영 번들에 글이 보이기까지 기다리는 상한
+# (2026-12-25) 병합 뒤 배포 실행이 성공 말고 끝나(failure · cancelled …) 멈춘 accept — 사람이 그 실행을 다시 돌릴 수 있으니
+# (gh run rerun: 실행 번호는 그대로 · 시도만 늘어남) 멈춘 때부터 이만큼 같은 실행을 다시 본다. 그 사이 한 항목은 이 간격에 한 번만 읽는다.
+DEPLOY_RECHECK_SEC = 24 * 3600
+DEPLOY_RECHECK_EVERY_SEC = GH_INTERVAL_SEC      # GitHub 은 5분에 한 번(읽기 실패도 이 간격을 지킨다)
 PROD_SQL_TIMEOUT = 300          # run_prod_sql.py 한 번의 상한
 DEPLOY_CMD_TIMEOUT = 300        # 대시보드 빌드 같은 명령의 상한
 
@@ -186,10 +217,48 @@ def deploy_work_dir():
     return os.path.join(STATE_DIR, "deploy")
 
 
+# ---- (v1.26) 작업 진행 — 훅(progress_hook.py)이 쓴 진행 파일 → 시트 「작업 진행」 칸 · 카드 ---------------------------------
+def progress_dir():
+    """진행 파일 · 색인(index.json) · 올린 사진 기록(uploads.json) 폴더 — 훅(progress_event.progress_dir)과 같은 규칙."""
+    v = os.environ.get("CHANGEBOARD_PROGRESS_DIR")
+    return os.path.abspath(os.path.expanduser(v)) if v else os.path.join(STATE_DIR, "progress")
+
+
+PROGRESS_STALE_SEC = int(os.environ.get("CHANGEBOARD_PROGRESS_STALE_MIN", "30")) * 60   # 구현 중인데 이만큼 움직임이 없으면 「멈춘 듯」
+PROGRESS_RECENT = 8                 # 칸 · 자세히에 보이는 최근 일 줄 수(묶은 뒤)
+PROGRESS_SAY_SEC = 600              # 마지막 움직임보다 이만큼 넘게 묵은 설명 글은 「지금 하는 일」로 쓰지 않음(그 뒤에 한 일을 씀)
+PROGRESS_PLAN_SEC = int(os.environ.get("CHANGEBOARD_PROGRESS_PLAN_MIN", "20")) * 60   # 첫 움직임에서 이만큼 지났는데 계획 보고가 없으면 「계획 보고 없음」
+PROGRESS_PLAN_REPORTS = 12          # 칸 · 자세히의 「계획이 바뀌어 온 차례」 — 보고는 최근 12개
+PROGRESS_PLAN_TRACES = 8            # 같은 곳 — 기계로 잡은 것(할 일 목록 · 문서)은 최근 8개
+PROGRESS_KEEP_DAYS = 14             # 보드에서 빠진 change 의 진행 파일 · 올린 기록을 지우기까지
+PROGRESS_UPLOAD_SEC = 600           # 한 change 의 새 사진은 10분에 한 번 묶어 올린다
+PROGRESS_UPLOAD_BATCH = 4           # 한 번에 올리는 사진 수(최근 것부터)
+PROGRESS_UPLOAD_MAX = 40            # change 하나에 올리는 사진의 상한
+PROGRESS_UPLOAD_BYTES = 8 * 1024 * 1024   # 이보다 큰 사진은 올리지 않음
+PROGRESS_UPLOAD_PER_RUN = 3         # 한 회차에 올리기를 부르는 change 수
+ATTACH_TIMEOUT = 180                # attach.py 한 번의 상한(초)
+
+
+def attach_script():
+    """(v1.26) 진행 사진을 change 의 드라이브 첨부 폴더에 올리는 도구 — 기본 <작업 공간>/.claude/tools/change/attach.py(CHANGEBOARD_DOMAIN 에만 열람).
+    CHANGEBOARD_ATTACH 로 바꾸고, 빈 값 · off 면 올리지 않는다(사진 수는 그대로 셈). 파일이 없으면(software-factory 사본 등) 올리지 않는다."""
+    v = os.environ.get("CHANGEBOARD_ATTACH")
+    if v is not None:
+        v = v.strip()
+        return None if v in ("", "off", "0") else os.path.abspath(os.path.expanduser(v))
+    return os.path.join(TOOLS_DIR, "attach.py")
+
+
 def load_repos(path=None):
     """repos.json: [{"short","repo"(owner/name 또는 null),"paths":[로컬 경로…],"enabled"(기본 true),
     "direct_archive"(기본 false — 참인 저장소만 코드 없는 change 의 archive 커밋을 원격 main 에 바로 푸시),
-    "dashboard"((v1.6) 이 저장소 안 change 보드 대시보드 폴더 — 그 폴더를 바꾼 change 의 Accept 는 대시보드를 홈페이지에 낸다)}]"""
+    "dashboard"((v1.6) 이 저장소 안 change 보드 대시보드 폴더 — 그 폴더를 바꾼 change 의 Accept 는 대시보드를 홈페이지에 낸다),
+    "atlas"((v1.29) 기본 true — false 면 이 저장소의 「아키텍처」 자료와 (v1.36) 앞선 설계의 사본을 만들지도 싣지도 않음),
+    "customer_private"((v1.30) 기본 false — true 면 이 저장소의 글을 다른 저장소 change 의 판정 재료 · 기다림 기록에 넣지 않음),
+    "prompts"((v1.39) 이 저장소가 프롬프트 파일을 두는 자리들(skills/*/prompts/*.md 꼴) — 바꾼 프롬프트가 기록에 빠졌는지 검수 요청 때 견줌),
+    "tests"((v1.26) 시험 명령 앞 낱말들 — 진행 훅이 그 명령의 끝 코드를 「시험」으로 보임)}]"""
+    if path is None and not os.path.exists(REPOS_FILE):      # 갓 설치한 곳 — 아직 저장소를 등록하지 않음(설치 안내가 다음 할 일로 알린다)
+        return []
     with open(path or REPOS_FILE, encoding="utf-8") as f:
         data = json.load(f)
     repos = data["repos"] if isinstance(data, dict) else data
@@ -203,7 +272,12 @@ def load_repos(path=None):
             "repo": r.get("repo") or None,
             "paths": [os.path.abspath(os.path.expanduser(p)) for p in paths],
             "direct_archive": r.get("direct_archive") is True,
+            "atlas": r.get("atlas", True) is not False,          # (v1.29) false 면 「아키텍처」 자료를 만들지 않음
+            "customer_private": r.get("customer_private") is True,
+            "prompts": [g.strip("/") for g in r.get("prompts") or [] if isinstance(g, str) and g.strip("/")],   # (v1.39) 프롬프트를 두는 폴더 약속
             "dashboard": (r["dashboard"].strip("/") or None) if isinstance(r.get("dashboard"), str) else None,
+            # (v1.26) 이 저장소의 시험 명령(앞 낱말들) — 진행 훅이 「시험」으로 셈(알려진 실행기에 더함)
+            "tests": [t.strip() for t in r.get("tests") or [] if isinstance(t, str) and t.strip()],
         })
     return out
 

@@ -151,5 +151,54 @@ class InstallTests(unittest.TestCase):
                     child.wait(timeout=5)
 
 
+class CodeGraphInstallTests(unittest.TestCase):
+    """코드 · 스펙 그래프(선택) 설치 절 — 실제 설치는 CI 의 install.py 마른 실행이 따로 본다."""
+
+    def test_doctor_reports_code_graph_as_warning_not_failure(self):
+        for rc, level in ((0, "통과"), (3, "경고"), (1, "경고"), (127, "경고")):
+            with patch.object(doctor, "run", return_value=(rc, "")), patch.object(doctor, "AS_JSON", True), patch.object(doctor, "RESULTS", []):
+                doctor.check_code_graph()
+                self.assertEqual([r["level"] for r in doctor.RESULTS if r["area"] == "코드 그래프"], [level], rc)
+
+    def test_doctor_code_graph_optional_when_tool_absent(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(doctor, "ROOT", temp), patch.object(doctor, "AS_JSON", True), patch.object(doctor, "RESULTS", []):
+            doctor.check_code_graph()
+            self.assertEqual([r["level"] for r in doctor.RESULTS], ["선택"])
+
+    def test_install_scripts_have_the_optional_step(self):
+        root = INSTALL.parent
+        sh = (root / "install/install.sh").read_text(encoding="utf-8")
+        ps = (root / "install/install.ps1").read_text(encoding="utf-8-sig")
+        for text, flag in ((sh, "--with-code-graph"), (ps, "-WithCodeGraph")):
+            self.assertIn(flag, text)
+            self.assertIn("code-graph/install.py" if text is sh else "code-graph\\install.py", text)
+        self.assertIn("--no-build", sh)
+        self.assertIn("--no-build", ps)
+        if shutil.which("bash"):
+            import subprocess
+            self.assertEqual(subprocess.run(["bash", "-n", str(root / "install/install.sh")], capture_output=True).returncode, 0)
+
+    def test_env_example_lists_code_graph_settings(self):
+        text = (INSTALL / "env.example").read_text(encoding="utf-8")
+        for name in ("CODE_GRAPH_HOME", "CODE_GRAPH_REPOS", "CODE_GRAPH_IDLE_S", "CODE_GRAPH_PYTHON",
+                     "PRO_LLM_BASE_URL", "PRO_LLM_API_KEY", "PRO_LLM_MODEL", "CG_JUDGE_TIMEOUT_S"):
+            self.assertRegex(text, r"(?m)^%s=$" % name)
+
+    def test_code_graph_installer_runs_and_uses_the_workspace_repos_file(self):
+        import subprocess
+        tool = INSTALL.parent / "change-board/tools/code-graph"
+        done = subprocess.run([sys.executable, str(tool / "install.py"), "--help"], capture_output=True, encoding="utf-8", errors="replace")
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn("--no-build", done.stdout)
+        sys.path.insert(0, str(tool))
+        try:
+            from code_graph.paths import find_repos_file
+        finally:
+            sys.path.remove(str(tool))
+        with patch.dict(os.environ, {"CODE_GRAPH_REPOS": "", "CHANGEBOARD_REPOS": ""}):
+            found = find_repos_file()
+        self.assertTrue(found is None or found.name == "repos.json")
+
+
 if __name__ == "__main__":
     unittest.main()

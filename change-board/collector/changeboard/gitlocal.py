@@ -10,7 +10,8 @@ from . import config
 
 CHANGES = "openspec/changes"
 ARCHIVE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)$")
-DOC_FILES = ("proposal.md", "design.md", "tasks.md", "record.md", ".openspec.yaml", "deploy.json")   # (v1.6 deploy.json)
+PROMPTS_FILE, PROMPT_RUN_FILE = "prompts.json", "prompt-run.json"        # (v1.39) 모델을 부르는 차례와 프롬프트의 자리 · 실제로 부른 기록 한 벌(prompts.py)
+DOC_FILES = ("proposal.md", "design.md", "tasks.md", "record.md", ".openspec.yaml", "deploy.json", PROMPTS_FILE, PROMPT_RUN_FILE)   # (v1.6 deploy.json)
 # (v1.8) research/ — tech-spike 보고서 research/<YYYYMMDD>-<이름>.md 와 근거 research/<YYYYMMDD>-<이름>/*.md(두 단까지 · .md 만)
 RESEARCH_DIR = "research"
 RESEARCH_MAX = 60
@@ -128,7 +129,13 @@ def worktree_signature(wt, base_sha):
                 files.append([os.path.join(rel, fn), _stat_sig(os.path.join(dirpath, fn))])
     gd = _gitdir(wt["path"])
     idx = _stat_sig(os.path.join(gd, "index")) if gd else None
-    return {"head": wt["head"], "base": base_sha, "index": idx, "files": files}
+    return {"head": wt["head"], "base": base_sha, "index": idx, "files": files, "merging": merge_head(wt)}
+
+
+def merge_head(wt):
+    """합치는 중(아직 커밋하지 않은 merge)이면 들어오는 커밋, 아니면 None."""
+    gd = _gitdir(wt["path"])
+    return ((read_text(os.path.join(gd, "MERGE_HEAD")) or "").split() or [None])[0] if gd else None
 
 
 def _parse_status_z(out):
@@ -175,6 +182,13 @@ def scan_ownership(wt, base):
             c = _change_of(p)
             if c:
                 committed.add(c[0] + ":" + c[1])
+    incoming = merge_head(wt)
+    if incoming:   # 합치는 중이면 들어온 쪽의 change 도 미커밋으로 보인다 — 이 가지가 만든 것이 아니면 뺀다(끝난 change 가 「구현 중」으로 되살아나지 않게)
+        dirs = {k: CHANGES + ("/archive/" if k.startswith("archive:") else "/") + k.split(":", 1)[1] for k in dirty if k not in committed}
+        there = set(git(["ls-tree", "-d", "--name-only", "-z", incoming, "--"] + sorted(dirs.values()), wt["path"], check=False).split("\0")) if dirs else set()
+        for k, d in dirs.items():
+            if d in there:
+                del dirty[k]
     owned = {}
     for k in set(dirty) | committed:
         kind, name = k.split(":", 1)
@@ -209,6 +223,15 @@ def worktree_details(wt, has_remote, base):
     return {"dirtyAll": dirty_all, "ahead": ahead, "commits": commits, "workDirty": work_dirty}
 
 
+def last_own_commit(wt, base):
+    """(v1.27) 기본 브랜치에는 없는 이 작업 트리의 마지막 커밋(병합 커밋 빼고) → {"at","subject"} 또는 None(제 커밋이 아직 없음)."""
+    if not wt["head"] or not base:
+        return None
+    out = git(["log", "-1", "--no-merges", "--format=%cI%x09%s", "%s..HEAD" % base], wt["path"], check=False).strip()
+    at, _, subj = out.partition("\t")
+    return {"at": at, "subject": subj} if at and subj else None
+
+
 def last_commit_time(wt_path, rel_dir):
     out = git(["log", "-1", "--format=%cI", "HEAD", "--", rel_dir], wt_path, check=False).strip()
     return out or None
@@ -223,13 +246,16 @@ def read_text(path, limit=2_000_000):
         return None
 
 
+RUN_BYTES = 20_000_000      # (v1.39) 실제로 부른 기록 — 크면 싣기 전에 본문을 빼므로 넉넉히 읽는다
+
+
 def read_change_dir(abs_dir):
     """작업 트리의 change 폴더를 파일 그대로 읽는다(미커밋 포함)."""
     docs = {"specs": {}}
     mtime = 0.0
     for fn in DOC_FILES:
         p = os.path.join(abs_dir, fn)
-        docs[fn] = read_text(p) if os.path.isfile(p) else None
+        docs[fn] = (read_text(p, RUN_BYTES) if fn == PROMPT_RUN_FILE else read_text(p)) if os.path.isfile(p) else None
     for dirpath, dirnames, filenames in os.walk(abs_dir):
         for fn in filenames:
             try:

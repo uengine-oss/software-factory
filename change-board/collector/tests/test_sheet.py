@@ -8,6 +8,7 @@ import unittest
 import helpers as H
 from changeboard import config, sheet
 from changeboard.sheet import HEADERS, SheetSync, TAB_ASKS, TAB_CHANGES, TAB_DOCS, TAB_EVENTS, TAB_INFO, TAB_QA, TAB_ROLES, TokenStore
+from changeboard.sheet import TAB_SCOUT   # (v1.14)
 
 CONTRACT_V1 = ["key", "저장소", "이름", "제목", "단계", "만든 때", "바뀐 때", "작업 트리", "브랜치", "미커밋", "안 올린 커밋",
                "PR", "PR 상태", "CI", "문서", "진행", "영상", "요청"]
@@ -36,8 +37,10 @@ class RowShapeTest(unittest.TestCase):
         self.assertEqual(HEADERS[TAB_CHANGES][26:27], ["거절"])                                        # v1.5
         self.assertEqual(HEADERS[TAB_CHANGES][27:28], ["반영"])                                        # v1.6
         self.assertEqual(HEADERS[TAB_CHANGES][28:29], ["연구"])                                        # v1.8
-        self.assertEqual(HEADERS[TAB_CHANGES][29:], ["정리"])                                          # v1.8.1
-        self.assertEqual(HEADERS[TAB_ROLES], ["이메일", "이름(선택)", "po — 프로덕트 오너", "uiux — UI/UX 담당", "architect — 아키텍트"])
+        self.assertEqual(HEADERS[TAB_CHANGES][29:31], ["정리", "영상 만들기"])                          # v1.8.1 · v1.10
+        self.assertEqual(HEADERS[TAB_CHANGES][31:34], ["유형", "요청자", "재작업"])                      # v1.13
+        self.assertEqual(HEADERS[TAB_CHANGES][34:], ["작업 진행", "기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트"])   # v1.26 · v1.30 · v1.35 · v1.36
+        self.assertEqual(HEADERS[TAB_ROLES], ["이메일", "이름(선택)", "po — 프로덕트 오너", "uiux — UI/UX 담당", "architect — 아키텍트", "sales — 영업 담당", "cs — 현장 · CS 담당"])
         self.assertEqual(HEADERS[TAB_DOCS], ["key", "문서", "본문"])
         self.assertEqual(HEADERS[TAB_EVENTS], ["시각", "누가", "key", "종류", "글", "처리 시각", "처리 결과"])
 
@@ -66,7 +69,7 @@ class RowShapeTest(unittest.TestCase):
         rows = dict(sheet.info_rows([change(), change("notes/b", "구현 중")], "mac", "T1", "T0"))
         self.assertEqual(rows["change 수"], 2)
         self.assertEqual(rows["단계별 수"], "구현 중 1 · 검수 대기 1")          # (v1.5) 흐름 순서
-        self.assertEqual(rows["약속 판"], "1.9")
+        self.assertEqual(rows["약속 판"], "1.44")
         self.assertEqual(rows["등록 저장소"], "")
         repos = [{"short": "notes", "repo": "example-org/notes-app"}, {"short": "board", "repo": None},
                  {"short": "handbook", "repo": "example-org/handbook"}]
@@ -96,8 +99,11 @@ class SyncTest(unittest.TestCase):
         self.assertTrue(wrote)
         self.assertEqual(info["spreadsheetId"], "sid-1")
         # (v1.8) 「승인 요청」 · 「질문」 탭도 처음부터(비었어도 — 대시보드가 탭이 있는지로 종 · 질문 칸을 켠다)
-        self.assertEqual(self.client.calls[0], ("create", "소프트웨어 공장", [TAB_CHANGES, TAB_DOCS, TAB_EVENTS, TAB_INFO, TAB_ROLES, TAB_ASKS, TAB_QA]))
-        self.assertTrue(all(s["protected"] for s in self.client.sheets.values()))   # 일곱 탭 모두 보호(역할은 주인만)
+        # (v1.13) 「통계」 · 「검수자 평가」 탭도 처음부터(수집기만 씀 — 대시보드가 탭이 있는지로 통계 보기를 켠다) · (v1.14) 「조사」 도
+        # · (v1.20) 「요청」(요청 장부) · (v1.21) 「처리 현황」 도(대시보드가 탭이 있는지로 일별 · 주별 칸을 켠다) · (v1.32) 「가치」
+        self.assertEqual(self.client.calls[0], ("create", "소프트웨어 공장", [TAB_CHANGES, TAB_DOCS, TAB_EVENTS, "영업 받은 사건", TAB_INFO, TAB_ROLES, TAB_ASKS, TAB_QA,
+                                                                        "통계", "검수자 평가", TAB_SCOUT, "요청", "연결", "릴리즈", "아키텍처", "가치", "컨스티튜션", "예상 시간", "예상 식", "처리 현황"]))
+        self.assertTrue(all(s["protected"] for s in self.client.sheets.values()))   # 열 탭 모두 보호(역할은 주인만)
         self.assertEqual(self.client.grid(TAB_ROLES), [HEADERS[TAB_ROLES]])          # owners 가 없으면 머리글만
         g = self.client.grid(TAB_CHANGES)
         self.assertEqual(g[0], HEADERS[TAB_CHANGES])
@@ -120,7 +126,7 @@ class SyncTest(unittest.TestCase):
         self.do(info, changes=ch2, dh="h2", now=H.NOW + 60)
         writes = [c for c in self.client.calls[n:] if c[0] == "values_batch_update"]
         ranges = [r for c in writes for r in c[1]]
-        self.assertIn("'변경'!A3:AD3", ranges)          # notes/b 한 행만
+        self.assertIn("'변경'!A3:AN3", ranges)          # notes/b 한 행만((v1.13) AH = 재작업 · (v1.26) AI = 작업 진행 · (v1.30) AJ = 기다림 · (v1.35) AK = 구현 전 확인 · (v1.36) AL = 기존 설계 · (v1.38) AM = 영향 수준 · (v1.39) AN = 프롬프트)
         self.assertNotIn("'변경'!A2:T2", ranges)
         self.assertFalse(any(r.startswith("'문서'") for r in ranges))
         self.assertEqual(self.client.grid(TAB_CHANGES)[2][4], "검수 대기")

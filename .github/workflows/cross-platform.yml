@@ -10,6 +10,34 @@ permissions:
   contents: read
 
 jobs:
+  # 코드 · 스펙 그래프(change-board/tools/code-graph) — 임시 저장소를 쓰는 단위 시험과 설치 마른 실행(첫 그래프 · 정기 갱신 · 모델 받기는 건너뜀)
+  code-graph:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 시험이 임시 저장소에 커밋할 수 있게 git 사용자
+        run: |
+          git config --global user.email "ci@example.com"
+          git config --global user.name "ci"
+      - name: 단위 시험(임시 저장소 · 모형 임베딩, 통합 · 회귀 시험은 뺌)
+        run: |
+          python -m pip install -e "change-board/tools/code-graph[dev]"
+          python -m pytest change-board/tools/code-graph/tests -q -k "not integration and not regression"
+      - name: install.py 마른 실행(--no-build --no-dense --no-schedule) · status
+        run: |
+          python change-board/tools/code-graph/install.py --no-build --no-dense --no-schedule
+          python change-board/tools/code-graph/bin/code-graph status || test $? -eq 3
+
   linux:
     runs-on: ubuntu-latest
     steps:
@@ -32,6 +60,15 @@ jobs:
         run: python3 -m unittest discover -s tests -t tests
       - name: 설치 시험
         run: python3 -m unittest discover -s install/tests
+      - name: 초기 설정 안내 — 연습 저장소 · 이 컴퓨터의 대시보드
+        run: |
+          npm install -g @fission-ai/openspec
+          bash install/setup.sh practice
+          python3 change-board/collector/collect.py --no-sheet
+          python3 change-board/collector/dashboard.py open --no-browser
+          python3 change-board/collector/dashboard.py status
+          bash install/setup.sh || test $? -eq 1
+          python3 change-board/collector/dashboard.py stop
       - name: 주기 실행(crontab) 올리기 · 상태 · 내리기
         run: |
           python3 change-board/collector/schedule.py install --via cron
@@ -89,6 +126,23 @@ jobs:
         env:
           PYTHONUTF8: "1"
         run: python -m unittest discover -s install/tests
+      - name: 초기 설정 안내 — 연습 저장소 · 이 컴퓨터의 대시보드
+        shell: pwsh
+        env:
+          PYTHONUTF8: "1"
+        run: |
+          npm install -g @fission-ai/openspec
+          python install/setup.py practice
+          if ($LASTEXITCODE -ne 0) { throw "practice 실패" }
+          python change-board/collector/collect.py --no-sheet
+          if ($LASTEXITCODE -ne 0) { throw "수집기 한 회차 실패" }
+          python change-board/collector/dashboard.py open --no-browser
+          if ($LASTEXITCODE -ne 0) { throw "대시보드를 켜지 못함" }
+          python change-board/collector/dashboard.py status
+          python install/setup.py
+          if ($LASTEXITCODE -gt 1) { throw "안내 실패" }
+          python change-board/collector/dashboard.py stop
+          exit 0
       - name: 주기 실행(작업 스케줄러) 올리기 · 한 번 돌리기 · 상태 · 내리기
         shell: pwsh
         run: |

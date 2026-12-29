@@ -1,0 +1,59 @@
+/* (v1.35) 컨스티튜션 칸 · 시작하기 전에 확인한 것 · Spec Kit 꼴 스펙 — 색은 index.html 의 변수만 쓴다. */
+.ru-n { margin-left: 6px; font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.lv-chip[aria-pressed="true"] .ru-n { color: inherit; opacity: .8; }
+.ru-top { padding: 14px 16px; margin: 4px 0 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ru-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.pill.ru-draft { background: var(--warn-soft); color: var(--warn-ink); }
+.ru-intro { margin-top: 8px; max-width: 80ch; } .ru-intro p { margin: 0; }
+.ru-note { margin: 10px 0 0; font-size: 13px; color: var(--warn-ink); } .ru-note.bad { color: var(--crit); }
+.ru-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.ru-rule { padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.ru-head { display: flex; align-items: baseline; gap: 10px; } .ru-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 15.5px; line-height: 1.4; }
+.ru-head .btn { flex: none; align-self: center; }
+.ru-id { flex: none; font-weight: 700; font-size: 13px; color: var(--blue-ink); }
+.ru-text { margin-top: 6px; max-width: 80ch; } .md.ru-text p, .md.ru-text > :first-child { margin: 0; }
+.ru-why { margin: 8px 0 0; font-size: 13.5px; color: var(--ink-2); max-width: 80ch; } .ru-why b { color: var(--ink); }
+.ru-more { margin-top: 8px; font-size: 13px; color: var(--ink-2); } .ru-more summary, .ru-base summary, .ck-found summary, .ck-more summary { cursor: pointer; padding: 6px 0; } .ru-more .md { font-size: 13px; }
+.ru-base { margin: 0 0 12px; padding: 6px 16px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-2); } .ru-base .ru-list { margin: 6px 0 10px; }
+.ru-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 14px 0 4px; }
+.ru-h { font-size: 15px; margin: 22px 0 8px; }
+.ru-log { list-style: none; margin: 0; padding: 0; } .ru-log li { display: grid; grid-template-columns: 56px 88px minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; }
+.ru-logwhy { display: block; font-size: 12.5px; color: var(--ink-2); }
+.ru-empty { padding: 32px 16px; text-align: center; color: var(--ink-2); }
+.ck-box { margin: 14px 0 4px; padding: 2px 14px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.ck-box > .sec-title { margin-top: 10px; flex-wrap: wrap; }
+.ck-sum { margin: 0 0 8px; font-size: 13.5px; }
+.ck-h { margin: 12px 0 4px; font-size: 13px; }
+.ck-list { list-style: none; margin: 0; padding: 0; } .ck-list > li { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.55; }
+.ck-list > li:first-child { border-top: 0; } .ck-list > li > .pill { flex: none; margin-top: 1px; }
+.ck-id { flex: none; min-width: 30px; font-size: 12px; line-height: 21px; color: var(--ink-2); font-weight: 600; }
+.ck-t { flex: 1; min-width: 0; overflow-wrap: anywhere; } .ck-md { font-size: inherit; } .md.ck-md p, .md.ck-md > :first-child { margin: 0; } .ck-t .pill { margin-top: 4px; }
+.ck-start { display: block; color: var(--ink-2); font-size: 13px; } .ck-spec { display: block; font-size: 11.5px; color: var(--ink-2); }
+.ck-say { flex: none; } .ck-more details { width: 100%; } .ck-found { margin-top: 8px; font-size: 13.5px; }
+/* (v1.36) 앞선 설계와 이어진 작업 */
+.pr-box { margin: 14px 0 4px; padding: 2px 14px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.pr-box > .sec-title { margin-top: 10px; flex-wrap: wrap; }
+.pr-again { margin: 0 0 10px; padding: 9px 12px; border-radius: 9px; background: var(--warn-soft); color: var(--warn-ink); font-size: 13.5px; line-height: 1.6; } .pr-again p { margin: 2px 0 0; }
+.pr-same { margin: 0 0 8px; font-size: 13.5px; line-height: 1.7; }
+.pr-list { list-style: none; margin: 0; padding: 0; } .pr-list > li { padding: 10px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.55; }
+.pr-box > .pr-list > li:first-child, .pr-next .pr-list > li:first-child { border-top: 0; }
+.pr-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; } .pr-head > .pill { flex: none; } .pr-head > .wt-link, .pr-name { font-weight: 600; text-align: left; min-width: 0; overflow-wrap: anywhere; } .pr-req { flex: 1 1 200px; min-width: 0; }
+.pr-parts { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 3px 12px; margin: 6px 0 0; } .pr-parts dt { color: var(--ink-2); font-size: 12.5px; line-height: 21px; } .pr-parts dd { margin: 0; overflow-wrap: anywhere; }
+.pr-why { margin: 3px 0 0; color: var(--ink-2); }
+.pr-doc > summary, .pr-fold > summary { cursor: pointer; padding: 6px 0; font-size: 13px; color: var(--blue-ink); } .pr-fold { border-top: 1px solid var(--line); } .pr-fold > summary { color: var(--ink-2); font-size: 13.5px; }
+.pr-body { position: relative; max-height: 420px; overflow: auto; overscroll-behavior: contain; padding: 4px 14px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); }
+.pr-path { margin: 6px 0; font-size: 11.5px; color: var(--ink-2); overflow-wrap: anywhere; } .pr-hit { box-shadow: -3px 0 0 var(--blue-ink); padding-left: 8px; }
+.pr-next { border-top: 1px solid var(--line); } .sec-title + .pr-next { border-top: 0; } .pr-next .pr-list > li { padding: 6px 0; }
+.sk-from { margin-left: 8px; font-size: 11.5px; font-weight: 400; color: var(--ink-2); overflow-wrap: anywhere; } .sk-from .wt-link { font-size: inherit; }
+.sk .sk-first { margin: 6px 0 0; }
+.sk-ko { margin-left: 8px; font-size: .82em; font-weight: 500; color: var(--ink-2); }
+.md .sk-story { margin-top: 1.7em; font-size: 15.5px; } .sk-n { color: var(--blue-ink); margin-right: 4px; }
+.sk-p { vertical-align: 2px; } .sk-p.p1 { background: var(--orange-soft); color: var(--orange-ink); }
+.sk-gwt { color: var(--blue-ink); } .sk-then { color: var(--good-ink); }
+.sk-id { font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) {
+  .ru-log li { grid-template-columns: 48px minmax(0, 1fr); } .ru-log li > :last-child { grid-column: 1 / -1; }
+  .ck-id { min-width: 22px; } .ck-list[data-ck-list="f"] > li { flex-wrap: wrap; } .ck-list[data-ck-list="f"] > li > .ck-t { flex-basis: 100%; }
+}
+@media (max-width: 640px) { .pr-parts { grid-template-columns: minmax(0, 1fr); gap: 0; } .pr-parts dt { margin-top: 5px; line-height: 18px; } .pr-body { max-height: 60vh; padding: 2px 10px 10px; } }
+@media (pointer: coarse) { .pr-doc > summary, .pr-fold > summary { padding: 11px 0; } .ck-say, .ru-head .btn { min-height: 36px; } }

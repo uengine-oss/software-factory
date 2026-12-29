@@ -258,6 +258,7 @@ def systemd_units():
              "",
              "[Service]",
              "Type=oneshot",
+             "KillMode=process",          # 회차가 띄워 둔 가치 채점기가 회차와 함께 죽지 않게
              "WorkingDirectory=%s" % COLLECTOR_DIR.replace("%", "%%"),
              "ExecStart=%s" % " ".join(_sd_quote(a, True) for a in (python_exe("systemd"), "-W", "ignore", COLLECT)),
              "Nice=5"]

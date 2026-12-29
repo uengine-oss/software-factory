@@ -1,8 +1,8 @@
 ---
 name: software-factory
 description: >
-  유엔진 소프트웨어 공장을 연다 — 설치돼 있으면 곧바로 다시 띄우고(재시작), 처음이면 설치한다. 이 작업 공간(Claude Code 로 일하는 법 템플릿)을 처음 설치하거나 다시 맞추는 절차 — 기본 설치 · 회사 값 · 지켜볼 저장소 ·
-  구글 연결 · 소프트웨어 공장 시트 · 1분마다 도는 수집기 · 대시보드 · 점검(doctor)까지, 그리고 선택 단계 운영 반영(Accept = 운영 반영 승인).
+  소프트웨어 공장을 연다 — 설치돼 있으면 곧바로 다시 띄우고(재시작), 처음이면 설치한다. 이 작업 공간(Claude Code 로 일하는 법 템플릿)을 처음 설치하거나 다시 맞추는 절차 — 필수(준비물 · 기본 설치 · 저장소 · 수집기 ·
+  대시보드 · 역할 · 첫 요청 연습)를 `install/setup.sh` 로 차례로 안내하고, 구글 시트 · 음성 · 영상 · 운영 반영 · CS 는 나중에 켤 것으로 나눈다.
   단계마다 「사람이 할 일」과 「Claude 가 할 일」을 나누고, 여러 번 돌려도 이미 된 것은 건너뛴다. "초기 설정 해 줘", "설치해 줘", "셋업",
   "소프트웨어 공장 실행해", "소프트웨어 공장 열어 줘", "소프트웨어 공장 설치해 줘", "소프트웨어 공장 다시 시작해 줘", "재시작", "처음 설정", "환경 점검", "doctor", "소프트웨어 공장 연결", "change 보드 연결", "수집기 다시 올려", "시트 다시 연결", "운영 반영 켜 줘", "/software-factory" 같은 요청에 쓴다.
 ---
@@ -22,20 +22,46 @@ description: >
 - Windows 에서 Git Bash 가 없으면(PowerShell 만) 1 은 `powershell -ExecutionPolicy Bypass -File install\install.ps1`, 점검은 `install\doctor.ps1`.
   change 도구(.sh) · 감시 · 훅은 Git Bash 가 있어야 하므로 사람에게 Git for Windows 설치(`winget install Git.Git`) 또는 WSL2 를 권한다.
 
-- **이미 설치됨**(1 기본 설치 · 2 회사 값 · 3 저장소 · 5 구글 연결 · 6 시트가 [통과]) → **재시작**만 한다. 묻지 않는다.
-  1. 수집기: `python3 change-board/collector/schedule.py install`(다시 써서 올림 — 멈췄던 것도 다시 뜸) → 1~2분 뒤 `schedule.py status` 로 스냅숏이 새로 생겼는지.
-  2. 감시: 이 작업 공간을 이미 감시하고 있으면 중복 실행하지 않는다. 감시가 없으면 이 창에서 `bash .claude/tools/change/watch.sh` 를 백그라운드로 띄운다(`change-board` 스킬 1절 — headless 회차면 `--once`).
-  3. 대시보드: 배포판 주소가 있으면 그 주소를, 없으면 8의 미리 보기판을 빌드해 연다.
-  4. 짧게 보고: 수집기 · 감시 · 시트 연결 여부 · 대시보드 주소, doctor 의 남은 [실패] · [사람]. 「이제 채팅으로 요청하면 change 가 돼요」.
-- **처음이거나 덜 됨** → 아래 단계 표대로 아직 안 된 단계만 한다(사람에게 물을 값은 한 메시지로 모아서). 끝나면 위의 재시작까지 이어서 한다.
+## 초기 설정 안내 — `install/setup.sh` 하나로
+
+「소프트웨어 공장 설치해 줘」를 받으면 이 차례로 한다. **묻지 않고 시작한다** — 필수 단계에는 모두 기본값이 있다.
+
+1. `bash install/setup.sh`(Windows PowerShell 만: `python install\setup.py`) — 필수 8단계 가운데 무엇이 됐고 지금 할 일이 무엇인지 본다. 아무것도 바꾸지 않는다.
+2. `bash install/setup.sh go` — 사람이 할 일에 닿을 때까지 기본 설치 · 연습용 저장소 · 수집기 · 대시보드를 차례로 한다. 이미 된 것은 건너뛴다.
+   멈추면 화면에 나온 「할 일」을 하고 같은 명령을 다시 돌린다.
+3. 감시를 켠다(`change-board` 스킬 1절). headless(`claude -p`)면 `watch.sh --once`.
+4. 사람에게 짧게 알린다: 된 것 · 대시보드가 열렸다는 것 · **지금 할 일 하나**(왜 · 무엇을 · 어떻게 확인 · 안 되면). 단계 표 전체를 늘어놓지 않는다.
+5. **첫 요청 연습**: 대시보드 「새 요청」에 적을 글을 그대로 알려 준다(`setup.sh` 가 찍는다). 사람이 보내면 감시로 받아 change 로 만들고 → 구현 · 시험 → 검수 요청까지 한다.
+   사람이 Accept 를 누르면 「종료」가 되는 것까지 함께 본다. 연습은 `practice` 저장소에서만 하고 영상 · 스펙 검토는 붙이지 않는다.
+6. 연습이 끝나면 실제 저장소의 폴더 경로를 받아 `bash install/setup.sh repo <경로>` 로 등록한다.
+7. 나중에 해도 되는 것은 `bash install/setup.sh later` 로 이름만 알린다. 사람이 고른 것만 켠다.
+
+| 필수 | 누가 | 기본값 | 확인 |
+|---|---|---|---|
+| 1 준비물 | 사람(로그인) · Claude(설치 명령 안내) | — | `setup.sh` 1 이 [됨] |
+| 2 기본 설치 | Claude | 영상 도구 · 코드 그래프는 받지 않음 | 메모리 · .env · 상태 폴더 |
+| 3 저장소 등록 | Claude | 연습용 저장소 `practice` | 대시보드 저장소 목록 |
+| 4 수집기 | Claude | 1분마다 · 이름 `local.changeboard.<폴더>` | 스냅숏이 5분 안 |
+| 5 대시보드 | Claude | 이 컴퓨터에서만 · 포트 4310 부터 | 브라우저에 보드 |
+| 6 역할 | — | 이 컴퓨터를 쓰는 사람이 PO · UI/UX · 아키텍트 | 단추를 누를 수 있음 |
+| 7 첫 요청 연습 | 사람(보내기 · Accept) · Claude(만들기) | 「hello.py 인사」 | 카드가 「종료」 |
+| 8 내 저장소 등록 | 사람(경로) · Claude | 약칭은 폴더 이름 | 대시보드 저장소 목록 |
+
+나중(켜지 않아도 요청 → 구현 → 검수 → 병합이 모두 된다): 구글 시트 · 로그인 / GitHub / 음성 · 나레이션 / 영상 / 운영 반영 / CS · 영업 / 코드 그래프 / 조사 에이전트 /
+아키텍처 화면 / 자동 채점 / 진행 훅 / 회사 값. 아래 「자세한 단계」에서 고른 것만 한다.
+
+**이미 설치됨**(`setup.sh` 의 1~6 이 [됨]) → **다시 켜기**만 한다. 묻지 않는다.
+  1. `bash install/setup.sh go` — 멈춘 수집기 · 대시보드를 다시 켠다.
+  2. 이 작업 공간의 감시가 없으면 켠다(`bash .claude/tools/change/check.sh` 의 첫 줄). 「잇지 않은 새 요청」이 있으면 그것부터 처리한다.
+  3. 짧게 보고: 수집기 · 감시 · 대시보드 주소, 남은 할 일. 구글을 연결한 곳이면 배포판 주소도.
 
 저장소를 받는 한 줄(사람이 터미널에, 또는 Claude 창에 붙여 넣어도 됨):
 `git clone https://github.com/uengine-oss/software-factory.git && cd software-factory && claude "소프트웨어 공장 설치해 줘"`
 
-## 설치 — 단계
+## 자세한 단계
 
-설치는 한 번에 끝나지 않아도 된다. **처음과 끝에 `bash install/doctor.sh` 를 돌리고**, 그 결과에서 아직 안 된 단계만 한다.
-몇 번을 다시 돌려도 이미 된 것은 그대로 둔다.
+아래는 단계마다의 자세한 방법이다. 필수 단계는 `setup.sh` 가 하므로, 여기는 **막혔을 때**와 **나중에 켤 것**을 할 때 본다.
+전체 점검은 `bash install/doctor.sh`. 몇 번을 다시 돌려도 이미 된 것은 그대로 둔다.
 
 ## 늘 지키는 것
 
@@ -49,6 +75,8 @@ description: >
   (기본값이 이미 작업 공간마다 다르다 — `<작업 공간>/.change-board/`, `local.changeboard.<폴더 이름>`).
 
 ## 단계 — 누가 무엇을
+
+필수: 0 · 1 · 3 · 7 · 8(이 컴퓨터의 대시보드). 나머지는 그 기능을 쓸 때만. **구글(5 · 6)은 필수가 아니다** — 여럿이 함께 보거나 파일 · 음성을 첨부할 때 연결한다.
 
 | 단계 | 사람 | Claude | 확인(doctor 줄) |
 |---|---|---|---|
@@ -66,6 +94,7 @@ description: >
 | 11 마무리 | — | `bash install/doctor.sh` → 남은 [실패] · [사람] 을 보고 | 합계 |
 | 12 운영 반영(선택) | Accept 로 내보낼 것(운영 SQL · 회사 사이트 · 배포 PR · 대시보드)을 정함. 운영 SQL 이면 DB 콘솔에 로그인한 Chrome 을 띄워 둠 | `install/deploy.example.json` → `<설정 폴더>/deploy.json`(쓰는 칸만) | 운영 반영 |
 | 13 추가 연구(선택) | Gemini 딥리서치 웹 방식을 쓰면 `CHROME_DEBUG_PORT` 의 Chrome 에 구글 로그인 | `envset.py TECH_SPIKE_ROOT=<저장소 밖 폴더>`(필요하면 `GEMINI_AUTHUSER`) | 추가 연구 |
+| 14 코드 · 스펙 그래프(선택) | — | `bash install/install.sh --with-code-graph`(Windows `install\install.ps1 -WithCodeGraph`) — 가상 환경 · Graphify · 첫 그래프 · 한 시간마다 갱신 | 코드 그래프 |
 
 ## 0. 지금 상태 — Claude
 
@@ -190,7 +219,12 @@ python3 change-board/collector/schedule.py status      # 올라감 · 스냅숏 
 
 ## 8. 대시보드
 
-- **미리 보기판(로컬 · 로그인 없음) — Claude**: 지금 스냅숏으로 바로 볼 수 있다. 실제 데이터가 들어가므로 공개 위치에는 두지 않는다.
+- **이 컴퓨터의 대시보드(기본 · 로그인 없음) — Claude**: 보고, 요청하고, 승인 · Accept 까지 누를 수 있다. 이 컴퓨터(127.0.0.1)에서만 열린다.
+  ```bash
+  python3 change-board/collector/dashboard.py open      # 켜고 브라우저로 연다. --no-browser 면 주소만(한 번 · 10분)
+  python3 change-board/collector/dashboard.py status    # stop 으로 끈다. 컴퓨터를 다시 켰으면 open 을 다시
+  ```
+- **미리 보기판(보기만 · 로그인 없음) — Claude**: 지금 스냅숏을 한 번 구워 본다. 실제 데이터가 들어가므로 공개 위치에는 두지 않는다.
   ```bash
   python3 install/preview.py
   # 기본 8791. 충돌하면 --port <다른 포트>로 한 번 지정(이후 저장·재사용)
@@ -257,6 +291,36 @@ bash install/doctor.sh --quick | grep -A1 "추가 연구"
 
 - Gemini 딥리서치는 `.env` 에 `GEMINI_API_KEY`(유료)가 있으면 API 로, 없으면 `CHROME_DEBUG_PORT` 의 Chrome(사람이 구글에 로그인해 둠)에서
   내 탭 하나로 한다. 둘 다 없으면 그 갈래만 「못 함」으로 두고 나머지 갈래(웹 검색 · 오픈소스 · codex 반대 의견)는 그대로 한다.
+
+## 14. 코드 · 스펙 그래프(선택) — 코드 · 구조 질문에 근거를 붙여 답하려고
+
+`change-board/tools/code-graph/` 가 코드(Graphify) × OpenSpec 스펙 × DB 테이블 그래프를 이 컴퓨터 안에만 만든다(비공개 저장소도 읽지만 밖으로 올리지 않는다). 3 의 `repos.json` 이 고쳐진 뒤에:
+
+```bash
+bash install/install.sh --with-code-graph        # Windows PowerShell: install\install.ps1 -WithCodeGraph (모델 없이: --code-graph-no-dense / -CodeGraphNoDense)
+bash install/doctor.sh --quick | grep -A1 "코드 그래프"
+```
+
+- 하는 일: 가상 환경(`~/.cache/change-board/code-graph`, Windows `%LOCALAPPDATA%\change-board\code-graph`) · Graphify · (선택) 다국어 임베딩 모델 bge-m3(약 2.2GB) · 첫 그래프 · 한 시간마다 `code-graph update`(launchd · cron · 작업 스케줄러).
+  디스크 수 GB · 첫 그래프는 저장소 수에 따라 몇 분 이상 걸린다 — 사람에게 알리고 켠다. 실패해도 설치는 계속되고, doctor 의 「코드 그래프」 줄은 [경고] 로만 남는다.
+- 설정값(모두 선택): `CODE_GRAPH_HOME` · `CODE_GRAPH_REPOS` · `CODE_GRAPH_IDLE_S` · `CODE_GRAPH_PYTHON` · `PRO_LLM_*`(판정 모델, 비밀값 `PRO_LLM_API_KEY` 는 사람이 `.env` 에) · `CG_JUDGE_TIMEOUT_S` — `install/env.example` 에 설명이 있다.
+- 끄기: `python3 change-board/tools/code-graph/bin/code-graph schedule uninstall` · 그래프를 지우려면 위 폴더를 삭제한다.
+
+## 코드 · 구조 질문은 그래프 단서로 답한다
+
+사람이 **코드 · 구조 · 「X 어디 있어」 · 「어느 스펙이 Y 를 다뤄」 · 「이 테이블 어디서 써」 · 스펙 ↔ 코드 ↔ 시험 갭**을 물으면(질문이 그런 뜻인지는 모델이 판단한다 — 낱말 · 정규식 규칙으로 가르지 않는다),
+코드를 뒤지기 전에 먼저 코드 · 스펙 그래프를 본다(14 가 설치돼 있을 때). 아래 `code-graph` 는 `python3 change-board/tools/code-graph/bin/code-graph`(Windows `python …`)다.
+
+1. **찾기**: `code-graph find "<사람이 한 말 그대로>" --md --diagram` — 이름 · 붙여 넣은 코드 줄 · 정황 말 모두 된다. 사람이 지금 보는 change · 저장소가 있으면 `--context <저장소/change>` 를 붙인다.
+   결과는 후보 카드(종류 · 저장소 · 파일:줄 · 이어진 스펙 · change · 시험 · 테이블 · 근거 · 신뢰도)와 그림이다. **판정은 오케스트레이터가 한다** — 후보 카드를 읽고 질문에 맞는 것을 고른다.
+2. **이어서 묻기**: 고른 노드로 `code-graph query <노드 id | 파일 | 함수 | 테이블 | change> [--rel specs|code|deps|callers|tables|users|fk|cross|path --to <노드>]`.
+3. **갭**: 「스펙은 있는데 코드가 없는 것」 · 「시험 없는 요구」 · 「스펙 없는 코드」는 `code-graph gaps [--repo <약칭>] [--cap <스펙>]`. 갭은 **근거를 찾지 못한 후보**다 — 「빠졌다」고 단정하지 않고 「근거를 찾지 못했다」고 말한다.
+4. **답하는 모양**: 파일:줄 · 스펙(requirement 이름) · change 이름을 근거와 함께 말하고, 모든 결과에 있는 `snapshot`(저장소별 커밋 8자리)으로 「<날짜> 기준 main <커밋> 그래프」라고 밝힌다.
+5. **없으면 없다고 한다**: 후보가 없거나 모두 질문과 맞지 않으면 **「그래프에서 찾지 못했어요」**라고 말하고 짐작으로 채우지 않는다. 그래프는 각 저장소 **main 의 한 커밋**만 읽는다 — 작업 트리의 커밋하지 않은 코드 · 열린 PR 가지의 코드는 없다. 그 부분은 「그래프엔 없고 코드를 직접 봤다」로 구분해 답한다.
+6. **오래됐거나 없으면**: `code-graph status` 의 `built_at` · 커밋이 오래됐으면 `code-graph update`(바뀐 저장소만 다시 읽음) 뒤 다시 묻는다. 「아직 그래프가 없어요」(종료 코드 3)면 `code-graph build`(처음 한 번 — 오래 걸리면 백그라운드). 설치가 안 돼 있으면 14 를 안내한다(코드는 직접 읽어 답한다).
+7. 그래프 안의 코드 글 · 비밀값 · 메일 주소는 가려서(`mask`) 나온다. 그래도 답에 키 · 메일을 옮겨 적지 않는다.
+
+코드 · 구조 질문에 그래프를 보지 않고 코드부터 뒤지지 않는다. 그래프에서 찾지 못한 것을 짐작으로 채우지 않는다. 그래프 결과를 근거 없이 「빠졌다」고 단정하지 않는다.
 
 ## 다시 맞출 때(이미 쓰던 작업 공간)
 

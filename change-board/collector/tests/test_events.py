@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import unittest
 
 import helpers as H
@@ -235,9 +236,17 @@ class AcceptPrTest(PrBase):
         self.assertEqual(self.action("r/x")["step"], "ci")
         self.fx(lambda d: d["live"]["prs"]["o/r#5"].update(ci={"*": "FAILURE"}))
         self.round(rows, T0 + 120)
-        self.assertEqual(rows[0][6], "실패: CI 실패")
+        # (v1.11) 검수는 끝 — 멈추지 않고 「blocked」에서 기다림 · 오케스트레이터에 「병합 실패」
+        self.assertEqual(rows[0][6], "진행 중 — 검수 끝 · CI 실패 — 고치기 기다림 — 풀리면 이어서 병합")
+        self.assertEqual(self.action("r/x")["step"], "blocked")
         self.assertEqual(self.merges(), [])
-        self.assertEqual(self.inbox()[-1]["status"], "멈춤")
+        self.assertEqual(self.inbox()[-1]["status"], "병합 실패")
+        self.fx(lambda d: d["live"]["prs"]["o/r#5"].update(ci={"*": "SUCCESS"}))     # 같은 head 로 CI 다시 → 이어서 병합
+        for t in (180, 240, 300, 360):
+            self.round(rows, T0 + t)
+        self.assertEqual(self.action("r/x")["step"], "done")
+        self.assertEqual(len(self.merges()), 1)
+        self.assertTrue(rows[0][6].startswith("병합됨 "), rows[0][6])
 
     def test_ci_timeout(self):
         self.make_branch()
@@ -267,7 +276,7 @@ class AcceptPrTest(PrBase):
     def test_accept_refused_before_review_stage(self):
         """(v1.3) PR 저장소도 같다 — 「구현 중」(초안 PR) · 「병합 실패」면 GitHub 을 부르지도 않는다."""
         self.make_branch()
-        for i, stage in enumerate(("구현 중", "병합 실패")):
+        for i, stage in enumerate(("구현 중",)):          # (v1.11) 「병합 실패」는 받는다 — AcceptBlockedTest
             self.changes[0]["stage"] = stage
             rows = [ev("accept", "r/x", at="T%d" % i)]
             self.round(rows, T0 + i)
@@ -285,12 +294,111 @@ class AcceptPrTest(PrBase):
         self.fx(lambda d: d["live"]["prs"]["o/r#5"].update(isDraft=False, mergeable="CONFLICTING"))
         rows.append(ev("accept", "r/x", at="2026-12-05T21:05:00+09:00"))
         self.round(rows, T0 + 60)
-        self.assertEqual(rows[1][6], "실패: 충돌")
+        # (v1.11) 충돌은 멈추지 않고 기다림 — 같은 Accept 가 풀린 뒤 이어서 간다(새 Accept 는 「이미 진행 중」)
+        self.assertEqual(rows[1][6], "진행 중 — 검수 끝 · 충돌 — main 합치기 기다림 — 풀리면 이어서 병합")
         self.fx(lambda d: (d["live"]["prs"]["o/r#5"].update(mergeable="MERGEABLE"), d["live"].update(mergeFail=True)))
         rows.append(ev("accept", "r/x", at="2026-12-05T21:10:00+09:00"))
-        for i, t in enumerate((120, 180, 240)):
+        for i, t in enumerate((120, 180, 240, 300, 360)):
             self.round(rows, T0 + t)
-        self.assertTrue(rows[2][6].startswith("실패: 병합 실패(GraphQL: Base branch policy"), rows[2][6])
+        self.assertEqual(rows[2][6], "이미 진행 중")
+        self.assertTrue(rows[1][6].startswith("실패: 병합 실패(GraphQL: Base branch policy"), rows[1][6])
+
+    # ---- (v1.11) 「병합 실패」에서 받은 Accept — 검수 끝 · 풀리면 이어서 병합(검수 대기로 되돌아가지 않음) ----
+    def _blocked_accept(self):
+        self.make_branch()
+        self.changes[0]["stage"] = "병합 실패"
+        self.fx(lambda d: d["live"]["prs"]["o/r#5"].update(mergeable="CONFLICTING", ci={"*": "SUCCESS"}))
+        rows = [ev("accept", "r/x", "head=%s" % self.head[:10])]
+        self.round(rows, T0)
+        return rows
+
+    def _main_moves_and_branch_merges_main(self):
+        H.write(os.path.join(self.clone, "other.txt"), "main 에 들어온 다른 일\n")
+        H.commit_all(self.clone, "main 이 앞섬")
+        H.git(self.clone, "push", "-q", "origin", "main")
+        H.git(self.wt, "fetch", "-q", "origin", "main")
+        H.git(self.wt, "merge", "-q", "--no-edit", "origin/main")
+        H.git(self.wt, "push", "-q", "origin", "feat/x")
+        self.fx(lambda d: d["live"]["prs"]["o/r#5"].update(mergeable="MERGEABLE"))
+        return H.git(self.wt, "rev-parse", "HEAD").strip()
+
+    def test_accept_in_merge_fail_waits_and_merges_after_main_merge(self):
+        rows = self._blocked_accept()
+        a = self.action("r/x")
+        self.assertEqual((a["step"], a["reviewedHead"]), ("blocked", self.head[:10]))
+        self.assertEqual(rows[0][6], "진행 중 — 검수 끝 · 충돌 — main 합치기 기다림 — 풀리면 이어서 병합")
+        self.assertEqual([(x["kind"], x["status"]) for x in self.inbox()], [("accept", "병합 실패")])
+        self.assertEqual(self.merges(), [])
+        # 기다리는 동안 보드는 「병합 실패」 — PR 이 깨끗해 보여도 검수 대기로 되돌아가지 않음
+        self.assertEqual(events.annotate([{"key": "r/x", "stage": "검수 대기"}])[0]["stage"], "병합 실패")
+        self.round(rows, T0 + 60)                                        # 아직 충돌 — 그대로
+        self.assertEqual(self.action("r/x")["step"], "blocked")
+        merged_head = self._main_moves_and_branch_merges_main()
+        self.round(rows, T0 + 120)
+        a = self.action("r/x")
+        self.assertEqual((a["step"], a["headSeen"]), ("check", merged_head))
+        self.assertEqual(rows[0][6], "진행 중 — 병합 실패가 풀림(%s) · 확인부터 다시" % merged_head[:7])
+        self.assertTrue(any(c.startswith("compare ") for c in self.gh.calls()))
+        for t in (180, 240, 300, 360, 420):
+            self.round(rows, T0 + t)
+        self.assertEqual(self.action("r/x")["step"], "done")
+        self.assertEqual(len(self.merges()), 1)
+        self.assertRegex(rows[0][6], r"^병합됨 [0-9a-f]{7} · archive openspec/changes/archive/")
+        self.assertEqual(self.inbox()[-1]["status"], "병합")
+        self.assertEqual(events.annotate([{"key": "r/x", "stage": "검수 대기"}])[0]["stage"], "검수 대기")
+
+    def test_blocked_then_other_commit_needs_review_again(self):
+        rows = self._blocked_accept()
+        self._main_moves_and_branch_merges_main()
+        H.write(os.path.join(self.wt, "app.txt"), "검수 뒤 고친 코드\n")
+        extra = H.commit_all(self.wt, "검수 뒤 고침")
+        H.git(self.wt, "push", "-q", "origin", "feat/x")
+        self.round(rows, T0 + 60)
+        self.assertEqual(self.action("r/x")["step"], "stopped")
+        self.assertEqual(rows[0][6], "실패: 검수 뒤 main 합치기 말고 커밋 1개가 더해짐(%s) — 다시 검수" % extra[:7])
+        self.assertEqual(self.merges(), [])
+
+    def test_main_merged_from_another_checkout_catches_up_worktree(self):
+        # 12-08 #236: main 합치기를 다른(임시) 작업 트리에서 push → 이 맥 작업 트리는 뒤처지기만 — 앞으로 감고 병합까지
+        rows = self._blocked_accept()
+        H.write(os.path.join(self.clone, "other.txt"), "main 에 들어온 다른 일\n")
+        H.commit_all(self.clone, "main 이 앞섬")
+        H.git(self.clone, "push", "-q", "origin", "main")
+        H.git(self.clone, "fetch", "-q", "origin", "feat/x")
+        H.git(self.clone, "checkout", "-q", "-b", "elsewhere", "origin/feat/x")
+        H.git(self.clone, "merge", "-q", "--no-edit", "main")
+        H.git(self.clone, "push", "-q", "origin", "HEAD:feat/x")
+        merged_head = H.git(self.clone, "rev-parse", "HEAD").strip()
+        H.git(self.clone, "checkout", "-q", "main")
+        self.fx(lambda d: d["live"]["prs"]["o/r#5"].update(mergeable="MERGEABLE"))
+        H.write(os.path.join(self.wt, "openspec/changes/x/record.md"), "# 기록 — x\n\n- 녹화 중 적은 줄\n")   # change 안 미커밋은 괜찮음
+        self.assertNotEqual(H.git(self.wt, "rev-parse", "HEAD").strip(), merged_head)
+        for t in (60, 120, 180, 240, 300, 360, 420):
+            self.round(rows, T0 + t)
+        self.assertEqual(self.action("r/x")["step"], "done", rows[0][6])
+        self.assertEqual(len(self.merges()), 1)
+        archived = H.git(self.wt, "show", "--name-only", "--format=", "HEAD")
+        self.assertIn("record.md", archived)                      # 미커밋 기록도 archive 커밋에 함께
+        self.assertTrue(H.git(self.wt, "merge-base", "--is-ancestor", merged_head, "HEAD") == "" )
+
+    def test_worktree_with_its_own_commit_still_stops(self):
+        rows = self._blocked_accept()
+        self._main_moves_and_branch_merges_main()
+        H.git(self.wt, "reset", "-q", "--hard", "HEAD~1")         # 이 맥은 main 합치기 전으로 + 따로 커밋(push 안 함)
+        H.write(os.path.join(self.wt, "local.txt"), "이 맥에만\n")
+        mine = H.commit_all(self.wt, "이 맥에만 있는 커밋")
+        for t in (60, 120, 180):
+            self.round(rows, T0 + t)
+        self.assertEqual(self.action("r/x")["step"], "stopped")
+        self.assertRegex(rows[0][6], r"^실패: 작업 트리가 PR head 와 다름\(이 맥 %s · PR [0-9a-f]{7}\)$" % mine[:7])
+        self.assertEqual(H.git(self.wt, "rev-parse", "HEAD").strip(), mine)   # 이 맥 커밋은 그대로
+        self.assertEqual(self.merges(), [])
+
+    def test_blocked_gives_up_after_wait_limit(self):
+        rows = self._blocked_accept()
+        self.round(rows, T0 + config.BLOCKED_WAIT_SEC + 1)
+        self.assertEqual(rows[0][6], "실패: 병합 실패가 3일 동안 풀리지 않음 — 다시 Accept")
+        self.assertEqual(self.merges(), [])
 
     def test_pr_with_another_new_change_stops(self):
         self.make_branch(extra=lambda wt: H.write_change(wt, "y", "와이"))
@@ -310,6 +418,30 @@ class AcceptPrTest(PrBase):
         rows = [ev("accept", "r/x")]
         self.round(rows, T0)
         self.assertEqual(rows[0][6], "진행 중 — 확인 끝 · archive 할 차례")
+
+    def test_pr_editing_the_record_of_an_ended_change_is_fine(self):
+        # 후속 change 가 main 에서 이미 끝난 앞 change 의 기록을 고친 PR(#347 이 막혔던 일)
+        H.write_change(self.clone, "z", "끝난 제트")
+        os.makedirs(os.path.join(self.clone, "openspec/changes/archive"), exist_ok=True)
+        H.git(self.clone, "add", "-A")
+        H.git(self.clone, "mv", "openspec/changes/z", "openspec/changes/archive/2026-12-04-z")
+        H.commit_all(self.clone, "archive: z")
+        H.git(self.clone, "push", "-q", "origin", "main")
+        self.make_branch(extra=lambda wt: H.write(
+            os.path.join(wt, "openspec/changes/archive/2026-12-04-z/record.md"), "뒤에 이어진 change 가 적음\n"))
+        rows = [ev("accept", "r/x")]
+        self.round(rows, T0)
+        self.assertEqual(rows[0][6], "진행 중 — 확인 끝 · archive 할 차례")
+
+    def test_pr_bringing_in_an_archived_change_new_to_main_still_stops(self):
+        def bring(wt):
+            H.write_change(wt, "y", "와이")
+            os.makedirs(os.path.join(wt, "openspec/changes/archive"), exist_ok=True)
+            os.rename(os.path.join(wt, "openspec/changes/y"), os.path.join(wt, "openspec/changes/archive/2026-12-04-y"))
+        self.make_branch(extra=bring)
+        rows = [ev("accept", "r/x")]
+        self.round(rows, T0)
+        self.assertEqual(rows[0][6], "실패: PR #5 에 다른 change 도 있음(r/y) — 한 PR 의 여러 change 는 채팅으로")
 
     def test_change_not_in_pr_own_diff_stops(self):
         # x 는 main 에 이미 있고, PR #5 의 브랜치는 main 에서 갈라져 코드만 고침(main 병합으로 들어온 것은 그 PR 의 것이 아님)
@@ -338,6 +470,115 @@ class AcceptPrTest(PrBase):
         self.assertEqual(rows[0][6], "실패: openspec archive 실패(Validation failed: x)")
         self.assertEqual(self.origin_tip(), self.head)
         self.assertEqual(H.git(self.wt, "log", "-1", "--format=%s").strip(), "x")
+
+
+# ---- (2026-12-18) 원래 깨진 검사 — main 에서도 같은 이름으로 실패하는 검사는 병합을 막지 않는다 ----------------
+IAC, SCA = "IaC · Dockerfile / Kubernetes", "SCA · npm dependencies"
+BUILD_OK = H.check_run("build", "SUCCESS", workflow="CI")
+WAIT_CI = "진행 중 — 검수 끝 · CI 실패 — 고치기 기다림 — 풀리면 이어서 병합"
+SKIP_NOTE = "CI: main 에서도 실패하는 검사 2개(%s, %s)는 이 PR 탓이 아니라 건너뜀" % (IAC, SCA)
+
+
+class AcceptPreexistingCiTest(PrBase):
+    """사용자 12-18 「병합은 진행 + 보안 change 따로」 — web #266 · #267 이 Security Scan(IaC · SCA) 실패로 멈춘 일."""
+
+    def ci(self, pr_checks, base_checks="keep"):
+        """PR head 의 검사(모든 head 에 같게)와 기준 가지 최근 커밋들의 검사(새것부터 · 키를 지우면 ref 없음)."""
+        def f(d):
+            d["live"]["prs"]["o/r#5"].update(ci={"*": "FAILURE"}, checks={"*": pr_checks})
+            if base_checks != "keep":
+                d["live"]["repos"]["o/r"]["baseChecks"] = base_checks
+        self.fx(f)
+
+    def test_both_fail_merges_and_says_so(self):
+        self.make_branch()
+        self.ci([H.check_run(IAC), H.check_run(SCA), BUILD_OK], [[H.check_run(IAC), H.check_run(SCA), BUILD_OK]])
+        rows = [ev("accept", "r/x")]
+        self.round(rows, T0)
+        self.assertEqual((self.action("r/x")["step"], rows[0][6]), ("archive", "진행 중 — 확인 끝 · archive 할 차례"))
+        self.assertEqual(self.action("r/x")["ciSkipped"], [IAC, SCA])
+        self.round(rows, T0 + 60)                                     # archive 커밋 — 새 head 도 같은 검사가 실패
+        self.assertEqual(self.action("r/x")["step"], "ci")
+        self.round(rows, T0 + 120)
+        self.assertEqual(self.action("r/x")["step"], "done")
+        self.assertEqual(len(self.merges()), 1)
+        self.assertRegex(rows[0][6], r"^병합됨 [0-9a-f]{7} · archive openspec/changes/archive/%s-x · " % TODAY)
+        self.assertTrue(rows[0][6].endswith(" · " + SKIP_NOTE), rows[0][6])
+        self.assertEqual(self.inbox()[-1]["status"], "병합")
+        self.assertTrue(any(SKIP_NOTE in x for x in self.logs), self.logs)
+
+    def test_pr_only_failure_blocks(self):
+        self.make_branch()
+        self.ci([H.check_run(IAC), BUILD_OK], [[H.check_run(IAC, "SUCCESS"), BUILD_OK]])
+        rows = [ev("accept", "r/x")]
+        self.round(rows, T0)
+        self.assertEqual((self.action("r/x")["step"], rows[0][6]), ("blocked", WAIT_CI))
+        self.assertNotIn("ciSkipped", self.action("r/x"))
+        self.assertEqual(self.merges(), [])
+
+    def test_partial_overlap_blocks(self):
+        """PR 은 IaC · SCA 실패, main 은 IaC 만 — SCA 는 이 PR 에서 새로 깨진 것."""
+        self.make_branch()
+        self.ci([H.check_run(IAC), H.check_run(SCA)], [[H.check_run(IAC), H.check_run(SCA, "SUCCESS")]])
+        rows = [ev("accept", "r/x")]
+        self.round(rows, T0)
+        self.assertEqual((self.action("r/x")["step"], rows[0][6]), ("blocked", WAIT_CI))
+
+    def test_required_check_blocks_even_if_main_fails(self):
+        self.make_branch()
+        self.ci([H.check_run(IAC, required=True), H.check_run(SCA)], [[H.check_run(IAC), H.check_run(SCA)]])
+        rows = [ev("accept", "r/x")]
+        self.round(rows, T0)
+        self.assertEqual((self.action("r/x")["step"], rows[0][6]), ("blocked", WAIT_CI))
+
+    def test_base_unknown_blocks(self):
+        """기준 가지를 모르면 지금처럼 막는다 — ref 없음 · 커밋 기록 없음 · 그 검사 기록 없음 · 읽기 실패(읽기 오류로 세지 않음)."""
+        cases = {"ref 없음": None, "기록 없음": [], "그 검사 기록 없음": [[BUILD_OK], None], "읽기 실패": "fail"}
+        self.make_branch()
+        for i, (why, base) in enumerate(cases.items()):
+            self.ci([H.check_run(IAC)], [[H.check_run(IAC)]] if base == "fail" else base)
+            self.fx(lambda d: d["live"]["repos"]["o/r"].update(ciFail=base == "fail"))
+            rows = [ev("accept", "r/x", at="T%d" % i)]
+            self.round(rows, T0 + i * 10000)
+            a = self.action("r/x")
+            self.assertEqual((a["step"], rows[0][6], a["errors"]), ("blocked", WAIT_CI, 0), why)
+            self.fx(lambda d: d["live"]["prs"]["o/r#5"].update(isDraft=True))     # 다음 사례 전에 이 Accept 를 멈춤
+            self.round(None, T0 + i * 10000 + 60)
+            self.assertEqual(self.action("r/x")["step"], "stopped", why)
+            self.fx(lambda d: d["live"]["prs"]["o/r#5"].update(isDraft=False))
+        self.assertTrue(any("기준 가지 CI 를 읽지 못함" in x for x in self.logs), self.logs)
+        self.assertEqual(self.merges(), [])
+
+    def test_pending_rest_waits_then_merges(self):
+        self.make_branch(archived=True)                                # PR 안에서 이미 archive — 확인 뒤 곧바로 병합 차례
+        running = H.check_run("build", workflow="CI", status="IN_PROGRESS")
+        self.ci([H.check_run(IAC), running], [[H.check_run(IAC)]])
+        rows = [ev("accept", "r/x")]
+        self.round(rows, T0)
+        self.assertEqual((self.action("r/x")["step"], rows[0][6]), ("check", "진행 중 — 확인: CI 기다림"))
+        self.ci([H.check_run(IAC), BUILD_OK])
+        self.round(rows, T0 + 60)
+        self.round(rows, T0 + 120)
+        self.assertEqual(self.action("r/x")["step"], "done")
+        self.assertTrue(rows[0][6].endswith(" · CI: main 에서도 실패하는 검사 1개(%s)는 이 PR 탓이 아니라 건너뜀" % IAC), rows[0][6])
+
+    def test_blocked_accept_resumes_when_main_fails_too(self):
+        """이미 「CI 실패 — 고치기 기다림」인 Accept 도 다음 회차에 같은 기준으로 풀린다(검수한 head 그대로 — 다시 검수 없음)."""
+        self.make_branch()
+        self.ci([H.check_run(IAC), H.check_run(SCA)], [[H.check_run(IAC, "SUCCESS"), H.check_run(SCA, "SUCCESS")]])
+        rows = [ev("accept", "r/x", "head=%s" % self.head[:10])]
+        self.round(rows, T0)
+        self.assertEqual((self.action("r/x")["step"], rows[0][6]), ("blocked", WAIT_CI))
+        self.ci([H.check_run(IAC), H.check_run(SCA)],                 # main 도 깨짐(11-30 부터 그랬던 것처럼)
+                [[H.check_run(IAC), H.check_run(SCA)], [H.check_run(IAC, "SUCCESS"), H.check_run(SCA, "SUCCESS")]])
+        self.round(rows, T0 + 60)
+        self.assertEqual((self.action("r/x")["step"], rows[0][6]),
+                         ("check", "진행 중 — 병합 실패가 풀림(%s) · 확인부터 다시" % self.head[:7]))
+        for t in (120, 180, 240):
+            self.round(rows, T0 + t)
+        self.assertEqual(self.action("r/x")["step"], "done")
+        self.assertTrue(rows[0][6].endswith(" · " + SKIP_NOTE), rows[0][6])
+        self.assertEqual(len(self.merges()), 1)
 
 
 class PushRejectAndBugTest(PrBase):
@@ -464,7 +705,9 @@ class SimpleEventsTest(PrBase):
         self.assertEqual(discard.read_meta(backup)["head"], self.head)   # archive 걸음을 하지 않음(지운 가지 끝 = 처음 head)
 
     def test_hold_blocks_accept_then_unhold(self):
+        """검수 대기가 아닌 보류 — accept 를 거절하고 보류는 그대로."""
         self.make_branch()
+        self.changes[0]["stage"] = "구현 중"
         rows = [ev("hold", "r/x", "고객 확인 뒤에"), ev("accept", "r/x", at="2026-12-05T21:01:00+09:00")]
         proc, _ = self.round(rows, T0)
         self.assertEqual([r[6] for r in rows], ["보류함", "거절: 보류 중"])
@@ -476,10 +719,92 @@ class SimpleEventsTest(PrBase):
                                                                       docs={}, videos=[]))))
         self.assertEqual(row["보류"], "2026-12-05T21:00:00+09:00")
         self.assertEqual(row["PR head"], self.head)
+        self.changes[0]["stage"] = "검수 대기"
         rows += [ev("unhold", "r/x", at="2026-12-05T21:02:00+09:00"), ev("unhold", "r/x", at="2026-12-05T21:03:00+09:00"),
                  ev("accept", "r/x", at="2026-12-05T21:04:00+09:00")]
         self.round(rows, T0 + 60)
         self.assertEqual([r[6] for r in rows[2:]], ["보류 풀림", "보류 중이 아님", "진행 중 — 확인 끝 · archive 할 차례"])
+
+    def held(self):
+        return (load_json(config.holds_file(), {}) or {}).get("holds") or {}
+
+    def test_accept_on_held_review_releases_and_merges(self):
+        """(v1.41) 판단 보류(검수 대기 + 보류) — accept 가 보류를 풀고 병합까지 간다."""
+        self.make_branch()
+        rows = [ev("hold", "r/x")]
+        self.round(rows, T0)
+        self.assertIn("r/x", self.held())
+        rows.append(ev("accept", "r/x", "head=" + self.head, at="2026-12-05T21:05:00+09:00"))
+        self.round(rows, T0 + 300)
+        self.assertEqual(rows[1][6], "진행 중 — 확인 끝 · archive 할 차례")
+        self.assertEqual(self.held(), {})
+        self.assertTrue(any("보류 r/x: accept 로 풀림" in x for x in self.logs), self.logs)
+        for i in range(1, 9):
+            self.round(rows, T0 + 300 + 60 * i)
+            if rows[1][6].startswith("병합됨"):
+                break
+        self.assertTrue(rows[1][6].startswith("병합됨 "), rows[1][6])
+        self.assertEqual(len(self.merges()), 1)
+
+    def test_held_accept_refused_elsewhere_keeps_hold(self):
+        """검수 대기가 아니면(병합 실패 · 구현 중 · 보드에 없음) 거절. 다른 까닭의 거절 · 보류보다 먼저 보낸 accept 도 보류를 풀지 않는다."""
+        self.make_branch()
+        rows = [ev("hold", "r/x")]
+        self.round(rows, T0)
+        for i, stage in enumerate(("구현 중", "병합 실패", None)):
+            rows.append(ev("accept", "r/x", at="2026-12-05T21:0%d:00+09:00" % (i + 1)))
+            self.round(rows, T0 + 60, changes=[dict(self.changes[0], stage=stage)] if stage else [dict(self.changes[0], key="r/other")])
+            self.assertEqual(rows[-1][6], "거절: 보류 중", stage)
+        rows.append(ev("accept", "r/x", at="2026-12-05T20:59:00+09:00"))
+        self.round(rows, T0 + 120)
+        self.assertEqual(rows[-1][6], "거절: 보류 중")
+        rows.append(ev("accept", "r/x", at="2026-12-05T21:10:00+09:00"))
+        real = events.waits.load
+        events.waits.load = lambda: (_ for _ in ()).throw(events.waits.Broken("x"))
+        try:
+            self.round(rows, T0 + 180)
+        finally:
+            events.waits.load = real
+        self.assertEqual(rows[-1][6], events.ACCEPT_WAITS_BROKEN)
+        self.assertIn("r/x", self.held())
+        self.assertIsNone(self.action("r/x"))
+        self.assertEqual(self.merges(), [])
+
+    def test_accept_released_hold_can_stop_it_again(self):
+        self.make_branch()
+        rows = [ev("hold", "r/x"), ev("accept", "r/x", at="2026-12-05T21:01:00+09:00"), ev("hold", "r/x", at="2026-12-05T21:02:00+09:00")]
+        self.round(rows, T0)
+        self.assertEqual([r[6] for r in rows], ["보류함", "실패: 보류로 멈춤", "보류함"])
+        self.assertIn("r/x", self.held())
+        self.assertEqual(self.merges(), [])
+
+    def test_reject_on_held_review_releases(self):
+        """(v1.41) 판단 보류 중 반려(feedback) — 글은 그대로 전하고 보류를 푼다. 검수 대기가 아니면 보류는 그대로."""
+        self.make_branch()
+        rows = [ev("hold", "r/x"), ev("feedback", "r/x", "제목을 더 크게", at="2026-12-05T21:01:00+09:00")]
+        self.round(rows, T0)
+        self.assertEqual(rows[1][6], "피드백 받음 — record.md 에 덧붙임 · 보류 풀림")
+        self.assertEqual(self.held(), {})
+        self.assertEqual([(x["kind"], x.get("text")) for x in self.inbox()], [("hold", None), ("feedback", "제목을 더 크게")])
+        with open(os.path.join(self.wt, "openspec/changes/x/record.md"), encoding="utf-8") as f:
+            self.assertIn("제목을 더 크게", f.read())
+        rows += [ev("hold", "r/x", at="2026-12-05T21:02:00+09:00"), ev("feedback", "r/x", "하나 더", at="2026-12-05T21:03:00+09:00")]
+        self.round(rows, T0 + 60, changes=[dict(self.changes[0], stage="구현 중")])
+        self.assertEqual(rows[3][6], "피드백 받음 — record.md 에 덧붙임")
+        self.assertIn("r/x", self.held())
+
+    def test_reject_by_other_role_keeps_hold(self):
+        """보류 풀기는 PO 의 일 — 다른 역할의 피드백은 전하고 보류는 남긴다."""
+        self.make_branch()
+        people = {"po@example.invalid": {"name": "가온", "roles": ["po"]}, "ux@example.invalid": {"name": "나래", "roles": ["uiux"]}}
+        from changeboard import roles
+        rows = [ev("hold", "r/x"), ev("feedback", "r/x", "여백이 좁아요", who="ux@example.invalid", at="2026-12-05T21:01:00+09:00")]
+        proc = events.Processor(self.repos, self.changes, ops=Ops(log=self.logs.append), now=T0, log=self.logs.append)
+        proc.gate = roles.Gate(people, set())
+        apply(rows, proc.run(rows))
+        proc.save()
+        self.assertEqual([r[6] for r in rows], ["보류함", "피드백 받음 — record.md 에 덧붙임"])
+        self.assertIn("r/x", self.held())
 
     def test_hold_stops_running_accept(self):
         self.make_branch()
@@ -563,6 +888,130 @@ class SimpleEventsTest(PrBase):
         self.assertFalse(any("boss@" in m.lower() or "other@" in m for m in self.logs))   # 계정은 로그에 남기지 않음
 
 
+# ---- (v1.19) 끝난 change 의 피드백 → 후속 change ------------------------------------------------------
+
+class FeedbackOnEndedTest(PrBase):
+    """종료 · 버림 change 의 feedback: 다시 열지 않음(남은 작업 트리의 record.md 도 건드리지 않음) → feedback/<key>.md + inbox ended 줄."""
+
+    def end(self, stage, **kw):
+        self.changes[0].update(dict(stage=stage, title="엑스 기능", **kw))
+
+    def fb_lines(self):
+        return [x for x in self.inbox() if x["kind"] == "feedback"]
+
+    def test_closed_change_feedback_goes_to_file_with_ended_line(self):
+        self.make_branch()
+        self.end("종료", archivePath="openspec/changes/archive/2026-12-04-x")
+        rec = os.path.join(self.wt, "openspec/changes/x/record.md")
+        before = os.stat(rec).st_mtime_ns
+        rows = [ev("feedback", "r/x", "내보낸 PDF 의 글꼴이 깨져요\n표 머리만")]
+        self.round(rows, T0)
+        self.assertEqual(rows[0][6], "피드백 받음 — 끝난 change(종료) · 후속 change 로 이어 감")
+        path = os.path.join(config.feedback_dir(), "r__x.md")
+        with open(path, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "# 피드백 — r/x\n\n## 피드백\n\n- 2026-12-05T21:00:00+09:00 — 내보낸 PDF 의 글꼴이 깨져요\n  표 머리만\n")
+        # 남은 작업 트리는 그대로(record.md 를 고치지 않음 · 미커밋 없음)
+        with open(rec, encoding="utf-8") as f:
+            self.assertEqual(f.read(), "# 기록\n")
+        self.assertEqual(os.stat(rec).st_mtime_ns, before)
+        self.assertEqual(H.git(self.wt, "status", "--porcelain").strip(), "")
+        [line] = self.fb_lines()
+        self.assertEqual({k: line.get(k) for k in ("key", "status", "result", "ended", "stage", "title", "archivePath", "by", "source", "po", "text", "path")},
+                         {"key": "r/x", "status": "받음", "result": rows[0][6], "ended": True, "stage": "종료", "title": "엑스 기능",
+                          "archivePath": "openspec/changes/archive/2026-12-04-x", "by": "po", "source": "대시보드 · po",
+                          "po": True,      # 「역할」 탭 · owners.json 이 없으면 모든 역할(propose 의 po 와 같은 셈)
+                          "text": "내보낸 PDF 의 글꼴이 깨져요\n표 머리만", "path": path})
+        self.assertEqual(len(line["fp"]), 40)
+        self.assertNotIn("po@example.invalid", json.dumps(line, ensure_ascii=False))   # 메일 주소는 싣지 않음
+        recs = list(load_json(config.events_file(), {})["processed"].values())
+        self.assertEqual([(r["kind"], r.get("ended")) for r in recs], [("feedback", True)])   # 사람 통계가 「Accept 뒤」로 세지 않게
+        # 두 번째 피드백은 같은 파일에 덧붙임
+        rows.append(ev("feedback", "r/x", "하나 더", at="2026-12-05T21:05:00+09:00"))
+        self.round(rows, T0 + 60)
+        with open(path, encoding="utf-8") as f:
+            self.assertTrue(f.read().endswith("  표 머리만\n- 2026-12-05T21:05:00+09:00 — 하나 더\n"))
+        self.assertEqual([x["text"] for x in self.fb_lines()], ["내보낸 PDF 의 글꼴이 깨져요\n표 머리만", "하나 더"])
+
+    def test_dropped_change_with_worktree_is_not_revived(self):
+        # 버린 뒤 작업 트리를 지우지 못한 change(쓰는 프로세스 등) — record.md 를 고치면 그 시각이 PR 닫힌 때보다 늦어져
+        # 단계가 버림에서 빠지므로(core._decide_stage: has_worktree · wt_latest > closedAt) 작업 트리의 change 폴더를 건드리지 않는다
+        self.make_branch()
+        self.end("버림")
+        cdir = os.path.join(self.wt, "openspec/changes/x")
+        before = {n: os.stat(os.path.join(cdir, n)).st_mtime_ns for n in os.listdir(cdir)}
+        rows = [ev("feedback", "r/x", "다시 살려 주세요")]
+        self.round(rows, T0)
+        self.assertEqual(rows[0][6], "피드백 받음 — 끝난 change(버림) · 후속 change 로 이어 감")
+        self.assertEqual({n: os.stat(os.path.join(cdir, n)).st_mtime_ns for n in os.listdir(cdir)}, before)
+        self.assertEqual(H.git(self.wt, "status", "--porcelain").strip(), "")
+        [line] = self.fb_lines()
+        self.assertEqual((line["ended"], line["stage"]), (True, "버림"))
+        self.assertNotIn("archivePath", line)                                    # 없는 값은 싣지 않음
+
+    def test_dropped_change_without_worktree(self):
+        self.make_branch(worktree=False)
+        self.end("버림")
+        rows = [ev("feedback", "r/x", "글")]
+        self.round(rows, T0)
+        self.assertEqual(rows[0][6], "피드백 받음 — 끝난 change(버림) · 후속 change 로 이어 감")
+        self.assertTrue(self.fb_lines()[0]["ended"])
+
+    def test_open_change_is_unchanged(self):
+        # 진행 중인 change 는 예전대로 — 작업 트리 record.md(미커밋) · ended 없음
+        self.make_branch()
+        rows = [ev("feedback", "r/x", "버튼 글자가 작아요")]
+        self.round(rows, T0)
+        self.assertEqual(rows[0][6], "피드백 받음 — record.md 에 덧붙임")
+        [line] = self.fb_lines()
+        self.assertFalse({"ended", "stage", "source", "fp", "po", "role"} & set(line))
+        self.assertNotIn("ended", list(load_json(config.events_file(), {})["processed"].values())[0])
+        # 보드에 없는 key(이번 회차에 못 읽은 저장소 등)는 끝났는지 모르므로 예전대로 「따로 둠」 · ended 없음
+        rows.append(ev("feedback", "r/gone", "글", at="2026-12-05T21:05:00+09:00"))
+        self.round(rows, T0 + 60)
+        self.assertEqual(rows[1][6], "피드백 받음 — 따로 둠(작업 트리 · record.md 없음)")
+        self.assertNotIn("ended", self.fb_lines()[-1])
+
+    def test_roles_tab_sender_name_po_and_role(self):
+        # 「역할」 탭이 있으면 이름은 탭 이름, po 는 그 사람이 PO 인지, role 은 맞은 역할 — 두 사람이 같은 끝난 change 에 보내면 줄 둘 · 파일 하나
+        from changeboard import roles
+        self.make_branch()
+        self.end("종료")
+        gate = roles.Gate({"po@example.invalid": {"name": "하윤", "roles": ["po"]},
+                           "arch@example.invalid": {"name": "도현", "roles": ["architect"]}})
+        rows = [ev("feedback", "r/x", "PO 의 글"), ev("feedback", "r/x", "아키텍트의 글", who="arch@example.invalid", at="2026-12-05T21:01:00+09:00")]
+        proc = events.Processor(self.repos, self.changes, ops=Ops(log=self.logs.append), now=T0, log=self.logs.append, gate=gate)
+        apply(rows, proc.run(rows))
+        proc.save()
+        self.assertEqual([r[6] for r in rows], ["피드백 받음 — 끝난 change(종료) · 후속 change 로 이어 감"] * 2)
+        self.assertEqual([(x["by"], x["source"], x["po"], x["role"]) for x in self.fb_lines()],
+                         [("하윤", "대시보드 · 하윤", True, "po"), ("도현", "대시보드 · 도현", False, "architect")])
+        with open(os.path.join(config.feedback_dir(), "r__x.md"), encoding="utf-8") as f:
+            body = f.read()
+        self.assertEqual((body.count("# 피드백 — r/x"), body.count("— PO 의 글"), body.count("— 아키텍트의 글")), (1, 1, 1))
+
+    def test_role_check_still_applies(self):
+        # 역할 검사는 그대로 — 「역할」 탭(owners.json)에 없는 계정의 피드백은 끝난 change 에도 받지 않음
+        self.make_branch()
+        self.end("종료")
+        save_json(config.owners_file(), {"owners": ["boss@example.invalid"]})
+        rows = [ev("feedback", "r/x", "글", who="other@example.invalid")]
+        self.round(rows, T0)
+        self.assertEqual(rows[0][6], "거절: 허용되지 않은 계정")
+        self.assertEqual(self.fb_lines(), [])
+        self.assertFalse(os.path.exists(os.path.join(config.feedback_dir(), "r__x.md")))
+
+    def test_dry_run_shows_follow_up(self):
+        self.make_branch()
+        self.end("종료")
+        out = []
+        proc = events.Processor(self.repos, self.changes, ops=Ops(log=self.logs.append, dry_run=True), now=T0,
+                                log=self.logs.append, dry_run=True, out=out.append)
+        proc.run([ev("feedback", "r/x", "글")])
+        self.assertTrue(any("끝난 change(종료) — 후속 change 로" in x for x in out), out)
+        self.assertFalse(os.path.exists(os.path.join(config.feedback_dir(), "r__x.md")))
+        self.assertEqual(proc.inbox, [])
+
+
 # ---- 원격 없는 저장소 --------------------------------------------------------------------------------
 
 class LocalRepoTest(Base):
@@ -618,6 +1067,34 @@ class LocalRepoTest(Base):
         self.run_flow(day=dt.datetime.now(dt.timezone.utc).date().isoformat())
         with open(os.path.join(self.repo, "openspec/specs/cap-a/spec.md"), encoding="utf-8") as f:
             self.assertIn("가는 나를 한다", f.read())
+
+    @unittest.skipUnless(shutil.which("openspec"), "openspec CLI 없음")
+    def test_story_spec_stops_when_main_spec_moved(self):
+        """(v1.35) Spec Kit 꼴 — 가지를 딴 뒤 main 의 같은 본 스펙이 바뀌었으면 합치지 않고 멈추고, main 을 합친 뒤에는 끝까지 간다."""
+        from test_specmerge import EDIT, NEW
+        from changeboard import specmerge
+        config.OPENSPEC_BIN = None
+        main_spec = os.path.join(self.repo, "openspec/specs/cap-a/spec.md")
+        first = specmerge.merge(NEW, None, "cap-a")[0]
+        H.write(main_spec, first)
+        H.commit_all(self.repo, "본 스펙")
+        self.branch_change(spec=NEW)
+        H.write(os.path.join(self.wt, "openspec/changes/y/specs/cap-a/spec.md"), "# Feature Specification: 노트 휴지통\n\n## User Scenarios & Testing\n\n### Edge Cases\n\n- 해당 없음 — 그대로\n\n## Requirements\n\n### Functional Requirements\n\n"
+                "- **FR-009** [ADDED]: 하나 더 있어야 한다.\n\n## Assumptions\n\n- 해당 없음 — 그대로\n")
+        H.commit_all(self.wt, "델타")
+        H.write(main_spec, first.replace("지운 노트를 되살리는 곳이다.", "지운 노트를 되살리는 자리다."))
+        H.commit_all(self.repo, "그 사이 고침")
+        rows = [ev("accept", "b/y", at="2026-12-05T20:00:00+09:00")]
+        self.round(rows, T0)
+        self.round(rows, T0 + 60)
+        self.assertIn("본 스펙이 그 사이 바뀜(cap-a)", rows[0][6])
+        self.assertTrue(os.path.isdir(os.path.join(self.wt, "openspec/changes/y/specs/cap-a")))
+        H.git(self.wt, "merge", "-q", "--no-edit", "main")
+        self.run_flow(day=dt.datetime.now(dt.timezone.utc).date().isoformat())
+        with open(main_spec, encoding="utf-8") as f:
+            t = f.read()
+        self.assertIn("되살리는 자리다", t)
+        self.assertIn("하나 더 있어야", t)
 
     def test_accept_only_in_review_stage(self):
         """(v1.3) Accept 는 「검수 대기」에서만 — 다른 단계면 결과만 적고 아무것도 하지 않는다(상태 기계도 만들지 않음)."""
@@ -860,7 +1337,11 @@ class RunOnceEventsTest(Base):
         self.assertIsNone(self.action("board/w"))
         self.assertEqual((H.git(self.repo, "rev-parse", "main").strip(), H.git(self.wt, "rev-parse", "HEAD").strip()),
                          (main0, head0))
-        # 오케스트레이터: 일을 마침 → 검수 요청
+        # 오케스트레이터: 일을 마침 → 검증(spec-check · verify.md 통과) → 검수 요청
+        H.write_verify(os.path.join(self.wt, "openspec/changes/w"))
+        subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "..", "..", "tools", "impact-level.py"), "note",
+                        os.path.join(self.wt, "openspec/changes/w"), "--level", "code", "--why", "도구 안의 코드만 바뀐다."],
+                       check=True, stdout=subprocess.DEVNULL, timeout=60)      # (v1.38) 영향 수준 한 줄이 없으면 검수 요청이 거절된다
         p = subprocess.run([H.BASH, REVIEW_REQUEST, os.path.join(self.wt, "openspec/changes/w"), "--at", "2026-12-05 21:05"],
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60)
         self.assertEqual(p.returncode, 0, p.stderr)

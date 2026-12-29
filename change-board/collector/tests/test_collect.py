@@ -52,8 +52,8 @@ class LocalRepoTest(unittest.TestCase):
         (요청뿐이면 「접수」), openspec 밖 미커밋이나 커밋이 생기면 「구현 중」."""
         wt = os.path.join(self.env.root, "wt-d")
         H.git(self.repo, "worktree", "add", "-q", "-b", "feat/d", wt)
-        H.write_change(wt, "delta", "델타")
-        H.write_change(wt, "eps", "엡실론")
+        H.write_change(wt, "delta", "델타", source="대시보드")        # (v1.17) 채팅 요청은 proposal 검토 없이 구현 중
+        H.write_change(wt, "eps", "엡실론", source="대시보드")
         H.write(os.path.join(wt, "openspec/changes/eps/proposal.md"),
                 "# 엡실론\n\n## 요청\n\n> 글\n\n## Why\n\n(계획 단계에서 씀)\n")
         H.commit_all(wt, "openspec 만")
@@ -79,6 +79,12 @@ class LocalRepoTest(unittest.TestCase):
         self.assertNotIn("2222", a["request"])
         b = c["board/beta"]
         self.assertEqual((b["stage"], b["where"]["dirty"], b["where"]["ahead"]), ("구현 중", 0, 1))
+        self.assertEqual(b["where"]["lastCommit"]["subject"], "beta", "(v1.27) 가지의 마지막 커밋")
+        head = H.git(self.wt_a, "rev-parse", "HEAD").strip()
+        self.assertIsNone(gitlocal.last_own_commit({"path": self.wt_a, "head": head}, head), "제 커밋이 없으면 main 의 커밋을 대신 쓰지 않음")
+        H.git(self.wt_a, "commit", "-q", "--allow-empty", "-m", "시험 계정 password=hunter2 정리")
+        subj = by_key(self.run_collect()[0])["board/beta"]["where"]["lastCommit"]["subject"]
+        self.assertEqual(subj, "시험 계정 password=[비밀값 가림] 정리", "짧은 비밀번호도 시트 전에 가림")
         # main 에도 있고 작업 트리에서 고친 것 → 작업 트리 사본이 이김(제목), 단계는 main 기준
         o = c["board/onmain"]
         self.assertEqual(o["title"], "작업 트리에서 고친 제목")
@@ -185,7 +191,7 @@ class GitHubRepoTest(unittest.TestCase):
         H.git(root, "clone", "-q", origin, self.clone)
         self.wt_a = os.path.join(root, "wt-a")
         H.git(self.clone, "worktree", "add", "-q", "-b", "feat/a", self.wt_a, "origin/main")
-        H.write_change(self.wt_a, "alpha", "충돌 난 PR 의 것")
+        H.write_change(self.wt_a, "alpha", "충돌 난 PR 의 것", source="대시보드")   # (v1.17) proposal 검토를 보는 시험
         shipped = "%s-shipped" % H.days_ago(1)
         self.fixture = {"repos": {"o/r": {
             "listing": {
@@ -291,7 +297,7 @@ class GitHubRepoTest(unittest.TestCase):
         """main 을 병합해 들어온 change 처럼, PR 자신의 diff 에 없는 커밋된 change 는 그 PR 에 붙이지 않는다(v1.2)."""
         wt = os.path.join(self.env.root, "wt-b")
         H.git(self.clone, "worktree", "add", "-q", "-b", "feat/b", wt, "origin/main")
-        H.write_change(wt, "beta", "베타")
+        H.write_change(wt, "beta", "베타", source="대시보드")
         H.commit_all(wt, "beta")
         self.fixture["repos"]["o/r"]["listing"]["open"]["nodes"].append(H.pr_node(9, "feat/b", paths=["src/b.js"]))
         self.gh.set(self.fixture)
@@ -300,6 +306,39 @@ class GitHubRepoTest(unittest.TestCase):
         H.write(os.path.join(wt, "openspec/changes/beta/notes.md"), "아직 안 올림\n")    # 올리기 전의 새 파일
         b = by_key(self.run_collect(now=H.NOW + 60)[0])["r/beta"]
         self.assertEqual((b["stage"], b["pr"]["number"]), ("검수 대기", 9))
+
+    def test_incoming_change_of_unfinished_merge_is_not_owned(self):
+        """(12-26) 합치다 만 작업 트리에 들어온 끝난 change 가 그 가지의 미커밋 change 로 보여 「종료」에서 「구현 중」으로 되살아나던 일."""
+        from changeboard import gitlocal
+        wt = os.path.join(self.env.root, "wt-m")
+        H.git(self.clone, "worktree", "add", "-q", "-b", "feat/m", wt, "origin/main")
+        base = H.git(wt, "rev-parse", "HEAD").strip()
+        H.git(wt, "switch", "-q", "-c", "incoming")
+        done = os.path.join(wt, "openspec/changes/archive/2026-12-26-done-one/record.md")
+        os.makedirs(os.path.dirname(done))
+        H.write(done, "끝남\n")
+        H.commit_all(wt, "done")
+        H.git(wt, "switch", "-q", "feat/m")
+        H.write_change(wt, "mine", "내 것", source="채팅")
+        H.commit_all(wt, "mine")
+        H.git(wt, "merge", "-q", "--no-commit", "--no-ff", "incoming")
+        H.write(os.path.join(wt, "openspec/changes/fresh/proposal.md"), "합치는 중에 쓴 내 새 것\n")
+        d = {"path": wt, "head": H.git(wt, "rev-parse", "HEAD").strip(), "branch": "feat/m"}
+        self.assertEqual(set(gitlocal.scan_ownership(d, base)), {"active:mine", "active:fresh"})
+        self.assertTrue(gitlocal.worktree_signature(d, base)["merging"])
+
+    def test_finished_change_not_revived_by_follow_up_pr(self):
+        """(12-26) 끝난 change 의 옛 폴더를 싣고 있는 후속 PR 때문에 「종료」가 「구현 중」으로 보이던 일. 제 가지의 PR 이면 그대로 연다."""
+        r = self.fixture["repos"]["o/r"]
+        for branch, want in (("feat/next", "종료"), ("feat/shipped", "구현 중")):
+            pr = H.pr_node(30, branch, paths=["openspec/changes/shipped/proposal.md"])
+            pr["isDraft"] = True
+            r["listing"]["open"]["nodes"] = [n for n in r["listing"]["open"]["nodes"] if n["number"] != 30] + [pr]
+            r["exprs"]["h30:openspec/changes/shipped"] = "t-shipped-old"
+            r["trees"]["t-shipped-old"] = H.tree_node({"proposal.md": "# 끝난 것\n"})
+            self.gh.set(self.fixture)
+            c = by_key(self.run_collect(now=H.NOW + (0 if branch == "feat/next" else 600))[0])
+            self.assertEqual(c["r/shipped"]["stage"], want, branch)
 
     def test_shared_pr_title_falls_back_to_why(self):
         r = self.fixture["repos"]["o/r"]
@@ -313,6 +352,21 @@ class GitHubRepoTest(unittest.TestCase):
         c = by_key(self.run_collect()[0])
         self.assertEqual([c[k]["title"] for k in ("r/p1", "r/p2", "r/p3")],
                          ["p1 를 고치는 까닭이다.", "p2 를 고치는 까닭이다.", "PR 11"])
+
+    def test_own_branch_pr_wins_over_newer_follow_up_pr(self):
+        """(12-25) 후속 change 가지(feat/next)가 앞 change(first) 폴더도 건드리고 더 최근에 바뀌었어도, first 는 제 가지
+        feat/first 의 PR 에 잇는다(android-context-app-links 가 #315 에 잡혀 Accept 가 「다른 change 도 있음」으로 막혔던 일)."""
+        r = self.fixture["repos"]["o/r"]
+        r["listing"]["open"]["nodes"] += [
+            H.pr_node(20, "feat/first", paths=["openspec/changes/first/proposal.md"], updated=H.iso_ago(3)),
+            H.pr_node(21, "feat/next", paths=["openspec/changes/first/record.md", "openspec/changes/next/proposal.md"],
+                      updated=H.iso_ago(1))]
+        for n, num in (("first", 20), ("first", 21), ("next", 21)):
+            r["exprs"]["h%d:openspec/changes/%s" % (num, n)] = "t-%s-%d" % (n, num)
+            r["trees"]["t-%s-%d" % (n, num)] = H.tree_node({"proposal.md": "# %s\n" % n})
+        self.gh.set(self.fixture)
+        c = by_key(self.run_collect()[0])
+        self.assertEqual((c["r/first"]["pr"]["number"], c["r/next"]["pr"]["number"]), (20, 21))
 
     def test_archived_changes_sharing_history_pr_use_why(self):
         r = self.fixture["repos"]["o/r"]

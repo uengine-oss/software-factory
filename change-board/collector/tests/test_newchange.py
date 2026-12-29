@@ -12,7 +12,7 @@ import sys
 import unittest
 
 import helpers as H
-from changeboard import config, events, textutil
+from changeboard import config, events, roles, textutil
 from changeboard.sheet import load_json
 
 SCRIPT = os.environ.get("CHANGEBOARD_NEW_CHANGE") or os.path.join(config.TOOLS_DIR, "new-change.sh")
@@ -72,6 +72,41 @@ class NewChangeScriptTest(unittest.TestCase):
         rec = "".join(textutil.approval_line("t", d, "g", "po") + "\n" for d in textutil.APPROVAL_DOCS)
         self.assertEqual(textutil.plan_review_state(prop, "## 승인\n\n" + rec), "approved")
 
+    def test_po_request_marker_is_what_the_collector_reads(self):
+        # (v1.18) --po-request → 「받은 때」 아래 PO 요청 줄, 수집기가 읽어 proposal 승인 없이 구현으로(글자 그대로 같은지)
+        with open(SCRIPT, encoding="utf-8") as f:
+            self.assertIn("PO_REQUEST_LINE='%s'" % textutil.PO_REQUEST_LINE, f.read())
+        p = self.run_script("--po-request")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        prop = self.proposal()
+        lines = prop.splitlines()
+        i = [k for k, x in enumerate(lines) if x.startswith("- 받은 때: ")][0]
+        self.assertEqual(lines[i + 1], textutil.PO_REQUEST_LINE)
+        self.assertTrue(textutil.po_requested(prop))
+        self.assertIn("요청자 역할: PO", p.stdout)
+
+    def test_event_fp_po_requester_from_inbox(self):
+        # (v1.18) 수집기가 propose 줄에 po 를 적고(owners · 역할 탭이 비면 누구나 PO), new-change.sh 가 그것을 읽어 PO 줄을 쓴다
+        fp = self.propose_fp()
+        line = [json.loads(x) for x in open(config.inbox_file(), encoding="utf-8") if x.strip()][-1]
+        self.assertTrue(line["po"])
+        p = self.run_script("--event-fp", fp, "--board", COLLECT)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertTrue(textutil.po_requested(self.proposal()))
+
+    def test_event_fp_not_po_requester(self):
+        # 역할 탭에서 PO 가 아닌 사람(uiux 만)이 올린 요청은 PO 줄 없이 — proposal 승인을 기다린다
+        rows = [["2026-12-05T21:00:00+09:00", "ux@example.invalid", "notes", "propose", "휴지통", "", ""]]
+        gate = roles.Gate({"ux@example.invalid": {"name": "유엑스", "roles": ["uiux"]}})
+        proc = events.Processor(config.load_repos(self.repos_file), [], now=H.NOW, gate=gate)
+        proc.run(rows)
+        proc.save()
+        line = [json.loads(x) for x in open(config.inbox_file(), encoding="utf-8") if x.strip()][-1]
+        self.assertFalse(line["po"])
+        p = self.run_script("--event-fp", events.fingerprints(rows)[0], "--board", COLLECT)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertFalse(textutil.po_requested(self.proposal()))
+
     def test_without_review_plan_no_marker(self):
         p = self.run_script()
         self.assertEqual(p.returncode, 0, p.stderr)
@@ -79,7 +114,10 @@ class NewChangeScriptTest(unittest.TestCase):
         # (v1.3 「검수 요청」) 일을 마친 뒤 쓸 도구를 알려 준다 — 만든 직후에는 검수 요청 줄이 없다(「작업 중」)
         self.assertIn("review-request.sh", p.stdout)
         ch = os.path.join(self.root, "notes-add-trash-bin/openspec/changes/add-trash-bin")
-        self.assertFalse(os.path.exists(os.path.join(ch, "record.md")))
+        # (v1.35) record.md 에는 「구현 전 확인」의 「아직」 줄만 있다
+        rec = open(os.path.join(ch, "record.md"), encoding="utf-8").read()
+        self.assertIn("## 구현 전 확인", rec)
+        self.assertNotIn("검수 요청", rec)
 
     def test_fresh_change_is_reception_until_proposal_is_written(self):
         """(v1.5) 새로 만든 change(커밋 · 코드 없음): 자리 글뿐인 proposal → 「접수」, --proposal-file 로 쓴 proposal → 「proposal 검토」.
@@ -275,6 +313,7 @@ class ReviewRequestScriptTest(unittest.TestCase):
         self.env = H.TempEnv().__enter__()
         self.root = self.env.root
         self.ch = H.write_change(self.root, "x", "엑스")
+        H.write_verify(self.ch)          # 검수 요청 관문(verify.md 통과) — 관문 자체는 ReviewRequestVerifyGateTest
         self.rec = os.path.join(self.ch, "record.md")
 
     def tearDown(self):
@@ -335,6 +374,383 @@ class ReviewRequestScriptTest(unittest.TestCase):
         self.assertEqual(self.run_script(arch).returncode, 2)                            # archive 된 것
         self.assertEqual(self.run_script(os.path.join(self.root, "nope")).returncode, 2)
         self.assertFalse(os.path.exists(os.path.join(arch, "record.md")))
+
+
+def _gate_script():
+    try:
+        with open(REVIEW_SCRIPT, encoding="utf-8") as f:
+            t = f.read()
+        return "verify.md" in t and "--skip-verify" in t
+    except OSError:
+        return False
+
+
+@unittest.skipUnless(_gate_script(), "review-request.sh 새 판(검수 요청 관문 · verify.md) 없음")
+class ReviewRequestVerifyGateTest(unittest.TestCase):
+    """(2026-12-09~) review-request.sh 검수 요청 관문 — spec-check 가 쓴 verify.md 가 지금 문서(proposal · specs · design)를
+    본 「판정: 통과」여야 받는다(아니면 종료 4 · 줄을 쓰지 않음). 통과가 아니어도 record.md 「## 승인」에 proposal · spec · design
+    승인(수집기가 쓴 줄)이 다 있으면 받고, --skip-verify "<까닭>" 은 「- 검증 생략 · …」 줄을 남기고 건너뛴다.
+    archive 미리 보기는 CHANGEBOARD_OPENSPEC 을 없는 경로로 두어 건너뛴다(그쪽은 test_archive_precheck)."""
+
+    AT = "2026-12-09 10:00"
+
+    def setUp(self):
+        self.env = H.TempEnv().__enter__()
+        self.root = self.env.root
+        self.ch = H.write_change(self.root, "x", "엑스")
+        self.rec = os.path.join(self.ch, "record.md")
+
+    def tearDown(self):
+        self.env.__exit__()
+
+    def run_script(self, *args):
+        e = dict(os.environ, CHANGEBOARD_OPENSPEC=os.path.join(self.root, "없는-openspec"))
+        return subprocess.run(["bash", REVIEW_SCRIPT, self.ch, "--at", self.AT] + list(args), stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True, timeout=60, env=e)
+
+    def read(self):
+        with open(self.rec, encoding="utf-8") as f:
+            return f.read()
+
+    def accepted(self):
+        p = self.run_script()
+        self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
+        self.assertEqual(textutil.review_requested(self.read()), self.AT)
+        return p
+
+    def refused(self, needle):
+        before = self.read() if os.path.exists(self.rec) else None
+        p = self.run_script()
+        self.assertEqual(p.returncode, 4, p.stdout + p.stderr)
+        self.assertIn(needle, p.stderr)
+        self.assertEqual(self.read() if os.path.exists(self.rec) else None, before)      # 줄을 쓰지 않음
+        return p
+
+    def put(self, rel, text):
+        H.write(os.path.join(self.ch, rel), text)
+
+    def test_no_verify_refused(self):
+        self.refused("검수 요청 거절 — 검증(verify.md)이 없음")
+        self.assertFalse(os.path.exists(self.rec))
+
+    def test_passing_verify_accepted(self):
+        H.write_verify(self.ch)
+        self.accepted()
+        self.assertNotIn("검증 생략", self.read())
+
+    def test_failing_verdict_refused(self):
+        H.write_verify(self.ch, verdict="고칠 것 1 · 물을 것 0")
+        self.refused("검수 요청 거절 — 검증 판정이 통과가 아님(판정: 고칠 것 1 · 물을 것 0)")
+
+    def test_stale_verify_refused_until_checked_again(self):
+        """검증 뒤 proposal · specs 델타 · design 중 무엇이 바뀌어도(새로 생겨도) 낡은 검증 — 다시 검증하면 받는다."""
+        changes = [
+            ("proposal.md", lambda t: t + "\n## What Changes\n\n- 더 함\n"),
+            ("specs/cap-a/spec.md", lambda t: t.replace("나\n", "다\n")),
+            ("specs/cap-b/spec.md", lambda t: H.VALID_DELTA),
+            ("design.md", lambda t: "# 설계\n\n바꾼 설계\n"),
+        ]
+        for rel, edit in changes:
+            with self.subTest(rel=rel):
+                H.write_verify(self.ch)
+                path = os.path.join(self.ch, rel)
+                old = ""
+                if os.path.exists(path):
+                    with open(path, encoding="utf-8") as f:
+                        old = f.read()
+                self.put(rel, edit(old))
+                self.refused("검수 요청 거절 — 검증 뒤 proposal · specs · design 이 바뀌었음")
+        H.write_verify(self.ch)
+        self.accepted()
+
+    def test_other_files_and_plan_line_do_not_stale(self):
+        """지문은 proposal · design · specs 의 .md 만 — tasks · record · 코드 · 계획 검토 표시 줄은 검증을 낡게 하지 않는다."""
+        H.write_verify(self.ch)
+        self.put("tasks.md", "- [x] 가\n")
+        self.put("research/20261209-x.md", "# 연구\n")
+        self.put("specs/cap-a/shot.png", "그림 대신\n")
+        with open(os.path.join(self.ch, "proposal.md"), encoding="utf-8") as f:
+            t = f.read()
+        self.put("proposal.md", t.replace("- 받은 때:", textutil.PLAN_REVIEW_LINE + "\n- 받은 때:"))
+        self.accepted()
+
+    def test_three_approvals_accepted_without_passing_verify(self):
+        """사람이 지적을 보고 proposal · spec · design 을 다 승인했으면 verify.md 없이도 · 통과가 아니어도 받는다. 거절 줄은 세지 않는다."""
+        line = lambda doc: textutil.approval_line("2026-12-09T09:00:00+09:00", doc, "PO", "하윤")
+        text = textutil.add_approval("# 기록 — x\n", line("proposal"))
+        text = textutil.add_approval(text, line("spec"))
+        text = textutil.add_approval(text, textutil.reject_line("2026-12-09T09:03:00+09:00", "design", "PO", "하윤", "다시"))
+        with open(self.rec, "w", encoding="utf-8") as f:
+            f.write(text)
+        self.refused("검증(verify.md)이 없음")                       # 둘 + 거절 하나 — 아직
+        H.write_verify(self.ch, verdict="고칠 것 2 · 물을 것 1")
+        self.refused("검증 판정이 통과가 아님")
+        with open(self.rec, "w", encoding="utf-8") as f:
+            f.write(textutil.add_approval(text, line("design")))
+        self.accepted()                                             # 셋 다 승인 — 판정이 통과가 아니어도 받음
+        os.remove(os.path.join(self.ch, "verify.md"))
+        self.accepted()                                             # verify.md 가 없어도 받음
+
+    def test_skip_verify_writes_reason_once(self):
+        p = self.run_script("--skip-verify", "스펙 없는 데모 change")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        text = self.read()
+        self.assertEqual(textutil.review_requested(text), self.AT)
+        self.assertEqual(text.count("- 검증 생략 · "), 1)
+        self.assertIn("- 검증 생략 · %s · 스펙 없는 데모 change" % self.AT, text)
+        p = self.run_script("--skip-verify", "다시")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(self.read().count("- 검증 생략 · "), 1)                 # 두 번 부르면 줄 하나
+        p = self.run_script("--skip-verify", "두\n줄")
+        self.assertEqual(p.returncode, 2)                                         # 까닭은 한 줄
+
+    def test_clear_does_not_check(self):
+        with open(self.rec, "w", encoding="utf-8") as f:
+            f.write("# 기록 — x\n\n## 검수 요청\n\n- 검수 요청 · 2026-12-09 09:00\n")
+        p = self.run_script("--clear")                              # verify.md 가 없어도 지우기는 된다
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertIsNone(textutil.review_requested(self.read()))
+
+    def test_docs_hash_matches_spec_check(self):
+        """helpers.docs_hash = spec-check.py docs_hash(verify.md 를 쓰는 쪽). review-request.sh 쪽과 같은지는 위 시험들이 본다."""
+        tool = os.path.join(os.path.dirname(REVIEW_SCRIPT), "spec-check.py")
+        if not os.path.isfile(tool):
+            self.skipTest("spec-check.py 없음")
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("spec_check_under_test", tool)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self.put("design.md", "# 설계\n\n" + textutil.PLAN_REVIEW_LINE + "\n본문\n")
+        self.put("specs/cap-b/spec.md", H.VALID_DELTA)
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", ResourceWarning)        # 공용 도구 쪽 open().read()
+            self.assertEqual(H.docs_hash(self.ch), mod.docs_hash(self.ch))
+
+
+PATCH = os.path.join(os.path.dirname(config.COLLECTOR_DIR), "tools", "change-tools", "new-change.sh.patch")
+
+
+def script_with_type(tmp):
+    """(v1.13) --type · --follows 를 아는 new-change.sh — 공용 도구가 이미 알면 그것, 아니면 이 저장소의 패치를 임시 사본에 적용한 것(못 하면 None)."""
+    with open(SCRIPT, encoding="utf-8") as f:
+        if "--type)" in f.read():
+            return SCRIPT
+    dst = os.path.join(tmp, "new-change.sh")
+    shutil.copyfile(SCRIPT, dst)
+    p = subprocess.run(["patch", "-s", "-p1", "-d", tmp, "-i", PATCH], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    if p.returncode != 0:
+        return None
+    # 같은 폴더의 attach.py 를 찾는다 — 첨부가 없는 시험이라 부르지 않지만 모양은 맞춘다
+    return dst
+
+
+@unittest.skipUnless(os.path.isfile(SCRIPT) and shutil.which("openspec") and shutil.which("patch"), "new-change.sh · openspec · patch 없음")
+class TypeFollowsTest(unittest.TestCase):
+    """(v1.13) new-change.sh --type · --follows → proposal 「## 요청」의 `- 유형:` · `- 고치는 change:` 줄을 수집기가 그대로 읽는다."""
+
+    def setUp(self):
+        self.env = H.TempEnv().__enter__()
+        self.root = self.env.root
+        self.gitsb = H.GitSandbox(self.root).__enter__()
+        self.repo = H.make_repo(self.root, "notes")
+        H.commit_all(self.repo, "main")
+        self.req = os.path.join(self.root, "req.txt")
+        with open(self.req, "w", encoding="utf-8") as f:
+            f.write("고쳐 주세요.\n")
+        self.script = script_with_type(self.root)
+        if not self.script:
+            self.skipTest("패치를 적용하지 못함(공용 new-change.sh 가 바뀜) — tools/change-tools/new-change.sh.patch 를 다시 만들 것")
+        self.envv = dict(os.environ, CHANGEBOARD_STATE_DIR=config.STATE_DIR, CHANGEBOARD_CONFIG_DIR=config.CONFIG_DIR, CHANGEBOARD_COLLECT="")
+
+    def tearDown(self):
+        self.gitsb.__exit__()
+        self.env.__exit__()
+
+    def run_script(self, *extra, name="fix-x"):
+        args = ["bash", self.script, "--repo", self.repo, "--name", name, "--title", "고치기", "--request-file", self.req, "--base", "main"] + list(extra)
+        return subprocess.run(args, env=self.envv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
+
+    def proposal(self, name="fix-x"):
+        with open(os.path.join(self.root, "notes-" + name, "openspec/changes", name, "proposal.md"), encoding="utf-8") as f:
+            return f.read()
+
+    def test_constants_match_the_collector(self):
+        from changeboard import people
+        with open(self.script, encoding="utf-8") as f:
+            body = f.read()
+        m = re.search(r"^CHANGE_TYPES=\((.*)\)$", body, re.M)
+        self.assertEqual(re.findall(r"'([^']*)'", m.group(1)), people.TYPES)
+        self.assertIn("TYPE_PREFIX='%s'" % textutil.TYPE_PREFIX, body)
+        self.assertIn("FOLLOWS_PREFIX='%s'" % textutil.FOLLOWS_PREFIX, body)
+
+    def test_type_and_follows_lines(self):
+        p = self.run_script("--type", "문서", "--follows", "notes/old-thing", "--review-plan")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        prop = self.proposal()
+        self.assertIn("\n- 유형: 문서 · 영상\n", prop)
+        self.assertEqual(textutil.parse_type_line(prop), "문서 · 영상")
+        self.assertEqual(textutil.parse_follows(prop), "notes/old-thing")
+        self.assertEqual(textutil.plan_review_state(prop), "pending")          # 계획 검토 줄도 그대로
+        self.assertIn("유형: 문서 · 영상", p.stdout)
+        p = self.run_script("--type", "결함 수정", name="fix-y")
+        self.assertEqual(textutil.parse_type_line(self.proposal("fix-y")), "결함 수정")
+        self.assertIsNone(textutil.parse_follows(self.proposal("fix-y")))
+
+    def test_bad_values_are_refused_before_making_anything(self):
+        p = self.run_script("--type", "버그")
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("모르는 유형", p.stderr)
+        p = self.run_script("--follows", "그냥 글")
+        self.assertEqual(p.returncode, 2)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "notes-fix-x")))
+
+
+SAME_PATCH = os.path.join(os.path.dirname(config.COLLECTOR_DIR), "tools", "change-tools", "new-change.sh.same-issue.patch")
+
+
+def script_with_same_issue(tmp):
+    """(v1.15) --follows-kind · --follows-why 를 아는 new-change.sh — 공용 도구가 이미 알면 그것, 아니면 패치를 임시 사본에(못 하면 None)."""
+    src = script_with_type(tmp)
+    if not src:
+        return None
+    with open(src, encoding="utf-8") as f:
+        if "--follows-kind)" in f.read():
+            return src
+    d = os.path.join(tmp, "same")
+    os.makedirs(d, exist_ok=True)
+    dst = os.path.join(d, "new-change.sh")
+    shutil.copyfile(src, dst)
+    p = subprocess.run(["patch", "-s", "-p1", "-d", d, "-i", SAME_PATCH], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    return dst if p.returncode == 0 else None
+
+
+@unittest.skipUnless(os.path.isfile(SCRIPT) and shutil.which("openspec") and shutil.which("patch"), "new-change.sh · openspec · patch 없음")
+class SameIssueLineTest(TypeFollowsTest):
+    """(v1.15) new-change.sh --follows <key> --follows-kind · --follows-why → `- 같은 이슈:` 줄을 수집기가 그대로 읽는다(same-issue.py newChangeArgs)."""
+
+    def setUp(self):
+        super().setUp()
+        self.script = script_with_same_issue(self.root)
+        if not self.script:
+            self.skipTest("패치를 적용하지 못함(공용 new-change.sh 가 바뀜) — tools/change-tools/new-change.sh.same-issue.patch 를 다시 만들 것")
+
+    def test_constants_match_the_collector(self):
+        super().test_constants_match_the_collector()
+        with open(self.script, encoding="utf-8") as f:
+            self.assertIn("SAME_ISSUE_PREFIX='%s'" % textutil.SAME_ISSUE_PREFIX, f.read())
+
+    def test_same_issue_line(self):
+        p = self.run_script("--follows", "notes/paste-freeze", "--follows-kind", "same-problem", "--follows-why", "표 붙여 넣기 멈춤이\n다시 · 또")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        prop = self.proposal()
+        self.assertIn("\n- 고치는 change: notes/paste-freeze\n- 같은 이슈: 같은 문제 다시 · 표 붙여 넣기 멈춤이 다시 · 또\n", prop)
+        self.assertEqual(textutil.parse_follows(prop), "notes/paste-freeze")
+        self.assertEqual(textutil.parse_same_issue(prop), ("same-problem", "표 붙여 넣기 멈춤이 다시 · 또"))
+        self.assertIn("같은 이슈: 같은 문제 다시", p.stdout)
+        p = self.run_script("--follows", "notes/x", "--follows-kind", "same-request", name="fix-y")
+        self.assertEqual(textutil.parse_same_issue(self.proposal("fix-y")), ("same-request", None))
+
+    def test_same_issue_refusals(self):
+        for extra in (("--follows-kind", "same-problem"), ("--follows", "notes/x", "--follows-kind", "related"),
+                      ("--follows", "notes/x", "--follows-kind", "비슷함")):
+            p = self.run_script(*extra)
+            self.assertEqual(p.returncode, 2, extra)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "notes-fix-x")))
+
+
+
+SALES_LINK_PATCH = os.path.join(os.path.dirname(config.COLLECTOR_DIR), "tools", "change-tools", "new-change.sh.sales-link.patch")
+
+
+def script_with_link(tmp):
+    """(v1.22) --link 를 아는 new-change.sh — 공용 도구가 이미 알면 그것, 아니면 이 저장소의 패치를 임시 사본에(못 하면 None)."""
+    with open(SCRIPT, encoding="utf-8") as f:
+        if "--link)" in f.read():
+            return SCRIPT
+    d = os.path.join(tmp, "link")
+    os.makedirs(d, exist_ok=True)
+    dst = os.path.join(d, "new-change.sh")
+    shutil.copyfile(SCRIPT, dst)
+    p = subprocess.run(["patch", "-s", "-p1", "-d", d, "-i", SALES_LINK_PATCH], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    return dst if p.returncode == 0 else None
+
+
+@unittest.skipUnless(os.path.isfile(SCRIPT) and shutil.which("openspec") and shutil.which("patch"), "new-change.sh · openspec · patch 없음")
+class SalesLinkLineTest(unittest.TestCase):
+    """(v1.22) new-change.sh --link · inbox propose 줄의 link → proposal 「## 요청」의 `- 고객: CU-… · 이슈: IS-…` 줄을 수집기가 그대로 읽는다."""
+
+    def setUp(self):
+        self.env = H.TempEnv().__enter__()
+        self.root = self.env.root
+        self.gitsb = H.GitSandbox(self.root).__enter__()
+        self.repo = H.make_repo(self.root, "notes")
+        H.commit_all(self.repo, "main")
+        self.repos_file = os.path.join(self.root, "repos.json")
+        with open(self.repos_file, "w") as f:
+            json.dump({"repos": [{"short": "notes", "repo": None, "paths": [self.repo]}]}, f)
+        self.req = os.path.join(self.root, "req.txt")
+        with open(self.req, "w", encoding="utf-8") as f:
+            f.write("로그인이 느려요.\n")
+        self.envv = dict(os.environ, CHANGEBOARD_STATE_DIR=config.STATE_DIR, CHANGEBOARD_CONFIG_DIR=config.CONFIG_DIR,
+                         CHANGEBOARD_REPOS=self.repos_file, CHANGEBOARD_COLLECT="")
+        self.script = script_with_link(self.root)
+        if not self.script:
+            self.skipTest("패치를 적용하지 못함(공용 new-change.sh 가 바뀜) — tools/change-tools/new-change.sh.sales-link.patch 를 다시 만들 것")
+
+    def tearDown(self):
+        self.gitsb.__exit__()
+        self.env.__exit__()
+
+    def proposal(self, name):
+        with open(os.path.join(self.root, "notes-" + name, "openspec/changes", name, "proposal.md"), encoding="utf-8") as f:
+            return f.read()
+
+    def run_script(self, *extra, name="fix-login"):
+        args = ["bash", self.script, "--repo", self.repo, "--name", name, "--title", "로그인", "--request-file", self.req,
+                "--base", "main", "--source", "영업 · 영업B"] + list(extra)
+        return subprocess.run(args, env=self.envv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=120)
+
+    def test_prefix_matches_the_collector(self):
+        with open(self.script, encoding="utf-8") as f:
+            self.assertIn('parts = ["고객: " + ids.get("고객", "-")]', f.read())
+        self.assertEqual(textutil.link_line("CU-0007", "OP-0031", "IS-0123"), "- 고객: CU-0007 · 영업기회: OP-0031 · 이슈: IS-0123")
+
+    def test_explicit_link(self):
+        p = self.run_script("--link", "고객=CU-0007 영업기회=OP-0031 이슈=IS-0123")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        prop = self.proposal("fix-login")
+        self.assertIn("\n- 고객: CU-0007 · 영업기회: OP-0031 · 이슈: IS-0123\n", prop)
+        self.assertEqual(textutil.parse_link(prop), {"customer": "CU-0007", "opportunity": "OP-0031", "issue": "IS-0123"})
+        # 연결 줄이 있어도 받은 곳 · PO 줄 읽기는 그대로
+        self.assertEqual(textutil.parse_source(prop), "영업 · 영업B")
+
+    def test_bad_ids_refused(self):
+        for spec in ("고객=가나정밀", "고객=CU-7", "이슈=IS-12 고객=CU-0007", "고객=CU-0007 거래처=X"):
+            p = self.run_script("--link", spec, name="fix-bad")
+            self.assertEqual(p.returncode, 2, spec)
+        self.assertFalse(os.path.exists(os.path.join(self.root, "notes-fix-bad")))
+
+    def test_no_link_no_line(self):
+        p = self.run_script()
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertNotIn("- 고객:", self.proposal("fix-login"))
+
+    def test_link_from_inbox_event(self):
+        """--event-fp: 수집기가 inbox propose 줄에 적은 link(영업 비서의 연결: 묶음)를 저절로 쓴다. 영업 담당은 PO 가 아니다."""
+        sales = {"people": {"sales@example.com": {"name": "영업B", "roles": ["sales"]}}}
+        rows = [["2026-12-20T10:00:00+09:00", "sales@example.com", "notes", "propose",
+                 "review=none\n\n로그인이 느려요\n\n연결:\n- 고객=CU-0007 이슈=IS-0123 영업기회=OP-0031", "", ""]]
+        proc = events.Processor(config.load_repos(self.repos_file), [], now=H.NOW, gate=roles.Gate(sales["people"]))
+        proc.run([], sales_rows=rows)                       # (v1.23) 영업 줄은 「영업 받은 사건」 탭으로
+        proc.save()
+        fp = events.fingerprints(rows, events.SALES_SALT)[0]
+        p = self.run_script("--event-fp", fp, "--source", "영업 · 영업B")
+        self.assertEqual(p.returncode, 0, p.stderr)
+        prop = self.proposal("fix-login")
+        self.assertEqual(textutil.parse_link(prop), {"customer": "CU-0007", "opportunity": "OP-0031", "issue": "IS-0123"})
+        self.assertNotIn("요청자 역할: PO", prop)          # proposal 승인이 필요하다(v1.18)
+
 
 if __name__ == "__main__":
     unittest.main()

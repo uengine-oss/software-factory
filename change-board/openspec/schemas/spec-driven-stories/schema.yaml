@@ -1,0 +1,133 @@
+name: spec-driven-stories
+version: 1
+description: spec-driven 을 포크해 specs 를 Spec Kit 의 spec.md 꼴로 바꿨다. change 구조는 같고, 본 스펙에 합치는 일은 tools/spec.py 가 맡는다.
+artifacts:
+  - id: proposal
+    generates: proposal.md
+    description: Initial proposal document outlining the change
+    template: proposal.md
+    instruction: |
+      Create the proposal document that establishes WHY this change is needed.
+
+      Sections:
+      - **Why**: 1-2 sentences on the problem or opportunity. What problem does this solve? Why now?
+      - **What Changes**: Bullet list of changes. Be specific about new capabilities, modifications, or removals. Mark breaking changes with **BREAKING**.
+      - **Capabilities**: Identify which specs will be created or modified:
+        - **New Capabilities**: List capabilities being introduced. Each becomes a new `specs/<name>/spec.md`. Use kebab-case names (e.g., `user-auth`, `data-export`).
+        - **Modified Capabilities**: List existing capabilities whose REQUIREMENTS are changing. Only include if spec-level behavior changes (not just implementation details). Each needs a delta spec file. Check `openspec/specs/` for existing spec names. Leave empty if no requirement changes.
+      - **Impact**: Affected code, APIs, dependencies, or systems.
+
+      IMPORTANT: The Capabilities section is critical. It creates the contract between
+      proposal and specs phases. Research existing specs before filling this in.
+      Each capability listed here will need a corresponding spec file.
+
+      Keep it concise (1-2 pages). Focus on the "why" not the "how" -
+      implementation details belong in design.md.
+
+      This is the foundation - specs, design, and tasks all build on this.
+    requires: []
+
+  - id: specs
+    generates: "specs/**/*.md"
+    description: Detailed specifications for the change
+    template: spec.md
+    instruction: |
+      스펙 하나에 파일 하나(specs/<스펙>/spec.md). Spec Kit 의 spec.md 와 같은 절 · 차례 · 영어 이름을 쓰고 내용은 한국어로 쓴다.
+      구현을 모르는 PO 가 10분 안에 읽을 양으로 쓴다. 넘치면 스펙을 나눈다.
+
+      - User Story: 사람이 하려는 일마다 하나. P1 부터 둔다. Why this priority · Independent Test · Acceptance Scenarios(Given · When · Then 2~4개)를 갖춘다.
+      - Edge Cases: 경계 · 실패 · 동시 · 권한 · 빈 값 · 되돌리기를 하나씩 물어보고 해당하는 것을 쓴다. 독립 검증이 여섯 가지에서 빠진 것을 찾는다.
+      - Functional Requirements: 기능 목록. 한 항목에 한 가지 약속만. 이야기에 이미 쓴 장면을 되풀이하지 않는다.
+      - Success Criteria: 셀 수 있는 결과. 근거 없는 숫자를 지어내지 않는다.
+      - Assumptions: PO 가 먼저 검토하는 자리. 「구현 전 확인」이 뽑은 가정을 옮기고, 구현하며 달라진 것을 고친다.
+      - [NEEDS CLARIFICATION: 물음 — 지금은 이렇게 함] 은 셋까지. 나머지는 Assumptions 에 쓴다.
+      - 함수 · 파일 · 테이블 이름, 녹화 원문, 화면 문구 전부는 쓰지 않는다. 자세한 시험은 시험 코드에 둔다.
+
+      이미 있는 스펙을 고칠 때(OpenSpec 의 더함 · 바뀜 · 빠짐):
+      - 건드리는 항목만 같은 절 아래에 쓰고 표시를 붙인다.
+        `### User Story 3 - 제목 (Priority: P2) [MODIFIED]` · `- **FR-012** [ADDED]: …` · `- **EC-004 …** [REMOVED] 까닭`
+      - 바꾸는 항목은 `tools/spec.py take <change 폴더> <스펙> US3 FR-012` 로 옮겨 온 뒤 고친다. 글 전체를 쓴다(일부만 쓰면 나머지가 사라진다).
+      - 본 스펙 항목의 첫 줄 끝에 있는 `<!-- 온 곳: 이름, 이름 -->` 은 그 항목을 더하고 고친 change 다. 합치는 도구가 쓰니 손으로 쓰거나 지우지 않는다.
+        그때 왜 그렇게 정했는지는 `openspec/changes/archive/<날짜-이름>/design.md` 에서 읽는다(`tools/prior.py trace <저장소> <스펙>` 이 옛 꼴까지 찍는다).
+      - 번호는 본 스펙의 다음 번호를 쓴다. 다른 change 가 먼저 썼으면 합칠 때 도구가 옮긴다. 뺀 번호는 다시 쓰지 않는다.
+      - 옛 꼴의 요구사항을 이야기로 옮길 때는 새 항목을 [ADDED] 로 쓰고, 옛 것은 문서 끝의 `## REMOVED Requirements` 아래에
+        `### Requirement: <옛 제목>` 과 `**Reason**` 으로 뺀다. 건드리지 않는 옛 요구사항은 그대로 둔다.
+
+      다 쓰면 `tools/spec.py check <change 폴더>` 로 꼴을 보고, `preview` 로 합친 본 스펙을 읽는다.
+      이 꼴의 스펙은 `openspec archive` 로 합치지 않는다(이야기와 가정이 사라진다). `tools/spec.py archive <change>` 를 쓴다.
+    requires:
+      - proposal
+
+  - id: design
+    generates: design.md
+    description: Technical design document with implementation details
+    template: design.md
+    instruction: |
+      Create the design document that explains HOW to implement the change.
+
+      When to include design.md (create only if any apply):
+      - Cross-cutting change (multiple services/modules) or new architectural pattern
+      - New external dependency or significant data model changes
+      - Security, performance, or migration complexity
+      - Ambiguity that benefits from technical decisions before coding
+
+      Sections:
+      - **기존 설계와의 관계**(맨 앞): 영향받는 요구사항을 만든 change 의 「그때 설계」를 읽고 이어 쓸 것 · 넓힐 것 · 바꿀 것을 정한 결과다.
+        `tools/prior.py put <change 폴더>` 가 조사 결과(record.md 「## 기존 설계 조사」)로 만든다. 설계를 이 결과에서 시작하고, 달라지면 이 절을 고친다.
+        줄의 꼴: `- **이어 씀|넓힘|바꿈** · `<그때 design.md>` 「<절>」 · 그때: … → 버린 안: … → 이번: … → 그때 까닭: …`
+        바꿈이면 그때 정한 까닭이 지금도 맞는지를 「그때 까닭」에 답한다. 앞선 설계가 없으면 절을 비워 두지 말고 「앞선 설계 없음」이라고 쓴다.
+      - **Context**: Background, current state, constraints, stakeholders
+      - **Goals / Non-Goals**: What this design achieves and explicitly excludes
+      - **Decisions**: Key technical choices with rationale (why X over Y?). Include alternatives considered for each decision.
+      - **Risks / Trade-offs**: Known limitations, things that could go wrong. Format: [Risk] → Mitigation
+      - **Migration Plan**: Steps to deploy, rollback strategy (if applicable)
+      - **Open Questions**: Outstanding decisions or unknowns to resolve
+
+      Focus on architecture and approach, not line-by-line implementation.
+      Reference the proposal for motivation and specs for requirements.
+
+      Good design docs explain the "why" behind technical decisions.
+    requires:
+      - proposal
+
+  - id: tasks
+    generates: tasks.md
+    description: Implementation checklist with trackable tasks
+    template: tasks.md
+    instruction: |
+      Create the task list that breaks down the implementation work.
+
+      **IMPORTANT: Follow the template below exactly.** The apply phase parses
+      checkbox format to track progress. Tasks not using `- [ ]` won't be tracked.
+
+      Guidelines:
+      - Group related tasks under ## numbered headings
+      - Each task MUST be a checkbox: `- [ ] X.Y Task description`
+      - Tasks should be small enough to complete in one session
+      - Order tasks by dependency (what must be done first?)
+
+      Example:
+      ```
+      ## 1. Setup
+
+      - [ ] 1.1 Create new module structure
+      - [ ] 1.2 Add dependencies to package.json
+
+      ## 2. Core Implementation
+
+      - [ ] 2.1 Implement data export function
+      - [ ] 2.2 Add CSV formatting utilities
+      ```
+
+      Reference specs for what needs to be built, design for how to build it.
+      Each task should be verifiable - you know when it's done.
+    requires:
+      - specs
+      - design
+
+apply:
+  requires: [tasks]
+  tracks: tasks.md
+  instruction: |
+    Read context files, work through pending tasks, mark complete as you go.
+    Pause if you hit blockers or need clarification.

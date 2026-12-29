@@ -40,8 +40,9 @@
 #   - verify 가 raise exception 을 가지는지(틀리면 실패해야 수집기가 안다) · 바꾸는 문장이 없는지.
 #   git 에 아직 없는 파일 · verify 없는 SQL 은 알리기만 한다. deploy.json 이 없으면 아무것도 보지 않는다.
 set -euo pipefail
-# shellcheck source=_py.sh
-. "$(dirname "$0")/_py.sh"   # Windows Git Bash: python3 → python · py -3
+
+# shellcheck source=_env.sh
+. "$(dirname "$0")/_env.sh"   # 작업 공간 설정 · 보드 폴더, Windows Git Bash 의 python3 도
 
 # 바꾸면 docs/CONTRACT.md · 수집기 textutil.REVIEW_REQUEST_PREFIX · 이 줄을 함께.
 REVIEW_REQUEST_PREFIX='- 검수 요청 · '
@@ -52,16 +53,17 @@ OPENSPEC_ABORT_MARKS='Aborted|Validation errors'
 DEPLOY_SQL_MARKS='Success|No rows returned|ERROR|error:|Failed'
 ARCHIVE_CHECK_TIMEOUT=180
 
-DIR="" AT="" CLEAR=0
+DIR="" AT="" CLEAR=0 SKIP_VERIFY=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --at) AT="$2"; shift 2;;
+    --skip-verify) SKIP_VERIFY="$2"; shift 2;;
     --clear) CLEAR=1; shift;;
     -*) echo "모르는 인자: $1" >&2; exit 2;;
     *) [ -z "$DIR" ] || { echo "change 폴더는 하나만: $1" >&2; exit 2; }; DIR="$1"; shift;;
   esac
 done
-[ -n "$DIR" ] || { echo "쓰는 법: review-request.sh <change 폴더> [--at \"YYYY-MM-DD HH:MM\"] [--clear]" >&2; exit 2; }
+[ -n "$DIR" ] || { echo "쓰는 법: review-request.sh <change 폴더> [--at \"YYYY-MM-DD HH:MM\"] [--clear] [--skip-verify \"<까닭>\"]" >&2; exit 2; }
 [ -d "$DIR" ] || { echo "change 폴더 없음: $DIR" >&2; exit 2; }
 DIR="$(cd "$DIR" && pwd)"
 case "$DIR" in
@@ -72,6 +74,147 @@ esac
 [ -f "$DIR/proposal.md" ] || { echo "proposal.md 없음(change 폴더가 아님): $DIR" >&2; exit 2; }
 [ -n "$AT" ] || AT="$(date '+%Y-%m-%d %H:%M')"
 case "$AT" in *$'\n'*|"") echo "--at 은 한 줄: $AT" >&2; exit 2;; esac
+
+# ---- 검증 관문(2026-12-09 사용자 「specify 때 … 기존 spec 들과의 충돌, 모순 등을 검증하는가? design 때 … 재사용, 충돌, 아키텍처 (컨스티튜션) 검증
+# … 안거친다면 뭔가 조치가 필요」) — spec-check.sh 가 쓴 verify.md 가 지금 문서(proposal · specs · design)를 본 것이고 「판정: 통과」여야 받는다.
+# 통과가 아니어도 record.md 「## 승인」에 proposal · spec · design 승인이 다 있으면 받는다(사람이 지적을 보고 승인함).
+# --skip-verify "<까닭>": 스펙 델타가 없는 문서 · 데모 change — record.md 에 「- 검증 생략 · <시각> · <까닭>」 줄을 남기고 건너뜀.
+if [ "$CLEAR" = 0 ]; then
+  if [ -n "$SKIP_VERIFY" ]; then
+    case "$SKIP_VERIFY" in *$'\n'*) echo "--skip-verify 까닭은 한 줄" >&2; exit 2;; esac
+    grep -qF -- "- 검증 생략 · " "$DIR/record.md" 2>/dev/null || printf '%s\n' "- 검증 생략 · $AT · $SKIP_VERIFY" >> "$DIR/record.md"
+  else
+python3 -I - "$DIR" <<'PY' || exit $?
+import hashlib, os, re, sys
+cdir = sys.argv[1]
+PLAN = "- 계획 검토: 먼저(스펙 · 설계 승인 뒤 구현)"   # spec-check.py PLAN_REVIEW_LINE 과 같게
+def docs_hash():   # spec-check.py docs_hash 와 같은 방법
+    h = hashlib.sha256()
+    files = [os.path.join(cdir, "proposal.md"), os.path.join(cdir, "design.md")]
+    for root, _, names in os.walk(os.path.join(cdir, "specs")):
+        files += [os.path.join(root, n) for n in names if n.endswith(".md")]
+    for f in sorted(files):
+        if not os.path.isfile(f):
+            continue
+        t = open(f, encoding="utf-8").read()
+        t = "\n".join(l for l in t.split("\n") if l.strip() != PLAN)
+        h.update(os.path.relpath(f, cdir).encode() + b"\0" + t.encode() + b"\0")
+    return h.hexdigest()[:16]
+def approved_all():
+    p = os.path.join(cdir, "record.md")
+    if not os.path.isfile(p):
+        return False
+    t = open(p, encoding="utf-8").read()
+    m = re.search(r"(?ms)^## 승인\s*$(.*?)(?=^## |\Z)", t)
+    got = set()
+    for l in (m.group(1).splitlines() if m else []):
+        # 줄 꼴은 수집기 approval_line 「- <시각> · <문서> · <그룹> · <이름>」(12-12 고침 — 첫 칸만 보던 탓에 승인을 하나도 못 셈),
+        # 옛 꼴 「- <문서> · …」도 받는다. 거절 줄(「거절」이 든 줄)은 세지 않는다.
+        parts = [x.strip() for x in l.strip().lstrip("-").strip().split(" · ")]
+        if any("거절" in x for x in parts):
+            continue
+        for k in parts[:2]:
+            if k in ("proposal", "spec", "design"):
+                got.add(k)
+                break
+    return got >= {"proposal", "spec", "design"}
+v = os.path.join(cdir, "verify.md")
+tool = "bash .claude/tools/change/spec-check.sh " + cdir
+if not os.path.isfile(v):
+    if approved_all():
+        sys.exit(0)
+    print("검수 요청 거절 — 검증(verify.md)이 없음. 먼저: " + tool + "  (스펙 없는 문서 · 데모 change 면 --skip-verify \"<까닭>\")", file=sys.stderr)
+    sys.exit(4)
+t = open(v, encoding="utf-8").read()
+mh = re.search(r"docs=([0-9a-f]{16})", t)
+lines = [l.strip() for l in t.split("\n") if l.strip() and not l.strip().startswith("<!--")]
+verdict = lines[-1] if lines else ""
+if not re.match(r"^판정:\s*통과\s*$", verdict):
+    if approved_all():
+        sys.exit(0)
+    print("검수 요청 거절 — 검증 판정이 통과가 아님(%s). 고칠 것을 반영하고 다시 검증하거나, 대시보드에서 proposal · spec · design 승인을 받으세요: %s" % (verdict, v), file=sys.stderr)
+    sys.exit(4)
+if not mh or mh.group(1) != docs_hash():
+    if approved_all():
+        sys.exit(0)
+    print("검수 요청 거절 — 검증 뒤 proposal · specs · design 이 바뀌었음. 다시: " + tool, file=sys.stderr)
+    sys.exit(4)
+PY
+  fi
+fi
+
+# ---- 구현 전 확인(2026-12-27 · 약속 v1.35) — new-change.sh 가 record.md 에 둔 「아직」 줄이 그대로면 거절한다. 절이 없는 change(그 전에 만든 것)는 지나간다.
+if [ "$CLEAR" = 0 ] && [ -f "$DIR/record.md" ] && python3 -I - "$DIR/record.md" <<'PY'
+import re, sys
+m = re.search(r"(?ms)^## 구현 전 확인\s*$(.*?)(?=^## |\Z)", open(sys.argv[1], encoding="utf-8").read())
+sys.exit(0 if m and m.group(1).strip() == "- 아직 하지 않음" else 1)
+PY
+then
+  echo "검수 요청 거절 — 구현 전 확인을 하지 않음. 먼저: python3 <change 보드>/tools/preflight.py $DIR" >&2
+  exit 4
+fi
+
+# ---- 기존 설계와의 관계(2026-12-27 · 약속 v1.36) — 앞선 설계를 조사한 change 는 design.md 에 이어 씀 · 넓힘 · 바꿈과 까닭이 있어야 한다.
+# 조사가 없던 때 만든 change 와 앞선 설계가 없는 change 는 지나간다. 판단은 보드의 도구가 한다(도구가 없는 맥에서는 보지 않음).
+PRIOR_TOOL="$CHANGEBOARD_ROOT/tools/prior.py"
+if [ "$CLEAR" = 0 ] && [ -f "$PRIOR_TOOL" ]; then
+  PRIOR_SAYS="$(python3 "$PRIOR_TOOL" check "$DIR" 2>&1)" || {
+    [ "$?" = 4 ] && { printf '검수 요청 거절 — 기존 설계와의 관계가 design.md 에 없거나 덜 됨.\n%s\n' "$PRIOR_SAYS" >&2; exit 4; }
+    printf '알림: 기존 설계 확인을 돌리지 못함 — %s\n' "$(printf '%s' "$PRIOR_SAYS" | tail -1)" >&2
+  }
+fi
+
+# ---- 프롬프트 기록(2026-12-28 · 약속 v1.39) — 모델을 부르는 change 의 prompts.json 이 코드와 맞는지 보고 알린다. 거절하지 않는다(까닭: change-prompts design.md 2.3).
+PROMPTS_TOOL="$CHANGEBOARD_ROOT/tools/prompts.py"
+if [ "$CLEAR" = 0 ] && [ -f "$PROMPTS_TOOL" ]; then
+  PROMPTS_SAYS="$(python3 "$PROMPTS_TOOL" check "$DIR" 2>&1)" ||
+    printf '알림: 프롬프트 기록을 확인해 주세요(검수 요청은 그대로 합니다).\n%s\n' "$PROMPTS_SAYS" >&2
+fi
+
+# ---- 다른 change 폴더 미리 보기(2026-12-27 — 되돌아보기 시험이 끝난 change 의 e2e 사진을 옛 자리에 다시 만들어 PR 에 섞였고,
+# Accept 때에야 「PR 에 다른 change 도 있음」으로 멈췄다). origin/main 과 견줘 이 가지가 다른 change 폴더를 가지면:
+#   main 에서 이미 archive 된 change → 거절(끝 코드 2 · 섞여 든 파일이다) · 아직 열린 change(앞 change 위에 쌓음) → 알리기만.
+# origin/main 이 없으면(원격 없는 저장소) 보지 않는다. 받아 오지(fetch) 않는다.
+if [ "$CLEAR" = 0 ]; then
+python3 -I - "$DIR" <<'PY' || exit $?
+import os, re, subprocess, sys
+cdir = sys.argv[1]
+me = os.path.basename(cdir)
+repo = os.path.dirname(os.path.dirname(os.path.dirname(cdir)))
+def git(*a):
+    r = subprocess.run(["git", "-C", repo, "-c", "core.quotepath=off", *a], capture_output=True, text=True)
+    return r.stdout if r.returncode == 0 else None
+diff = git("diff", "--no-renames", "--relative", "--name-only", "--diff-filter=d", "origin/main...HEAD", "--", "openspec/changes")
+if diff is None:
+    sys.exit(0)
+arch = {re.sub(r"^\d{4}-\d\d-\d\d-", "", x) for x in (git("ls-tree", "--name-only", "origin/main:./openspec/changes/archive") or "").split("\n") if x}
+others = {}
+for f in diff.split("\n"):
+    parts = f.split("/")
+    if len(parts) > 3 and parts[2] not in ("archive", me):
+        others.setdefault(parts[2], []).append(f)
+stray = {k: v for k, v in others.items() if k in arch}
+for k in sorted(set(others) - set(stray)):
+    print("알림: 이 가지에 다른 열린 change 도 있음(%s) — 그 change 가 먼저 병합돼야 Accept 된다" % k, file=sys.stderr)
+if stray:
+    print("검수 요청 거절 — 이미 archive 된 change 의 파일이 이 가지에 섞임(Accept 가 멈춘다). 빼고 다시 부른다:", file=sys.stderr)
+    for k, v in sorted(stray.items()):
+        print("  - openspec/changes/%s — 파일 %d개(예: %s)" % (k, len(v), v[0]), file=sys.stderr)
+    sys.exit(2)
+PY
+fi
+
+# ---- 영향 수준(2026-12-27 · 약속 v1.38) — 만든 에이전트가 record.md 「## 영향 수준」에 적었는지만 본다(보드의 카드에 신호로 보인다). 모델을 부르지 않는다.
+# 줄이 없거나 꼴이 틀리거나 피드백 뒤에 다시 보지 않았으면 거절하고, 적는 명령을 보인다. 도구가 돌지 못하면 알리고 지나간다.
+IMPACT_TOOL="$CHANGEBOARD_ROOT/tools/impact-level.py"
+if [ "$CLEAR" = 0 ] && [ -f "$IMPACT_TOOL" ]; then
+  IMPACT_SAYS="$(python3 "$IMPACT_TOOL" gate "$DIR" 2>&1)" || {
+    [ "$?" = 4 ] && { printf '검수 요청 거절 — %s\n' "$IMPACT_SAYS" >&2; exit 4; }
+    printf '알림: 영향 수준 확인을 돌리지 못함 — %s\n' "$(printf '%s' "$IMPACT_SAYS" | tail -1)" >&2
+    IMPACT_SAYS=""
+  }
+  [ -z "$IMPACT_SAYS" ] || printf '%s\n' "$IMPACT_SAYS" >&2
+fi
 
 if [ "$CLEAR" = 0 ] && [ -f "$DIR/deploy.json" ]; then
 python3 -I - "$DIR" "$DEPLOY_SQL_MARKS" <<'PY' || exit $?
@@ -364,6 +507,27 @@ def find_bin():
     return shutil.which("openspec")
 
 
+def board_tool(name):
+    """change 보드의 tools/<name> — CHANGEBOARD_ROOT(_env.sh 가 정함). 없으면 None(그 확인은 건너뜀)."""
+    p = os.path.join(os.environ.get("CHANGEBOARD_ROOT") or "", "tools", name)
+    return p if os.path.isfile(p) else None
+
+
+def spec_kit(tool):
+    """이 change 에서 보드의 도구가 합칠 스펙(Spec Kit 꼴) 이름들 — 판단은 그 도구(spec.py kit)가 한다. 도구가 없으면 schema 이름으로 있는지만 본다."""
+    if tool:
+        p = subprocess.run([sys.executable, tool, "kit", cdir], stdout=subprocess.PIPE, text=True)
+        return p.stdout.split() if p.returncode == 0 else None
+    for f in (os.path.join(cdir, ".openspec.yaml"), os.path.join(osdir, "config.yaml")):
+        try:
+            m = re.search(r"(?m)^schema:\s*(\S+)", open(f, encoding="utf-8").read())
+        except OSError:
+            continue
+        if m:
+            return [m.group(1)] if m.group(1).endswith("-stories") else []
+    return []
+
+
 def copy_openspec(dst):
     changes = os.path.realpath(os.path.join(osdir, "changes"))
     archive = os.path.join(changes, "archive")
@@ -438,7 +602,7 @@ def report(out, why, exe, tmp):
     lines = [x.strip() for x in out.splitlines() if x.strip()]
     spec = next((m.group(1) for m in map(REBUILT.match, lines) if m), None)
     errs = list(dict.fromkeys(x for x in lines if x.startswith(ERR)))
-    rel = lambda p: os.path.relpath(p, repo).replace(os.sep, "/")
+    rel = lambda p: os.path.relpath(p, repo).replace(os.sep, "/")   # 보이는 경로는 / (Windows 도)
     say("검수 요청 거절 — archive 미리 보기 실패(%s)" % why,
         "  openspec archive %s --yes 를 openspec/ 임시 사본에서 돌렸다. 실제 파일은 그대로다." % name)
     if spec:
@@ -470,12 +634,19 @@ exe = find_bin()
 if not exe:
     say("openspec CLI 를 찾지 못함 — archive 미리 보기를 건너뜀(CHANGEBOARD_OPENSPEC · node_modules/.bin · PATH)")
     sys.exit(0)
+tool = board_tool("spec.py")
+kit, cmd = spec_kit(tool), [exe, "archive", name, "--yes"]
+if kit is None or kit and not tool:      # Spec Kit 꼴은 보드의 도구가 합친다(openspec CLI 는 이야기 · 가정을 버린다)
+    say("검수 요청 거절 — Spec Kit 꼴 스펙%s을 합칠 change 보드의 tools/spec.py 를 %s(CHANGEBOARD_ROOT)" % ((" ", "돌리지 못함") if kit is None else ("(%s)" % ", ".join(kit), "찾지 못함")))
+    sys.exit(2)
 tmp = tempfile.mkdtemp(prefix="cb-archive-check-")
+if kit:
+    cmd = [sys.executable, tool, "archive", name, "--root", tmp]
 try:
     copy_openspec(os.path.join(tmp, "openspec"))
     try:
-        p = subprocess.run([exe, "archive", name, "--yes"], cwd=tmp, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                           stderr=subprocess.STDOUT, timeout=limit, env=dict(os.environ, NO_COLOR="1", CI="1"))
+        p = subprocess.run(cmd, cwd=tmp, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, timeout=limit, env=dict(os.environ, NO_COLOR="1", CI="1", CHANGEBOARD_OPENSPEC=exe))
     except subprocess.TimeoutExpired:
         report("", "openspec archive 가 %d초 안에 끝나지 않음" % limit, exe, tmp)
         sys.exit(2)

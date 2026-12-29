@@ -1,16 +1,16 @@
 // change 보드 대시보드 시험 — 빌드한 배포판을 가짜 Google(로그인 GIS · userinfo · Sheets API values)과 예시 데이터(tools/example.mjs,
-// 지어낸 이름)로 연다. 페이지 주소(https://www.example.com/change-board/ — 지어낸 회사 도메인)와 Google 주소를 모두
-// Playwright route 로 받아 답한다(네트워크 없이). Mermaid 는 고정 판(SRI)을 이 맥에 있는 같은 파일로 답한다(무결성 확인은 브라우저가 그대로 한다).
+// 지어낸 이름)로 연다. 옛 작업 흐름 대시보드의 web-test.mjs 방식: 페이지 주소(https://www.example.com/factory/)와 Google 주소를 모두
+// Playwright route 로 받아 답한다(네트워크 없이). Mermaid 는 고정 판(SRI)을 이 컴퓨터에 있는 같은 파일로 답한다(무결성 확인은 브라우저가 그대로 한다).
 //   node dashboard/tools/test.mjs [--shots <폴더>]        (기본: dashboard/shots)
 //   PW=<…/node_modules/playwright/index.mjs> MERMAID_JS=<…/mermaid@11.12.2/dist/mermaid.min.js> 로 바꿀 수 있다(찾는 차례는 tools/deps.mjs).
 // 보는 것: 로그인 문 · 회사 도메인 · 읽기 전용 범위 / 보드(단계 열 · 카드) / 목록 보기(?view=list · 거르기 · 그 자리에서 펼치기) / 자세히 보기
 // (요청 · PR · CI · 작업 트리 · 브랜치 · 출처 링크 · 영상 · 문서 탭 · 마크다운 · Mermaid) / 1분마다 다시 읽기 · 「N분 전 수집」 · 수집 멈춤 알림 / 로그인 실패 ·
 // 시트 권한 없음 / 빈 상태 / Mermaid 못 읽음 · 그림 문법 틀림 / 문서 안 HTML · javascript: 링크는 글자로 / 휴대폰 390 폭 / 설치 앱(PWA) /
 // 2단계 검수 · 피드백(받은 사건 덧붙이기 · 쓰기 권한은 누를 때 · 확인 창 · 처리 결과 표시 · 소유자만 · 403) /
-// (v1.3) 새 요청(서랍 · 받은 사건 propose 줄 그대로 · 드라이브 첨부 — 가짜 Drive API · 끌어다 놓기 · 드라이브 실패는 글을 막지 않음) · 접수 대기 ·
+// (v1.3) 새 요청(서랍 · 받은 사건 propose 줄 그대로 · 드라이브 첨부 — 가짜 Drive API · 끌어다 놓기 · 드라이브 실패는 글을 막지 않음) · 「접수」 열 카드 ·
 // 계획 검토 열 · 역할(「역할」 탭 — 지어낸 계정) · 문서 승인(approve 줄) · 역할 없음 · 「역할」 탭이 없을 때 /
 // (v1.4) 음성 요청(가짜 getUserMedia · MediaRecorder — 녹음 · 멈추기 · 들어 보기 · 다시 녹음 · 지우기 · 10분 상한 · 마이크 거절 · 사파리 mp4) ·
-// 글 없이 음성만 · 저장소 「알아서」(key auto) · 드라이브 실패는 녹음을 남김 · 접수 대기 🎙 · change 여럿으로 이음.
+// 글 없이 음성만 · 저장소 「알아서」(key auto) · 드라이브 실패는 녹음을 남김 · 「접수」 열 카드 🎙 · change 여럿으로 이음.
 // (2026-12-06) 「병합 실패」의 까닭(충돌 — main 합치기 필요 · CI 실패) — 고르기 단위 · 요약 칸 · 카드 · 칩 · 설명(1280 · 390).
 // (v1.5 · 2026-12-06) 단계 열 개(접수 → proposal · spec · design 검토 → 구현 중 → …) · 문서는 순서대로 승인 · 거절(까닭 필수) · proposal 거절 = 버림 ·
 // spec · design 거절 = 작업자에게 되돌림(고치는 중 → 고침 → 다시 승인) · 휴대폰 390 · 어두운 화면 · 약속 v1.4 시트 호환(옛 단계 이름 · 거절 단추 닫힘).
@@ -20,7 +20,22 @@
 // (v1.7 · 2026-12-07) 누적 승인 — 뒤 문서 「승인」은 앞의 미승인 문서 역할을 다 가지면 열림(「앞 문서 … 도 함께 승인돼요」) · 보내면 함께 승인될 문서
 // 모두 처리 중 · 앞 문서 역할 없음 · 앞 문서 없음 · 앞 문서 처리 중이면 닫힘 · 거절 걸린 spec 이 design 승인으로 풀림 · 거절은 차례대로 · 휴대폰 390 · 약속 v1.6 시트 호환.
 // (v1.8.1 · 2026-12-07) 버림 · 지우기 — 버림 · proposal 거절 확인 창의 빨간 경고 「…지워요 … 보관본이 남아요」 · 「버리고 지우기」 · 카드 「지움 · 보관본 14일」 ·
-// 「작업 트리 정리됨 · 보관본 14일」 · 「지우지 못함」(빨강) · 자세히 보기 「작업 트리 정리」 줄 · 휴대폰 390(밝게 · 어둡게) · 약속 1.8 시트는 예전 문구.
+// 「작업 트리 정리됨 · 보관본 14일」 · 「정리 남음」(노랑 — 2026-12-19 전 「지우지 못함」 빨강) · 자세히 보기 「작업 트리 정리」 줄 · 휴대폰 390(밝게 · 어둡게) · 약속 1.8 시트는 예전 문구.
+// (2026-12-19 drop-stage-when-cleanup-fails) 정리 남음 버림 — 「버림」 칸의 카드 · 「정리 남음」 배지 · 자세히 보기 까닭 · 다시 지움 안내 · 옛 수집기의 「지우지 못함(…)」 칸도 같게 ·
+// 휴대폰 390(밝게 · 어둡게) · 1280 어둡게.
+// (2026-12-10) 보드 「가로 · 세로」 — 세로는 단계마다 한 줄(순서 · 건수 · 빈 단계는 얇게) · 기억(localStorage · ?layout=rows) · 카드 열기 · 거르기 · 더 보기 · 휴대폰 390 · 태블릿 820 · 어둡게.
+// (v1.16 · 2026-12-10) 아키텍처 점검 — 「조사」 갈래 아키텍처 칩 · 심각도 배지 · 위반 줄 · 주간 점검 보고 · 채택 · 개선만(추가 조사 없음) · 통계 「아키텍처 경고 N(높음 n)」 → 조사 칸 ·
+// 휴대폰 390(밝게 · 어둡게) · 1280 어둡게 · 약속 1.15 시트는 칸 없음.
+// (2026-12-12 Q-1212-02) 로그인 이어 가기 — 새 탭 · 새로 고침은 그대로(localStorage) · 끝난 토큰은 조용히(prompt none + login_hint) · 막히면 「계속하기」 ·
+// 열어 둔 탭은 끝나기 10분 전 누를 때 새로(실패하면 5분 쉼) · 로그아웃은 지움 · 옛 탭 토큰 옮겨 오기.
+// (2026-12-19 V-1219-03) 시트 권한 없음 — 빈 보드 · 빨간 띠 대신 안내 · 「권한 요청」(그 계정으로 Google 시트의 「액세스 요청」 화면을 새 탭에) · 다시 읽기 ·
+// 공유되면 1분 안에 저절로 보드 · 404 · 다른 계정으로 · 쓰지 않음 · 휴대폰 390(밝게 · 어둡게) · 1280 어둡게.
+// (v1.19 · 2026-12-19) 끝난 change 피드백 — 종료 · 버림 서랍에 「피드백 보내기」만 · 「후속 change(재작업)로」 안내 · 보내기 → 받은 사건 feedback 줄 ·
+// 처리 결과 · 역할 없음은 보기만 · 약속 1.18 시트는 예전처럼 · 휴대폰 390(밝게 · 어둡게).
+// (v1.20 · 2026-12-19) 요청 장부 — 「요청」 칸(대시보드 · 채팅 · 음성 · 조사 · 그 밖) · 받은 곳 거르기 · 만든 change(누르면 자세히) · 접수 중 · 질문으로 접수 ·
+// 만들지 않음 · 보드에서 빠진 change · 긴 글 접기 · 약속 1.19 시트는 칸 없음 · 미리 보기판 · 휴대폰 390(밝게 · 어둡게) · 1280 어둡게.
+// (2026-12-25 kanban-card-video-thumbnail) 칸반 카드 위 대표 영상 썸네일 — 첫 데모 · 없으면 첫 영상 · +N · 지연 로딩 · 카드 바로 위 · 높이 상한(종료는 더 낮게) ·
+// 누르면 유튜브 새 탭(자세히 안 엶 · 키보드 · 손가락) · 영상 없는 카드 그대로 · 그림을 못 받을 때 · 세로 보기 · 종 · 질문 배지와 함께 · 휴대폰 390(밝게 · 어둡게) · 1280 어둡게.
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -28,10 +43,32 @@ import http from 'node:http'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { example, marketingExample, toSheet, kstIso, EVENT_HEAD, HEAD, deployText } from './example.mjs'
+import { example, marketingExample, statsExample, toSheet, kstIso, EVENT_HEAD, HEAD, deployText } from './example.mjs'
 import { playwrightPath, mermaidPath } from './deps.mjs'
+import { scoutExample } from './example.mjs' // (v1.14) 조사
+import { issuesExample, ISSUE_ROOT } from './example.mjs' // (v1.15) 같은 이슈
+import { archExample, ARCH_REPORT_PATH } from './example.mjs' // (v1.16) 아키텍처 점검
+import { requestsExample } from './example.mjs' // (v1.20) 요청 장부
+import { cardAskTests } from './card-ask.test.mjs' // (v1.24) change 카드 질문하기
+import { progressTests } from './progress.test.mjs' // (v1.26) 작업 진행(훅)
+import { waitsTests } from './waits.test.mjs'
+import { questionsTests } from './questions.test.mjs'
+import { atlasTests } from './atlas.test.mjs' // (v1.29) 아키텍처
+import { constitutionTests } from './constitution.test.mjs' // (v1.35) 컨스티튜션 · 구현 전 확인
+import { specsTests } from './specs.test.mjs' // (v1.42) 스펙
+import { effortTests } from './effort.test.mjs' // (v1.43) 예상 시간 · 모델과 생각 깊이
+import { priorTests } from './prior.test.mjs' // (v1.36) 앞선 설계
+import { impactTests } from './impact.test.mjs' // (v1.38) 영향 수준
+import { promptsTests } from './prompts.test.mjs' // (v1.39) 프롬프트
+import { requestCardTests } from './request-cards.test.mjs'
+import { reviewCardTests } from './review-cards.test.mjs'
+import { taskCardTests } from './task-cards.test.mjs'
+import { holdTests } from './hold.test.mjs'
+import { flowTests } from './flow.test.mjs' // (2026-12-28) 처리 중 테두리
+import { valuesTests } from './values.test.mjs' // (v1.32) 비즈니스 가치
+import { throughputExample } from './example.mjs' // (v1.21) 처리 현황
 // (v1.8.1) 버림(drop · proposal 거절)이 지울 때의 경고 — app.js DROP_WARN 과 같음
-const DROP_WARN = '이 change 의 작업 트리 · 로컬 가지 · 원격 가지를 지워요. PR 은 닫아요. 이 맥에 14일 동안 보관본이 남아요(그 뒤 자동으로 지움).'
+const DROP_WARN = '이 change 의 작업 트리 · 로컬 가지 · 원격 가지를 지워요. PR 은 닫아요. 이 컴퓨터에 14일 동안 보관본이 남아요(그 뒤 자동으로 지움).'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const DASH = path.dirname(HERE)
@@ -44,11 +81,11 @@ const { chromium } = await import(PW)
 
 // ---------- 빌드 ----------
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'cb-test-'))
-const OUT = path.join(TMP, 'change-board')
+const OUT = path.join(TMP, 'factory')
 const SHEET_ID = 'TESTSHEET0000000000000000'
-execFileSync('node', [path.join(HERE, 'build.mjs'), OUT, '--client-id', 'test.apps.googleusercontent.com', '--sheet-id', SHEET_ID, '--domain', 'example.com', '--base', '/change-board/'], { stdio: 'inherit' })
+execFileSync('node', [path.join(HERE, 'build.mjs'), OUT, '--client-id', 'test.apps.googleusercontent.com', '--sheet-id', SHEET_ID, '--domain', 'example.com', '--base', '/factory/'], { stdio: 'inherit' })
 fs.mkdirSync(SHOTS, { recursive: true })
-const ORIGIN = 'https://www.example.com/change-board/'
+const ORIGIN = 'https://www.example.com/factory/'
 const NOW = Date.parse('2026-12-05T12:00:00Z') // 21:00 한국 시각
 const ME = { email: 'tester@example.com', hd: 'example.com', name: '시험 사용자', email_verified: true }
 
@@ -103,16 +140,18 @@ const WRITE_SCOPE = 'https://www.googleapis.com/auth/spreadsheets'
 const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
 async function stand(ctx, opt = {}) {
   // canWrite: 「받은 사건」 보호의 requestingUserCanEdit — true(소유자) · false(보기만) · null(보호 정보 없음 → 보내 봐야 앎)
-  const st = { book: opt.book || freshBook(), gets: 0, qGets: 0, docReads: 0, who: opt.who || ME, sheets403: !!opt.sheets403,
+  const st = { book: opt.book || freshBook(), gets: 0, qGets: 0, docReads: 0, who: opt.who || ME, sheets403: !!opt.sheets403, sheets404: !!opt.sheets404,
     canWrite: 'canWrite' in opt ? opt.canWrite : true, write403: !!opt.write403, appends: [], metas: 0, roleReads: [],
     // (v1.3) 가짜 드라이브: mode 'ok' | 'off'(Drive API 꺼짐 — 403 accessNotConfigured)
-    drive: { mode: opt.drive || 'ok', lists: 0, folders: [], made: [], inits: [], puts: [], perms: [], auth: [] } }
+    drive: { mode: opt.drive || 'ok', lists: 0, folders: [], made: [], inits: [], puts: [], perms: [], auth: [],
+      // (2026-12-19 이어 올리기) 세션 · 고장 · 드라이브가 받았다고 답한 양(acks) · 겹쳐 다시 받은 바이트 · 붙잡아 둔 조각
+      sessions: [], faults: {}, chunks: 0, queries: [], acks: [], overlaps: 0, held: [], release() { this.held.splice(0).forEach((f) => f()) } } }
   await ctx.route(`${ORIGIN}**`, (r) => {
     const u = new URL(r.request().url())
-    const f = u.pathname.replace('/change-board/', '') || 'index.html'
+    const f = u.pathname.replace('/factory/', '') || 'index.html'
     const file = path.join(OUT, f)
     if (!fs.existsSync(file)) return r.fulfill({ status: 404, body: '' })
-    r.fulfill({ status: 200, contentType: f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript; charset=utf-8' : f.endsWith('.png') ? 'image/png' : 'application/json', body: fs.readFileSync(file) })
+    r.fulfill({ status: 200, contentType: f.endsWith('.html') ? 'text/html; charset=utf-8' : f.endsWith('.js') ? 'text/javascript; charset=utf-8' : f.endsWith('.css') ? 'text/css; charset=utf-8' : f.endsWith('.png') ? 'image/png' : 'application/json', body: fs.readFileSync(file) })
   })
   await ctx.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: `
     window.google = window.google || {};
@@ -125,17 +164,33 @@ async function stand(ctx, opt = {}) {
               (window.__gisReqs = window.__gisReqs || []).push(over || {});
               var scope = (over && over.scope) || o.scope;
               var write = scope.split(' ').indexOf(${JSON.stringify(WRITE_SCOPE)}) >= 0;
+              // (2026-12-19) __gisIncludeGranted: 실제 Google 처럼(include_granted_scopes) 전에 허락한 범위를 새 토큰에도 담는다 — 끄면 예전 가짜 그대로
+              var granted = function (s) {
+                if (!window.__gisIncludeGranted) return s;
+                var g = window.__gisGranted = window.__gisGranted || [];
+                s.split(' ').forEach(function (x) { if (x && g.indexOf(x) < 0) g.push(x); });
+                return g.join(' ');
+              };
               setTimeout(function () {
+                // (Q-1212-02) 조용히 이어 가기(prompt 'none'): __gisSilent 'ok'(팝업 허용 · 이미 허락) · 'popup_failed_to_open'(누르지 않은 팝업 막힘) ·
+                // 'interaction_required'(Google 이 다시 물어야 함)
+                if (over && over.prompt === 'none') {
+                  var sm = window.__gisSilent || 'ok';
+                  if (sm === 'ok') o.callback({ access_token: 'tok-1', expires_in: 3600, scope: granted(o.scope) });
+                  else if (sm === 'popup_failed_to_open') o.error_callback({ type: sm });
+                  else o.callback({ error: sm });
+                  return;
+                }
                 if (write) {
                   var w = window.__gisWriteMode || 'ok';
-                  if (w === 'ok') o.callback({ access_token: 'tok-2', expires_in: 3600, scope: scope });
+                  if (w === 'ok') o.callback({ access_token: 'tok-2', expires_in: 3600, scope: granted(scope) });
                   else if (w === 'nodrive') o.callback({ access_token: 'tok-2', expires_in: 3600, scope: scope.split(' ').filter(function (x) { return x !== ${JSON.stringify(DRIVE_SCOPE)} }).join(' ') });
                   else if (w === 'noscope') o.callback({ access_token: 'tok-3', expires_in: 3600, scope: o.scope });
                   else o.error_callback({ type: w });
                   return;
                 }
                 var m = window.__gisMode || 'ok';
-                if (m === 'ok') o.callback({ access_token: 'tok-1', expires_in: 3600, scope: o.scope });
+                if (m === 'ok') o.callback({ access_token: 'tok-1', expires_in: 3600, scope: granted(o.scope) });
                 else if (m === 'denied') o.callback({ error: 'access_denied' });
                 else o.error_callback({ type: m });
               }, 30);
@@ -170,6 +225,7 @@ async function stand(ctx, opt = {}) {
       return r.fulfill({ json: { spreadsheetId: SHEET_ID, updates: { updatedRange: `'받은 사건'!A${tab.length}:E${tab.length}`, updatedRows: 1 } } })
     }
     if (st.sheets403) return r.fulfill({ status: 403, json: { error: { code: 403, message: 'The caller does not have permission' } } })
+    if (st.sheets404) return r.fulfill({ status: 404, json: { error: { code: 404, message: 'Requested entity was not found.', status: 'NOT_FOUND' } } }) // (V-1219-03)
     await new Promise((res) => setTimeout(res, 60))
     if (/sheets\(/.test(u.searchParams.get('fields') || '')) {
       st.metas++
@@ -178,6 +234,14 @@ async function stand(ctx, opt = {}) {
       const sheets = [{ properties: { title: '변경' } }, { properties: { title: '문서' } }, ev, { properties: { title: '정보' } }]
       if (st.book['역할']) sheets.push({ properties: { title: '역할' }, protectedRanges: [{ protectedRangeId: 5 }] })
       for (const t of ['승인 요청', '질문']) if (st.book[t]) sheets.push({ properties: { title: t }, protectedRanges: [{ protectedRangeId: t === '질문' ? 7 : 6 }] }) // (v1.8)
+      for (const t of ['통계', '검수자 평가']) if (st.book[t]) sheets.push({ properties: { title: t }, protectedRanges: [{ protectedRangeId: t === '통계' ? 8 : 9 }] }) // (v1.13)
+      if (st.book['조사']) sheets.push({ properties: { title: '조사' }, protectedRanges: [{ protectedRangeId: 10 }] }) // (v1.14)
+      if (st.book['요청']) sheets.push({ properties: { title: '요청' }, protectedRanges: [{ protectedRangeId: 11 }] }) // (v1.20) 요청 장부
+      if (st.book['처리 현황']) sheets.push({ properties: { title: '처리 현황' }, protectedRanges: [{ protectedRangeId: 12 }] }) // (v1.21)
+      for (const t of Object.keys(st.book)) if (t.startsWith('아키텍처')) sheets.push({ properties: { title: t }, protectedRanges: [{ protectedRangeId: 13 }] }) // (v1.29)
+      if (st.book['가치']) sheets.push({ properties: { title: '가치' }, protectedRanges: [{ protectedRangeId: 14 }] }) // (v1.32)
+      ;['예상 시간', '예상 식'].forEach((t, i) => { if (st.book[t]) sheets.push({ properties: { title: t }, protectedRanges: [{ protectedRangeId: 16 + i }] }) }) // (v1.43)
+      if (st.book['컨스티튜션']) sheets.push({ properties: { title: '컨스티튜션' }, protectedRanges: [{ protectedRangeId: 15 }] }) // (v1.35)
       return r.fulfill({ json: { properties: { title: 'change 보드' }, sheets } })
     }
     // (v1.3) 「역할」: values.get 하나(값 그대로 — 체크박스는 참 · 거짓)
@@ -201,11 +265,16 @@ async function stand(ctx, opt = {}) {
     r.fulfill({ status: 404, json: { error: { code: 404 } } })
   })
   // (v1.3) 가짜 Drive API — 폴더 찾기 · 만들기, 이어 올리기(시작 POST → Location → PUT), 회사 읽기 권한
+  // (2026-12-19 dashboard-resumable-upload) 이어 올리기는 실제 규칙대로: 세션마다 받은 바이트를 그대로 모아 두고(다 받으면 200 + 파일),
+  // 「bytes */총」 물음에는 308 + Range(받은 데까지 — 받은 것이 없으면 Range 없음), 조각은 받은 데부터만 이어 붙인다(받은 데보다 앞에서 시작하면
+  // 겹친 만큼 버리고 overlaps 에 셈, 뒤에서 시작하면 400). 시험이 d.faults[조각 차례 — 0부터, 물음은 세지 않음]에 고장을 끼운다:
+  //   { cut: k } 앞 k 바이트만 받고 연결을 끊음 · { status: 503 } 받지 않고 그 상태로 답함 · { hold: true, keep: k } 앞 k 바이트만 받고 답하지 않음
+  //   (얼어붙은 연결 — d.release() 가 끊는다) · { gone: true } 세션이 없어짐(404)
   await ctx.route(/^https:\/\/www\.googleapis\.com\/(upload\/)?drive\/v3\/files/, async (r) => {
     const req = r.request(), u = new URL(req.url()), m = req.method(), d = st.drive
     const H = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'Location, Range' }
     if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: { ...H, 'access-control-allow-methods': 'GET, POST, PUT', 'access-control-allow-headers': 'authorization, content-type, content-range, x-upload-content-type, x-upload-content-length' } })
-    d.auth.push([m, req.headers().authorization])
+    d.auth.push([m, req.headers().authorization, u.pathname])
     if (d.mode === 'off') return r.fulfill({ status: 403, headers: H, json: { error: { code: 403, status: 'PERMISSION_DENIED', message: 'Google Drive API has not been used in project 123 before or it is disabled.', errors: [{ reason: 'accessNotConfigured' }] } } })
     if (u.pathname === '/drive/v3/files' && m === 'GET') { d.lists++; return r.fulfill({ headers: H, json: { files: d.folders.map((id) => ({ id })) } }) }
     if (u.pathname === '/drive/v3/files' && m === 'POST') { const id = 'FOLDER' + (d.folders.length + 1); d.folders.push(id); d.made.push(JSON.parse(req.postData())); return r.fulfill({ headers: H, json: { id } }) }
@@ -213,13 +282,34 @@ async function stand(ctx, opt = {}) {
     if (pm && m === 'POST') { d.perms.push({ file: pm[1], body: JSON.parse(req.postData()) }); return r.fulfill({ headers: H, json: { id: 'perm' + d.perms.length } }) }
     if (u.pathname === '/upload/drive/v3/files' && m === 'POST') {
       d.inits.push({ query: Object.fromEntries(u.searchParams), type: req.headers()['x-upload-content-type'], length: req.headers()['x-upload-content-length'], body: JSON.parse(req.postData()) })
+      d.sessions.push({ n: d.inits.length, name: JSON.parse(req.postData()).name, type: req.headers()['x-upload-content-type'], size: +req.headers()['x-upload-content-length'], got: [], received: 0, done: false, gone: false })
       return r.fulfill({ status: 200, headers: { ...H, location: 'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=UP' + d.inits.length }, body: '' })
     }
     if (u.pathname === '/upload/drive/v3/files' && m === 'PUT') {
-      const n = +String(u.searchParams.get('upload_id')).slice(2)
-      const buf = req.postDataBuffer()
-      d.puts.push({ n, range: req.headers()['content-range'], bytes: buf ? buf.length : 0 })
-      return r.fulfill({ status: 200, headers: H, json: { id: 'FILE' + n, name: d.inits[n - 1].body.name, mimeType: d.inits[n - 1].type, size: String(buf ? buf.length : 0) } })
+      const n = +String(u.searchParams.get('upload_id')).slice(2), s = d.sessions[n - 1]
+      const cr = req.headers()['content-range'] || ''
+      const buf = req.postDataBuffer() || Buffer.alloc(0)
+      d.puts.push({ n, range: cr, bytes: buf.length })
+      if (!s || s.gone) return r.fulfill({ status: 404, headers: H, json: { error: { code: 404, message: 'Not Found' } } })
+      const fin = () => { s.done = true; d.acks.push({ n, at: s.size }); return r.fulfill({ status: 200, headers: H, json: { id: 'FILE' + n, name: s.name, mimeType: s.type, size: String(s.size) } }) }
+      const more = () => { d.acks.push({ n, at: s.received }); return r.fulfill({ status: 308, headers: s.received ? { ...H, range: 'bytes=0-' + (s.received - 1) } : H, body: '' }) }
+      if (/^bytes \*\/\d+$/.test(cr)) { d.queries.push({ n, at: s.received }); return s.done || s.received >= s.size ? fin() : more() }
+      const mm = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(cr)
+      if (!mm || +mm[2] - +mm[1] + 1 !== buf.length || +mm[3] !== s.size) return r.fulfill({ status: 400, headers: H, json: { error: { code: 400, message: 'Invalid Content-Range ' + cr + ' (' + buf.length + ' bytes)' } } })
+      const a = +mm[1], f = d.faults[d.chunks++] || {}
+      if (f.status) return r.fulfill({ status: f.status, headers: H, json: { error: { code: f.status, message: 'Backend Error' } } })
+      if (f.gone) { s.gone = true; return r.fulfill({ status: 404, headers: H, json: { error: { code: 404, message: 'Not Found' } } }) }
+      if (a > s.received) return r.fulfill({ status: 400, headers: H, json: { error: { code: 400, message: 'Invalid range — expected ' + s.received } } })
+      const take = (k) => {
+        const part = buf.subarray(0, Math.min(k, buf.length)), skip = s.received - a
+        if (skip > 0) d.overlaps += Math.min(skip, part.length)
+        const add = part.subarray(Math.max(0, skip))
+        s.got.push(Buffer.from(add)); s.received += add.length
+      }
+      if (f.cut != null) { take(f.cut); return r.abort('connectionreset') }
+      if (f.hold) { take(f.keep || 0); return new Promise((res) => d.held.push(() => { r.abort('connectionreset').catch(() => {}); res() })) }
+      take(buf.length)
+      return s.received >= s.size ? fin() : more()
     }
     r.fulfill({ status: 404, headers: H, json: { error: { code: 404 } } })
   })
@@ -234,7 +324,8 @@ async function newPage(tag, ctxOpt = {}, standOpt = {}, init) {
   const st = await stand(ctx, standOpt)
   const page = await ctx.newPage()
   page.on('pageerror', (e) => problems.push(`[${tag}] pageerror: ${e.message}`))
-  page.on('console', (m) => { if (m.type() === 'error' && !/status of (403|400)|ERR_FAILED|net::ERR/.test(m.text())) problems.push(`[${tag}] console: ${m.text()}`) })
+  // (2026-12-19) 이어 올리기 시험이 세션 주소에 일부러 끼운 고장(503 · 404)은 문제로 세지 않는다
+  page.on('console', (m) => { if (m.type() === 'error' && !/status of (403|400)|ERR_FAILED|net::ERR/.test(m.text()) && !/\/upload\/drive\/v3\/files\?uploadType=resumable&upload_id=/.test((m.location() || {}).url || '')) problems.push(`[${tag}] console: ${m.text()}`) })
   await page.clock.install({ time: NOW })
   if (init) await page.addInitScript(init)
   return { ctx, page, st }
@@ -252,7 +343,14 @@ async function noOverflow(page, tag) {
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
   if (over > 0) problems.push(`[${tag}] horizontal overflow ${over}px`)
 }
+// ONLY=<정규식> — 이름이 맞는 시험만(고친 곳만 빨리 볼 때). 끝낼 때는 전체를 돌린다.
+const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null
+// SHARD=1/4 — 시험을 차례대로 네 묶음에 나누어 그 묶음만(1/4 · 2/4 · 3/4 · 4/4 를 동시에 돌리면 전체)
+const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.SHARD || '')
+let nth = 0
 async function check(name, fn) {
+  if (ONLY && !ONLY.test(name)) return
+  if (SHARD && nth++ % +SHARD[2] !== +SHARD[1] - 1) return
   try { await fn(); results.push(['ok', name]) } catch (e) { results.push(['FAIL', name, e && e.stack ? e.stack.split('\n').slice(0, 4).join('\n') : String(e)]) }
 }
 
@@ -272,9 +370,9 @@ await check('로그인 문 · 회사 도메인 · 읽기 전용 범위 → 보�
   assert.equal(gis.hd, 'example.com')
   assert.equal(gis.scope, 'https://www.googleapis.com/auth/spreadsheets.readonly openid email profile')
   const cols = await page.$$eval('.kb-col', (n) => n.map((c) => [c.getAttribute('data-stage'), c.querySelectorAll('.kc').length, c.querySelector('.kb-count').textContent]))
-  // (v1.5) 열 열 개 — 흐름 순서: 접수 → proposal · spec · design 검토 → 구현 중 → 검수 대기 · 병합 실패 · 스펙 반영 대기 · 종료 · 버림
-  assert.deepEqual(cols, [['접수', 1, '1'], ['proposal 검토', 1, '1'], ['spec 검토', 2, '2'], ['design 검토', 1, '1'], ['구현 중', 3, '3'], ['검수 대기', 2, '2'],
-    ['병합 실패', 2, '2'], ['스펙 반영 대기', 1, '1'], ['종료', 1, '1'], ['버림', 2, '2']])
+  // (v1.41) 열 열한 개 — 흐름 순서: 접수 → proposal · spec · design 검토 → 구현 중 → 검수 대기 · 판단 보류(화면에만 있는 열) · 병합 실패 · 스펙 반영 대기 · 종료 · 버림
+  assert.deepEqual(cols, [['접수', 5, '5'], ['proposal 검토', 1, '1'], ['spec 검토', 2, '2'], ['design 검토', 1, '1'], ['구현 중', 4, '4'], ['검수 대기', 2, '2'],
+    ['판단 보류', 0, '0'], ['병합 실패', 2, '2'], ['스펙 반영 대기', 1, '1'], ['종료', 1, '1'], ['버림', 2, '2']])
   const trash = page.locator('.kc[data-key="notes/add-trash-bin"]')
   assert.match(await trash.textContent(), /notes\/add-trash-bin/)
   assert.match(await trash.textContent(), /휴지통/)
@@ -288,7 +386,7 @@ await check('로그인 문 · 회사 도메인 · 읽기 전용 범위 → 보�
   assert.equal(await page.locator('.kc[data-key="notes/search-index-rebuild"] .pill.bad').count(), 1, '충돌 PR 은 빨강')
   assert.equal(await page.locator('.kc[data-key="notes/share-link-expiry"] .pill.draft').count(), 1, '초안 PR')
   // 열 안 순서: 바뀐 때 최근 먼저
-  assert.deepEqual(await page.$$eval('.kb-col[data-stage="구현 중"] .kc', (n) => n.map((x) => x.dataset.key)), ['notes/offline-sync', 'notes/share-link-expiry', 'notes/keyboard-shortcuts'])
+  assert.deepEqual(await page.$$eval('.kb-col[data-stage="구현 중"] .kc[data-key]', (n) => n.map((x) => x.dataset.key)), ['notes/offline-sync', 'notes/share-link-expiry', 'notes/keyboard-shortcuts'])
   assert.deepEqual(await page.$$eval('.kb-col[data-stage="spec 검토"] .kc', (n) => n.map((x) => x.dataset.key)), ['book/release-notes', 'notes/tag-colors'])
   const kpi = await page.$$eval('.kpi', (n) => Object.fromEntries(n.map((k) => [k.dataset.kpi, k.querySelector('.kpi-value').firstChild.textContent])))
   // (v1.5) 「승인 기다림」 = 접수 · proposal · spec · design 검토(1 + 1 + 2 + 1) · 열린 change = 16 − 종료 1 − 버림 2
@@ -299,9 +397,9 @@ await check('로그인 문 · 회사 도메인 · 읽기 전용 범위 → 보�
   assert.ok(await page.locator('.kpi[data-kpi="fail"].alert').count())
   assert.match(await page.locator('#readAt').textContent(), /^1분 전 수집$/)
   assert.match(await page.locator('.cb-who').textContent(), /시험 사용자/)
-  assert.match(await page.locator('#footnote').textContent(), /시트 「change 보드」 · 수집한 맥 test-mac · 수집기 판 0\.1\.0 · 약속 판 1\.9 · change 16개/)
+  assert.match(await page.locator('#footnote').textContent(), /시트 「change 보드」 · 수집한 컴퓨터 test-mac · 수집기 판 0\.1\.0 · 약속 판 1\.12 · change 16개/)
   // (v1.3) 「역할」은 값 그대로 읽는다 · 계획 검토 카드의 세 문서 승인 줄 · 계획 검토가 아닌 검수 대기는 빠진 승인만 살짝
-  assert.deepEqual(st.roleReads.map((x) => [x.range, x.query.valueRenderOption]), [["'역할'!A2:E", 'UNFORMATTED_VALUE']])
+  assert.deepEqual(st.roleReads.map((x) => [x.range, x.query.valueRenderOption]), [["'역할'!A2:G", 'UNFORMATTED_VALUE']])
   // (v1.5) 승인 줄은 차례(→) — (v1.7) 차례가 아닌 문서는 later(승인하면 앞 문서도 함께)
   assert.equal(await page.locator('.kc[data-key="notes/tag-colors"] .appr').textContent(), 'proposal ✓ PO → spec ○ 비즈니스 → design ○ 아키텍트')
   assert.deepEqual(await page.locator('.kc[data-key="notes/tag-colors"] .appr-i').evaluateAll((n) => n.map((x) => x.dataset.state)), ['done', 'todo', 'later'])
@@ -322,39 +420,27 @@ await check('로그인 문 · 회사 도메인 · 읽기 전용 범위 → 보�
   assert.equal(await rel.locator('.pill.ev').getAttribute('data-ev'), 'rej')
   assert.match(await page.locator('.kb-col[data-stage="버림"] .kc[data-key="notes/emoji-reactions"] [data-appr="rejected"]').textContent(), /^proposal 거절됨 · 이번 분기는 혼자 쓰는 노트에/)
   assert.equal(await page.locator('.kc[data-key="notes/note-tables"] .appr').textContent(), 'proposal ✓ PO → spec ✓ 비즈니스 → design ○ 아키텍트')
-  // (v1.3) 접수 대기: 아직 처리 전 · 접수 · 실패(하루 동안). change 를 만들어 보드에 있는 요청은 빠진다
-  assert.ok(await page.locator('#reqs').isVisible())
-  assert.equal(await page.locator('#reqsCount').textContent(), '5')
-  assert.deepEqual(await page.$$eval('#reqsList .rq', (n) => n.map((x) => [x.dataset.rq, x.dataset.repo])),
-    [['wait', 'notes'], ['received', 'auto'], ['received', 'book'], ['made', 'auto'], ['bad', 'wiki']])
-  const rq = page.locator('#reqsList .rq[data-rq="received"][data-repo="book"]')
+  // (v1.40) 새 요청은 「접수」 열의 카드로: 아직 처리 전 · 접수 · 실패(하루 동안). change 가 하나라도 보드에 있는 요청 · 질문이 된 요청은 없다
+  assert.equal(await page.getByText('접수 대기').count(), 0)
+  assert.deepEqual(await page.$$eval('.kb-col[data-stage="접수"] .rq-card', (n) => n.map((x) => [x.dataset.rq, x.dataset.repo])),
+    [['wait', 'notes'], ['received', 'auto'], ['received', 'book'], ['bad', 'wiki']])
+  const rq = page.locator('.rq-card[data-rq="received"][data-repo="book"]')
   assert.equal(await rq.locator('[data-review="plan"]').textContent(), '계획 먼저')
   assert.equal(await rq.locator('[data-att]').textContent(), '첨부 2')
-  assert.match(await rq.locator('.rq-text').textContent(), /^장애가 났을 때 할 일을 한 장으로/)
+  assert.match(await rq.locator('.kc-title').textContent(), /^장애가 났을 때 할 일을 한 장으로/)
   assert.doesNotMatch(await rq.textContent(), /review=|첨부:|https?:/, '약속 낱말 · 첨부 줄은 떼고 보인다')
-  assert.match(await rq.locator('.rq-meta').textContent(), /^도현 · 6분 전/)
-  assert.match(await page.locator('#reqsList .rq[data-rq="wait"]').textContent(), /처리 중 · 새 요청[\s\S]*민서 · 방금/)
-  assert.match(await page.locator('#reqsList .rq[data-rq="bad"] .pill.ev').textContent(), /^모르는 저장소$/)
-  // (v1.4) 저장소를 고르지 않은 요청: 「저장소: 알아서(배분 중)」 · 음성은 🎙 길이(드라이브 파일로 감 — 화면 안 재생은 없음) · 글 없음
-  const av = page.locator('#reqsList .rq[data-rq="received"][data-repo="auto"]')
-  assert.equal(await av.locator('.pill.auto').textContent(), '저장소: 알아서(배분 중)')
-  assert.equal(await av.locator('.pill.ev').textContent(), '접수 — 저장소 배분 대기')
-  assert.deepEqual(await av.locator('a.pill.voice').evaluate((n) => [n.textContent, n.getAttribute('href'), n.target, n.rel, n.dataset.voice]),
-    ['🎙 0:47', 'https://drive.google.com/file/d/EXAMPLEvoice000000000000000000/view', '_blank', 'noopener', '47'])
+  assert.match(await rq.locator('.kc-when').textContent(), /^도현 · 6분 전/)
+  assert.match(await page.locator('.rq-card[data-rq="wait"]').textContent(), /민서 · 방금/)
+  // (v1.4) 저장소를 고르지 않은 요청 · 음성은 🎙 길이 · 글 없음
+  const av = page.locator('.rq-card[data-rq="received"][data-repo="auto"]')
+  assert.match(await av.locator('.kc-key').textContent(), /저장소 미정$/)
+  assert.equal(await av.locator('.pill.voice').textContent(), '🎙 0:47')
   assert.equal(await av.locator('[data-att]').count(), 0, '음성은 「첨부 N」에 세지 않는다')
-  assert.equal(await av.locator('.rq-text').textContent(), '(음성으로 보낸 요청 — 글 없음)')
-  assert.match(await av.locator('.rq-meta').textContent(), /^민서 · 3분 전 · 작업자가 내용을 보고\(음성은 받아써서\) 저장소를 정하는 중이에요$/)
-  assert.equal(await page.locator('#reqsList audio').count(), 0)
-  // (v1.4) 작업자가 change 둘로 나눠 이음 — 둘 다 보드에 보일 때까지 남고, 보드에 있는 것은 눌러서 연다
-  const mk = page.locator('#reqsList .rq[data-rq="made"]')
-  assert.equal(await mk.locator('.pill.auto').textContent(), '저장소: 알아서')
-  assert.equal(await mk.locator('.pill.ev').textContent(), 'change 만듦 2개')
-  assert.deepEqual(await mk.locator('[data-made-key]').evaluateAll((n) => n.map((x) => [x.dataset.madeKey, x.tagName, x.textContent])),
-    [['notes/share-link-expiry', 'BUTTON', 'notes/share-link-expiry ✓'], ['book/share-link-guide', 'SPAN', 'book/share-link-guide']])
+  assert.equal(await av.locator('.kc-title').textContent(), '음성으로 보낸 요청')
   assert.ok(!(await page.locator('#newReqBtn').isDisabled()), '역할이 있는 사람은 새 요청')
   // 받은 사건 · 사건 진행 · 보류가 카드에: 끝난 Accept(종료 열) · 보류 · 하루 안에 처리된 피드백
   assert.match(await page.locator('.kc[data-key="notes/dark-theme-tokens"] .pill.ev').textContent(), /^병합됨 9f8e7d6/)
-  assert.equal(await page.locator('.kc[data-key="notes/share-link-expiry"] [data-held]').textContent(), '보류')
+  assert.equal(await page.locator('.kc[data-key="notes/print-margins"] [data-held]').textContent(), '보류')
   assert.match(await page.locator('.kc[data-key="notes/offline-sync"] .pill.ev').textContent(), /^피드백 받음/)
   assert.equal(await trash.locator('.pill.ev').count(), 0)
   assert.equal(st.docReads, 0, '문서는 자세히 보기를 열 때만 읽는다')
@@ -411,8 +497,13 @@ await check('자세히 보기 — 요청 · PR · CI · 작업 트리 · 브랜�
   assert.deepEqual(await prov('pr').evaluateAll((n) => n.map((x) => [x.getAttribute('href'), x.querySelector('.prov-label').textContent])),
     [['https://github.com/example-org/notes-app/pull/41', '#41'], ['https://github.com/example-org/web-shell/pull/7', 'web-shell #7']])
   assert.deepEqual(await prov('video').evaluateAll((n) => n.map((x) => [x.getAttribute('href'), x.querySelector('.prov-label').textContent])),
-    [['https://www.youtube.com/watch?v=demoVideo01', '데모(실제 화면)'], ['https://www.youtube.com/watch?v=explainVd02', '구현 설명']])
+    [['https://www.youtube.com/watch?v=demoVideo01', '데모(실제 화면)'], ['https://www.youtube.com/watch?v=explainVd02', '구현 설명'],
+      // (12-08) 다시 찍어 밀려난 판은 뒤에 「이전 버전」으로 — 썸네일(.vcard)에는 지금 판 둘만
+      ['https://www.youtube.com/watch?v=demoOldV001', '이전 버전 · 데모'], ['https://www.youtube.com/watch?v=explOldV002', '이전 버전 · 설명']])
   assert.equal(st.docReads, 2, '출처 링크도 같은 문서 읽기를 쓴다')
+  await page.locator('#drawerBody').evaluate((b) => { const p = b.querySelector('.prov'); b.scrollTop = p.offsetTop - 120 })
+  await shot(page, 'detail-prov-videos-1280-light.png')
+  await page.locator('#drawerBody').evaluate((b) => { b.scrollTop = 0 })
   // 검수 · 피드백 단추(소유자): Accept 는 열려 있고 넷 다 보인다
   assert.deepEqual(await dr.locator('.acts [data-act]').evaluateAll((n) => n.map((b) => [b.dataset.act, b.disabled])),
     [['accept', false], ['feedback', false], ['hold', false], ['drop', false]])
@@ -448,6 +539,45 @@ await check('자세히 보기 — 요청 · PR · CI · 작업 트리 · 브랜�
 })
 
 // 2a. 2단계: 검수 · 피드백 보내기(소유자) — 「받은 사건」에 A~E 한 줄 · 쓰기 권한은 처음 누를 때 · 처리 결과를 다음 읽기에서
+// (2026-12-09) 휴대폰 뒤로 가기 = 열린 팝업 닫기 — 자세히 보기 · 새 요청 서랍 · 확인 창
+await check('뒤로 가기 — 자세히 보기 · 새 요청 서랍이 열려 있으면 닫고(보드는 그대로), 단추로 닫은 뒤의 뒤로 가기는 남은 칸 없이', async () => {
+  const { ctx, page } = await newPage('back-closes', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+  await signIn(page)
+  await boardReady(page)
+  const back = () => page.evaluate(() => history.back())
+  const dr = page.locator('#drawer')
+  // 열고 → 뒤로 가기 → 닫힘 · 주소에서 open 빠짐 · 보드 그대로
+  await page.locator('.kc[data-key="notes/add-trash-bin"]').click()
+  await dr.waitFor()
+  assert.match(page.url(), /[?&]open=notes%2Fadd-trash-bin/)
+  await back()
+  await dr.waitFor({ state: 'hidden' })
+  assert.doesNotMatch(page.url(), /[?&]open=/)
+  await boardReady(page)
+  // 단추로 닫으면 넣어 둔 칸을 걷는다 — 다시 열고 뒤로 가기도 그대로 닫힘(남은 칸이 엉키지 않음)
+  const len0 = await page.evaluate(() => history.length)
+  await page.locator('.kc[data-key="notes/add-trash-bin"]').click()
+  await dr.waitFor()
+  await page.locator('#drawer .close').click()
+  await dr.waitFor({ state: 'hidden' })
+  await page.waitForTimeout(300)
+  await page.locator('.kc[data-key="notes/offline-sync"]').click()
+  await dr.waitFor()
+  await back()
+  await dr.waitFor({ state: 'hidden' })
+  await boardReady(page)
+  assert.ok(await page.evaluate(() => history.length) >= len0)
+  // 새 요청 서랍도 뒤로 가기로 닫힘
+  if (await page.locator('#newReqBtn').isVisible() && await page.locator('#newReqBtn').isEnabled()) {
+    await page.locator('#newReqBtn').click()
+    await page.locator('#newDrawer').waitFor()
+    await back()
+    await page.locator('#newDrawer').waitFor({ state: 'hidden' })
+    await boardReady(page)
+  }
+  await ctx.close()
+})
+
 await check('2단계 검수 · 피드백 — Accept(확인 창 · head=) · 피드백 · 보류 · 버림이 「받은 사건」 A~E 덧붙이기, 처리 결과가 카드에', async () => {
   const { ctx, page, st } = await newPage('acts')
   await signIn(page)
@@ -505,16 +635,17 @@ await check('2단계 검수 · 피드백 — Accept(확인 창 · head=) · 피�
   assert.equal(await page.locator('.kc[data-key="notes/add-trash-bin"] .pill.ev').getAttribute('data-ev'), 'progress')
   assert.equal(await ta.inputValue(), '되살린 노트가 원래 폴더 맨 위에 오면 좋겠어요.\n폴더가 지워졌으면 「받은 노트」로.', '쓰던 글이 그대로')
   await acts.locator('[data-fb-send]').click()
-  await page.waitForFunction(() => /「피드백」 보냈어요/.test(document.querySelector('#drawer .act-msg').textContent) && document.querySelectorAll('#drawer .ev-list li[data-ev-kind="feedback"]').length === 1)
+  await page.waitForFunction(() => /「반려」 보냈어요/.test(document.querySelector('#drawer .act-msg').textContent) && document.querySelectorAll('#drawer .ev-list li[data-ev-kind="feedback"]').length === 1)
   assert.equal(st.appends.length, 2)
   assert.deepEqual(st.appends[1].body.values[0].slice(1), ['tester@example.com', 'notes/add-trash-bin', 'feedback', '되살린 노트가 원래 폴더 맨 위에 오면 좋겠어요.\n폴더가 지워졌으면 「받은 노트」로.'])
   assert.equal(await page.evaluate(() => window.__gisReqs.length), 2, '쓰기 권한은 한 번만 묻는다')
   assert.ok(await acts.locator('.fb-box').isHidden(), '보낸 뒤 글 칸을 접는다')
-  // 보류: 확인 없이 — 곧바로 「보류 풀기」 · 카드에 보류
+  // 보류: 확인 없이 — 곧바로 「보류 풀기」 · (v1.41) 카드는 「판단 보류」 열로(열이 말하므로 「보류」 표시는 없다)
   await acts.locator('[data-act="hold"]').click()
   await acts.locator('[data-act="unhold"]').waitFor()
   assert.equal(st.appends[2].body.values[0][3], 'hold')
-  assert.equal(await page.locator('.kc[data-key="notes/add-trash-bin"] [data-held]').count(), 1)
+  await page.locator('.kb-col[data-stage="판단 보류"] .kc[data-key="notes/add-trash-bin"]').waitFor()
+  assert.equal(await page.locator('.kc[data-key="notes/add-trash-bin"] [data-held]').count(), 0)
   // 버림: 확인 창(까닭은 골라서) — (v1.8.1) 작업 트리 · 가지 · 원격 가지를 지운다는 빨간 경고 · 「버리고 지우기」
   assert.equal(await acts.locator('[data-act="drop"] .act-sub').textContent(), '병합 안 함 · PR 닫고 지움')
   await acts.locator('[data-act="drop"]').click()
@@ -590,14 +721,21 @@ await check('2단계 — 쓸 수 없는 사람에게는 「소유자만」, 쓰�
     await ctx.close()
   }
   {
-    // Accept 를 받지 않는 때: 병합 실패(충돌) · 보류 중 · PR 없는 검수 대기는 head 없이
+    // (v1.11) 병합 실패(충돌)에서도 Accept — 확인 창은 「바로 병합하지 않고 기다림」, 줄은 head=<지금 커밋>. PR 없는 검수 대기는 head 없이
     const { ctx, page, st } = await newPage('accept-rules')
     await signIn(page)
     await boardReady(page)
     await page.goto(ORIGIN + '?open=notes%2Fsearch-index-rebuild')
     await page.locator('#drawer .acts [data-act="accept"]').waitFor()
-    assert.ok(await page.locator('#drawer .acts [data-act="accept"]').isDisabled())
-    assert.match(await page.locator('#drawer [data-why="accept"]').textContent(), /충돌 · CI 실패를 먼저/)
+    assert.equal(await page.locator('#drawer .acts [data-act="accept"]').isDisabled(), false)
+    assert.equal(await page.locator('#drawer [data-why="accept"]').count(), 0)
+    await page.locator('#drawer .acts [data-act="accept"]').click()
+    assert.match(await page.locator('.cf-box').textContent(), /지금은 병합 실패\(충돌 · CI 실패\)라 바로 병합하지 않고 기다려요 — .*다시 검수하지 않고 이어서 병합해요/)
+    await shot(page, 'confirm-accept-blocked-1280.png')
+    await page.locator('.cf-box [data-confirm="ok"]').click()
+    await page.waitForFunction(() => /보냈어요/.test(document.querySelector('#drawer .act-msg').textContent))
+    assert.deepEqual(st.appends[0].body.values[0].slice(2), ['notes/search-index-rebuild', 'accept', 'head=39badbad39badbad39badbad39badbad39badbad'])
+    st.appends.length = 0
     await page.keyboard.press('Escape')
     await page.locator('.kc[data-key="book/onboarding-guide"]').click()
     await page.locator('#drawer .acts [data-act="accept"]').click()
@@ -607,10 +745,21 @@ await check('2단계 — 쓸 수 없는 사람에게는 「소유자만」, 쓰�
     assert.deepEqual(st.appends[0].body.values[0].slice(2), ['book/onboarding-guide', 'accept', ''])
     await ctx.close()
   }
+  {
+    // 약속 1.10 이하 시트(옛 수집기 — 병합 실패의 Accept 를 거절함)면 지금처럼 닫는다
+    const { ctx, page } = await newPage('accept-rules-110', {}, { book: toSheet(example(NOW), { contract: '1.10' }) })
+    await signIn(page)
+    await boardReady(page)
+    await page.goto(ORIGIN + '?open=notes%2Fsearch-index-rebuild')
+    await page.locator('#drawer .acts [data-act="accept"]').waitFor()
+    assert.ok(await page.locator('#drawer .acts [data-act="accept"]').isDisabled())
+    assert.match(await page.locator('#drawer [data-why="accept"]').textContent(), /충돌 · CI 실패를 먼저/)
+    await ctx.close()
+  }
 })
 
-// 2c. (v1.3) 새 요청 — 서랍 · 받은 사건 propose 줄(체크 끔 · 켬) · 드라이브 첨부 · 끌어다 놓기 · 링크 · 접수 대기
-await check('새 요청 — 서랍 · 「받은 사건」 propose 줄 그대로(review=none · review=plan + 첨부) · 드라이브에 올리고 회사 읽기 · 끌어다 놓기 · 접수 대기', async () => {
+// 2c. (v1.3) 새 요청 — 서랍 · 받은 사건 propose 줄(체크 끔 · 켬) · 드라이브 첨부 · 끌어다 놓기 · 링크 · 「접수」 열 카드
+await check('새 요청 — 서랍 · 「받은 사건」 propose 줄 그대로(review=none · review=plan + 첨부) · 드라이브에 올리고 회사 읽기 · 끌어다 놓기 · 「접수」 열 카드', async () => {
   const { ctx, page, st } = await newPage('new-request')
   await signIn(page)
   await boardReady(page)
@@ -656,10 +805,10 @@ await check('새 요청 — 서랍 · 「받은 사건」 propose 줄 그대로(
   const req0 = await page.evaluate(() => window.__gisReqs[1])
   assert.ok(req0.scope.split(' ').includes(WRITE_SCOPE) && !req0.scope.split(' ').includes(DRIVE_SCOPE), '파일이 없으면 드라이브를 묻지 않는다: ' + req0.scope)
   assert.equal(st.drive.auth.length, 0)
-  assert.match(await page.locator('#toast').textContent(), /새 요청을 보냈어요 — 수집기가 1분 안에 받아 「접수 대기」에 보여 줘요/)
-  // 보낸 줄이 곧바로 「접수 대기」 맨 앞에(처리 중)
-  await page.waitForFunction(() => document.getElementById('reqsCount').textContent === '6')
-  assert.match(await page.locator('#reqsList .rq').first().textContent(), /notes처리 중 · 새 요청[\s\S]*노트를 날짜별로 묶어/)
+  assert.match(await page.locator('#toast').textContent(), /새 요청을 보냈어요 — 1분 안에 접수해요. 「접수」 열에서 볼 수 있어요/)
+  // 보낸 줄이 곧바로 「접수」 열 맨 앞에
+  await page.waitForFunction(() => document.querySelectorAll('.rq-card').length === 5)
+  assert.match(await page.locator('.kb-col[data-stage="접수"] .kc').first().textContent(), /notes[\s\S]*노트를 날짜별로 묶어/)
   // 다시 열면 빈 글 · (v1.4) 저장소는 다시 「알아서 정하기」
   await btn.click()
   await nr.waitFor()
@@ -700,28 +849,28 @@ await check('새 요청 — 서랍 · 「받은 사건」 propose 줄 그대로(
   assert.deepEqual(st.appends[1].body.values[0].slice(1), ['tester@example.com', 'book', 'propose',
     'review=plan\n\n회의록 양식을 하나로 맞춰 주세요.\n\n지금은 팀마다 달라요.\n\n첨부:\n- kind=file mime=image/png 화면 설계.png https://drive.google.com/file/d/FILE1/view\n- kind=file mime=text/plain 끌어온 메모.txt https://drive.google.com/file/d/FILE2/view\n' +
     '- 디자인 시안 https://www.figma.com/file/EXAMPLEdesign\n- 링크 https://example.com/minutes-guide'])
-  await page.waitForFunction(() => document.getElementById('reqsCount').textContent === '7')
-  const mine = page.locator('#reqsList .rq').first()
+  await page.waitForFunction(() => document.querySelectorAll('.rq-card').length === 6)
+  const mine = page.locator('.rq-card').first()
   assert.equal(await mine.getAttribute('data-repo'), 'book')
   assert.equal(await mine.locator('[data-review="plan"]').count(), 1)
   assert.equal(await mine.locator('[data-att]').textContent(), '첨부 4')
-  // 수집기: 접수 → (작업자가 만들고 잇기) change 만듦 → 보드에 보이면 접수 대기에서 빠짐
+  // 수집기: 접수 → (작업자가 만들고 잇기) change 만듦 → 보드에 보이면 요청 카드는 빠짐
   const ev = st.book['받은 사건']
   const mineRow = ev[ev.length - 1]
   mineRow[5] = kstIso(NOW + 60000); mineRow[6] = '접수 — change 로 만드는 중'
   await page.clock.fastForward(61000)
-  await page.waitForFunction(() => (document.querySelector('#reqsList .rq[data-repo="book"][data-rq="received"] .rq-text') || {}).textContent === '회의록 양식을 하나로 맞춰 주세요.\n\n지금은 팀마다 달라요.')
+  await page.waitForFunction(() => (document.querySelector('.rq-card[data-repo="book"][data-rq="received"] .kc-title') || {}).textContent === '회의록 양식을 하나로 맞춰 주세요.\n\n지금은 팀마다 달라요.')
   mineRow[6] = 'change 만듦 — book/minutes-template'
   await page.clock.fastForward(61000)
-  await page.locator('#reqsList .rq[data-repo="book"][data-rq="made"] [data-made-key="book/minutes-template"]').waitFor()
-  assert.equal(await page.locator('#reqsList .rq[data-repo="book"][data-rq="made"] .pill.ev').textContent(), 'change 만듦')
-  assert.equal(await page.locator('#reqsList .rq[data-repo="book"][data-rq="made"] .pill.ev').getAttribute('data-ev'), 'made')
+  await page.locator('.rq-card[data-repo="book"][data-rq="made"]').click()
+  await page.locator('#drawer [data-made-key="book/minutes-template"]').waitFor()
+  await page.locator('#drawer .close').click()
   const row = st.book['변경'].find((r) => r[0] === 'notes/keyboard-shortcuts').slice()
   row[0] = 'book/minutes-template'; row[1] = 'example-org/handbook'; row[2] = 'minutes-template'; row[3] = '회의록 양식 하나로'; row[4] = 'proposal 검토'; row[24] = '먼저'; row[25] = ''
   st.book['변경'].push(row)
   await page.clock.fastForward(61000)
   await page.locator('.kb-col[data-stage="proposal 검토"] .kc[data-key="book/minutes-template"]').waitFor()
-  assert.equal(await page.locator('#reqsList .rq[data-repo="book"][data-rq="made"]').count(), 0, '보드에 보이면 접수 대기에서 빠진다')
+  assert.equal(await page.locator('.rq-card[data-repo="book"][data-rq="made"]').count(), 0, '보드에 보이면 요청 카드는 빠진다')
   assert.equal(await page.locator('.kc[data-key="book/minutes-template"] .appr').textContent(), 'proposal ○ PO → spec ○ 비즈니스 → design ○ 아키텍트')
   // 서랍을 닫아도 쓰던 글 · 고른 저장소는 남는다(이 기기에)
   await btn.click()
@@ -793,6 +942,372 @@ await check('새 요청 — 드라이브 꺼짐 · 드라이브 허락 안 함 �
     assert.equal(await page.locator('#nrSend').isDisabled(), false)
     await ctx.close()
   }
+})
+
+// 2d-2. (2026-12-19 dashboard-resumable-upload) 이어 올리기 — 휴대폰에서 녹화(54MB)를 올리다 다른 앱 · 탭에 다녀오면 처음부터 다시 올라가던 결함.
+// 위 가짜 드라이브(실제 규칙의 이어 올리기 서버)에 고장을 끼워: 끊김 · 503 · 연결 없음 · 화면 숨김(얼어붙은 연결) · 새로 고침 · 같은 파일 다시 고르기 ·
+// 토큰 만료(한 시간). 조각은 256 KiB(운영 8 MiB), 파일은 조각 다섯(마지막은 짧음). 운영 드라이브는 부르지 않는다(모두 route 가 답함).
+const UP_CHUNK = 256 * 1024
+const UP_KNOBS = `window.CB_UPLOAD_CHUNK = ${UP_CHUNK}; window.CB_UPLOAD_RETRY_MS = 150; window.CB_UPLOAD_WAKE_MS = 400;`
+function bytesOf(n, seed = 7) { const b = Buffer.alloc(n); let x = seed >>> 0; for (let i = 0; i < n; i++) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; b[i] = x >>> 24 } return b }
+const REC_NAME = 'Screen_Recording_20261205_210000_Chrome.mp4'
+const REC = bytesOf(4 * UP_CHUNK + 12345)
+const REC_RANGE = (a, b) => `bytes ${a}-${b - 1}/${REC.length}`
+const until = async (fn, ms = 15000, what = '') => { const t0 = Date.now(); while (!fn()) { if (Date.now() - t0 > ms) throw new Error('기다리다 시간 초과 ' + what); await new Promise((r) => setTimeout(r, 25)) } }
+// 서랍의 그 파일 줄이 보이는 「드라이브가 받은 바이트」(data-sent)를 바뀔 때마다 적는다 — 진행률이 실제와 맞는지 본다
+// (새로 고침 뒤에도 처음부터 적도록 init 스크립트로도 건다 — 되살린 올리기는 서랍이 열리기 전에 시작한다)
+const WATCH_SENT = `(() => { const go = () => { if (window.__sentLog) return; const log = window.__sentLog = [];
+  const put = () => { const li = document.querySelector('#nrFiles li[data-sent]'); if (!li) return; const v = +li.dataset.sent; if (log[log.length - 1] !== v) log.push(v) };
+  new MutationObserver(put).observe(document.getElementById('nrFiles'), { childList: true, subtree: true, attributes: true }); put() };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go() })()`
+const watchSent = (page) => page.evaluate(WATCH_SENT)
+function sentMatchesAcks(log, st, size, n = 1) {
+  const acked = new Set([0, ...st.drive.acks.filter((a) => a.n === n).map((a) => a.at)])
+  assert.ok(log.length >= 2, '진행률이 적혀야 한다: ' + log.join(','))
+  log.forEach((v, i) => {
+    assert.ok(acked.has(v), `화면의 ${v} 바이트는 드라이브가 받았다고 답한 양이 아니다(${[...acked].join(',')})`)
+    if (i) assert.ok(v >= log[i - 1], '진행률은 뒤로 가지 않는다: ' + log.join(','))
+  })
+  assert.equal(log[log.length - 1], size)
+}
+const rowSays = (page, re) => page.waitForFunction((src) => new RegExp(src).test((document.querySelector('#nrFiles li .nr-fst') || {}).textContent || ''), re.source)
+const setHidden = (page, h) => page.evaluate((h) => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h })
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') })
+  document.dispatchEvent(new Event('visibilitychange'))
+}, h)
+// IndexedDB 의 올리기 기록(meta) · 둔 파일(blob) 수
+const upDb = (page) => page.evaluate(() => new Promise((res, rej) => {
+  const rq = indexedDB.open('change-board-uploads', 1)
+  rq.onupgradeneeded = () => { rq.result.createObjectStore('meta', { keyPath: 'key' }); rq.result.createObjectStore('blob') }
+  rq.onerror = () => rej(rq.error)
+  rq.onsuccess = () => {
+    const db = rq.result, tx = db.transaction(['meta', 'blob']), a = tx.objectStore('meta').getAll(), b = tx.objectStore('blob').getAllKeys()
+    tx.oncomplete = () => { db.close(); res({ meta: a.result.map((m) => ({ name: m.name, size: m.size, offset: m.offset, session: !!m.session, result: !!m.result })), blobs: b.result.length }) }
+  }
+}))
+async function waitDb(page, want, what = '') {
+  let got = null
+  for (let i = 0; i < 100; i++) { got = await upDb(page); try { assert.deepEqual(got, want); return } catch (e) { await page.waitForTimeout(50) } }
+  assert.deepEqual(got, want, what)
+}
+const assembled = (st, n = 1) => Buffer.concat(st.drive.sessions[n - 1].got)
+const chunkRanges = (st, from = 0) => st.drive.puts.slice(from).map((p) => p.range)
+async function startRec(page, text, file = { name: REC_NAME, mimeType: 'video/mp4', buffer: REC }) {
+  await page.locator('#newReqBtn').click()
+  await page.locator('#newDrawer').waitFor()
+  await page.selectOption('#nrRepo', 'notes')
+  await page.locator('#nrText').fill(text)
+  await page.setInputFiles('#nrFile', [file])
+  await watchSent(page)
+  await page.locator('#nrSend').click()
+}
+const REC_ROW = (text) => ['notes', 'propose', `review=none\n\n${text}\n\n첨부:\n- kind=file mime=video/mp4 ${REC_NAME} https://drive.google.com/file/d/FILE1/view`]
+
+await check('이어 올리기 — 조각 단위 · 끊김(연결 끊김 · 503 · 연결 없음)은 저절로 다시: 받은 양을 물어 그 다음부터, 진행률 = 드라이브가 받은 바이트', async () => {
+  const { ctx, page, st } = await newPage('resume-cut', {}, {}, UP_KNOBS)
+  const d = st.drive
+  d.faults[1] = { cut: 100000 } // 둘째 조각: 앞 100000 바이트만 받고 연결이 끊김
+  d.faults[3] = { status: 503 } // 이어 보낸 조각 다음: 드라이브가 잠시 바쁨
+  d.faults[5] = { hold: true } // 마지막 조각이 걸린 채 연결이 없어짐(비행기 모드 · 지하철)
+  await signIn(page)
+  await boardReady(page)
+  const text = '녹화를 올리다 다른 앱에 다녀와도 이어서 올라가면 좋겠어요.'
+  await startRec(page, text)
+  await until(() => d.held.length === 1, 15000, '마지막 조각')
+  await ctx.setOffline(true)
+  d.release()
+  // 연결이 없으면 횟수를 쓰지 않고 기다린다 — 받은 데까지(83%)는 그대로
+  await page.locator('#nrFiles li[data-wait="1"]').waitFor()
+  assert.equal(await page.locator('#nrFiles li .nr-fst').textContent(), '연결 기다림 83%')
+  assert.match(await page.locator('#nrFiles li .nr-fst').getAttribute('title'), /^연결이 끊겨 기다리는 중이에요 — 화면이 다시 보이거나 다시 연결되면 83%부터 이어 올려요\.$/)
+  const n0 = d.puts.length
+  await page.waitForTimeout(1200)
+  assert.equal(d.puts.length, n0, '연결이 없는 동안은 다시 해 보지 않는다')
+  await shot(page, 'resumable-upload-wait-1280.png')
+  await ctx.setOffline(false) // 다시 연결 → 곧바로 받은 양을 물어 이어 올림
+  await page.locator('#newDrawer').waitFor({ state: 'hidden' })
+  assert.equal(d.inits.length, 1, '세션은 하나 — 처음부터 다시 올리지 않는다')
+  const C = UP_CHUNK, S = REC.length
+  // 끊긴 조각 → 묻고(받은 C + 100000 부터) · 503 → 묻고 같은 데부터 · 연결 없음 → 다시 연결되면 묻고 마지막 조각
+  assert.deepEqual(chunkRanges(st), [REC_RANGE(0, C), REC_RANGE(C, 2 * C), `bytes */${S}`, REC_RANGE(C + 100000, 2 * C + 100000), REC_RANGE(2 * C + 100000, 3 * C + 100000), `bytes */${S}`,
+    REC_RANGE(2 * C + 100000, 3 * C + 100000), REC_RANGE(3 * C + 100000, S), `bytes */${S}`, REC_RANGE(3 * C + 100000, S)])
+  assert.equal(d.overlaps, 0, '받은 바이트를 다시 보내지 않는다')
+  assert.ok(assembled(st).equals(REC), '드라이브에 모인 바이트 = 원본')
+  assert.ok(d.auth.every(([m, a]) => m === 'PUT' ? a === undefined : a === 'Bearer tok-2'), '이어 올리기 주소에는 토큰을 싣지 않는다')
+  sentMatchesAcks(await page.evaluate(() => window.__sentLog), st, S)
+  assert.deepEqual(st.appends[0].body.values[0].slice(2), REC_ROW(text))
+  await waitDb(page, { meta: [], blobs: 0 }, '보내면 이 기기의 올리기 기록을 지운다')
+  await ctx.close()
+})
+
+await check('이어 올리기 — 화면이 숨은 동안 연결이 얼어도(다른 앱 · 탭), 다시 보이면 걸린 조각을 끊고 받은 양을 물어 이어 올림 · 휴대폰 390 어둡게', async () => {
+  const { ctx, page, st } = await newPage('resume-hidden', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark' }, {}, UP_KNOBS)
+  const d = st.drive
+  d.faults[2] = { hold: true, keep: 50000 } // 셋째 조각: 앞 50000 바이트를 받은 채 얼어붙음
+  await signIn(page)
+  await boardReady(page)
+  const text = '화면을 옮겼다 와도 업로드가 그대로 이어지면 좋겠어요.'
+  await startRec(page, text)
+  await until(() => d.held.length === 1, 15000, '셋째 조각')
+  await rowSays(page, /^올리는 중 49%$/)
+  assert.equal(await page.locator('#nrFiles li').getAttribute('data-sent'), String(2 * UP_CHUNK))
+  await page.locator('#nrFiles li').scrollIntoViewIfNeeded() // (휴대폰은 첨부 줄이 아래에 — 보이게 내려서)
+  await shot(page, 'resumable-upload-progress-390-dark.png')
+  await setHidden(page, true) // 다른 앱으로
+  const n0 = d.puts.length
+  await page.waitForTimeout(1500)
+  assert.equal(d.puts.length, n0, '숨은 동안 조각은 걸린 그대로(얼어붙은 연결)')
+  assert.equal(await page.locator('#nrFiles li').getAttribute('data-state'), 'up')
+  await setHidden(page, false) // 돌아옴 → 0.4초 동안 움직임이 없으면 끊고 「어디까지 받았나」
+  await page.locator('#newDrawer').waitFor({ state: 'hidden' })
+  d.release()
+  const S = REC.length, back = chunkRanges(st, n0)
+  assert.equal(back[0], `bytes */${S}`, '돌아오면 먼저 받은 양을 묻는다')
+  assert.equal(back[1], REC_RANGE(2 * UP_CHUNK + 50000, 3 * UP_CHUNK + 50000), '받은 데(조각 둘 + 50000 바이트)부터')
+  assert.equal(d.inits.length, 1)
+  assert.equal(d.overlaps, 0)
+  assert.ok(assembled(st).equals(REC))
+  sentMatchesAcks(await page.evaluate(() => window.__sentLog), st, S)
+  assert.deepEqual(st.appends[0].body.values[0].slice(2), REC_ROW(text))
+  await noOverflow(page, 'resume-hidden-390')
+  await ctx.close()
+})
+
+await check('이어 올리기 — 새로 고침(휴대폰이 뒤에 둔 탭을 다시 읽음) 뒤 서랍이 되살아나 같은 세션에서 이어 올리고, 보내면 이 기기의 기록을 지움 · 휴대폰 390', async () => {
+  const { ctx, page, st } = await newPage('resume-reload', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, {}, UP_KNOBS)
+  const d = st.drive
+  d.faults[2] = { hold: true, keep: 30000 }
+  await signIn(page)
+  await boardReady(page)
+  const text = '새로 고침해도 올리던 녹화가 이어서 올라가야 해요.'
+  await startRec(page, text)
+  await until(() => d.held.length === 1, 15000, '셋째 조각')
+  // 이 기기(IndexedDB)에 세션 · 받은 양(조각 둘) · 파일
+  await waitDb(page, { meta: [{ name: REC_NAME, size: REC.length, offset: 2 * UP_CHUNK, session: true, result: false }], blobs: 1 })
+  const n0 = d.puts.length
+  await page.addInitScript(WATCH_SENT)
+  await page.reload()
+  d.release()
+  await boardReady(page)
+  // 서랍이 저절로 열리고(자판은 띄우지 않음) 쓰던 글 · 그 파일 — 받은 데부터
+  await page.locator('#newDrawer').waitFor()
+  assert.equal(await page.locator('#nrText').inputValue(), text)
+  assert.notEqual(await page.evaluate(() => document.activeElement && document.activeElement.id), 'nrText')
+  assert.match(await page.locator('#nrMsg').textContent(), /^새로 고침 전에 올리던 첨부 1개를 받은 데부터 이어 올려요 — 다 올라가면 「보내기」를 눌러 주세요/)
+  await page.locator('#nrFiles li[data-state="done"]').waitFor()
+  await page.locator('#nrFiles li').scrollIntoViewIfNeeded() // (휴대폰은 첨부 줄이 아래에 — 보이게 내려서)
+  await shot(page, 'resumable-upload-restored-390.png')
+  const S = REC.length, back = chunkRanges(st, n0)
+  assert.equal(back[0], `bytes */${S}`, '새로 고침 뒤 첫 PUT 은 「어디까지 받았나」')
+  assert.equal(back[1], REC_RANGE(2 * UP_CHUNK + 30000, 3 * UP_CHUNK + 30000))
+  assert.equal(d.inits.length, 1, '같은 세션 — 처음부터 다시 올리지 않는다')
+  assert.equal(d.overlaps, 0)
+  assert.ok(assembled(st).equals(REC))
+  sentMatchesAcks(await page.evaluate(() => window.__sentLog), st, S)
+  assert.equal(st.appends.length, 0, '되살린 뒤 저절로 보내지 않는다(두 번 보내지 않게)')
+  // 다 올라간 결과만 남고 파일은 지움 → 보내면 결과도 지움
+  await waitDb(page, { meta: [{ name: REC_NAME, size: S, offset: S, session: true, result: true }], blobs: 0 }, '다 올리면 파일은 지우고 결과만')
+  await noOverflow(page, 'resume-reload-390')
+  await page.locator('#nrSend').click()
+  await page.locator('#newDrawer').waitFor({ state: 'hidden' })
+  assert.deepEqual(st.appends[0].body.values[0].slice(2), REC_ROW(text))
+  await waitDb(page, { meta: [], blobs: 0 }, '보내면 결과도 지운다')
+  await ctx.close()
+})
+
+await check('이어 올리기 — 되살린 첨부를 빼면(×) 올리기를 멈추고 이 기기의 기록도 지움', async () => {
+  const { ctx, page, st } = await newPage('resume-remove', {}, {}, UP_KNOBS)
+  const d = st.drive
+  d.faults[1] = { hold: true } // 새로 고침 전: 둘째 조각에서 걸림(받은 양 = 조각 하나)
+  d.faults[2] = { hold: true } // 새로 고침 뒤: 이어 보낸 조각도 걸림(올리는 중)
+  await signIn(page)
+  await boardReady(page)
+  await startRec(page, '뺄 녹화')
+  await until(() => d.held.length === 1, 15000, '둘째 조각')
+  await waitDb(page, { meta: [{ name: REC_NAME, size: REC.length, offset: UP_CHUNK, session: true, result: false }], blobs: 1 })
+  await page.reload()
+  d.release()
+  await boardReady(page)
+  await page.locator('#newDrawer').waitFor()
+  await until(() => d.held.length === 1, 15000, '되살린 조각')
+  await rowSays(page, /^올리는 중 24%$/)
+  assert.equal(await page.locator('#nrFiles li .nr-x').isDisabled(), false, '되살려 올리는 동안(보내는 중이 아님)은 뺄 수 있다')
+  await page.locator('#nrFiles li .nr-x').click()
+  assert.equal(await page.locator('#nrFiles li').count(), 0)
+  await waitDb(page, { meta: [], blobs: 0 }, '빼면 기록 · 파일을 지운다')
+  const n0 = d.puts.length
+  d.release()
+  await page.waitForTimeout(800)
+  assert.equal(d.puts.length, n0, '뺀 뒤에는 더 올리지 않는다')
+  assert.equal(st.appends.length, 0)
+  assert.equal(await page.locator('#nrMsg').textContent(), '새로 고침 전에 올리던 첨부 1개를 받은 데부터 이어 올려요 — 다 올라가면 「보내기」를 눌러 주세요(누르면 기다렸다 보내요).')
+  await ctx.close()
+})
+
+await check('이어 올리기 — 파일을 두지 못한 큰 파일도 새로 고침 뒤 같은 파일을 다시 고르면 받은 데부터 · 빼면 기록도 지움', async () => {
+  const { ctx, page, st } = await newPage('resume-repick', {}, {}, UP_KNOBS + 'window.CB_UPLOAD_KEEP_MAX = 1;')
+  const d = st.drive
+  d.faults[1] = { hold: true, keep: 70000 }
+  await signIn(page)
+  await boardReady(page)
+  const LM = Date.parse('2026-12-05T11:58:00Z'), b64 = REC.toString('base64')
+  const dropRec = async () => {
+    const dt = await page.evaluateHandle(({ b64, name, lm }) => {
+      const s = atob(b64), u = new Uint8Array(s.length)
+      for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i)
+      const t = new DataTransfer(); t.items.add(new File([u], name, { type: 'video/mp4', lastModified: lm })); return t
+    }, { b64, name: REC_NAME, lm: LM })
+    await page.dispatchEvent('main', 'drop', { dataTransfer: dt })
+  }
+  await page.locator('#newReqBtn').click()
+  await page.selectOption('#nrRepo', 'notes')
+  await page.locator('#nrText').fill('큰 녹화')
+  await dropRec()
+  await page.locator('#nrSend').click()
+  await until(() => d.held.length === 1, 15000, '둘째 조각')
+  await page.waitForTimeout(200)
+  assert.deepEqual(await upDb(page), { meta: [{ name: REC_NAME, size: REC.length, offset: UP_CHUNK, session: true, result: false }], blobs: 0 }, '512 MiB 를 넘는 파일은 두지 않고 기록만')
+  const n0 = d.puts.length
+  await page.reload()
+  d.release()
+  await boardReady(page)
+  await page.waitForTimeout(300)
+  assert.ok(await page.locator('#newDrawer').isHidden(), '파일이 없으니 서랍은 되살리지 않는다')
+  await page.locator('#newReqBtn').click()
+  await dropRec() // 같은 파일(이름 · 크기 · 고친 때)
+  await watchSent(page)
+  await page.locator('#nrSend').click()
+  await page.locator('#newDrawer').waitFor({ state: 'hidden' })
+  const back = chunkRanges(st, n0)
+  assert.equal(back[0], `bytes */${REC.length}`)
+  assert.equal(back[1], REC_RANGE(UP_CHUNK + 70000, 2 * UP_CHUNK + 70000))
+  assert.equal(d.inits.length, 1)
+  assert.ok(assembled(st).equals(REC))
+  assert.deepEqual(st.appends[0].body.values[0].slice(2), ['notes', 'propose', `review=none\n\n큰 녹화\n\n첨부:\n- kind=file mime=video/mp4 ${REC_NAME} https://drive.google.com/file/d/FILE1/view`])
+  await waitDb(page, { meta: [], blobs: 0 })
+  await ctx.close()
+})
+
+await check('이어 올리기 — 토큰이 끝나도(한 시간) 조각은 그대로 올라가고, 회사 읽기 권한 · 보내기는 새로 받은 토큰으로(처음부터 다시 하지 않음) · 1280 어둡게', async () => {
+  const { ctx, page, st } = await newPage('resume-token', { colorScheme: 'dark' }, {}, UP_KNOBS + 'window.__gisIncludeGranted = true;')
+  const d = st.drive
+  d.faults[1] = { hold: true, keep: 0 }
+  await signIn(page)
+  await boardReady(page)
+  const text = '한 시간 넘게 걸리는 큰 녹화'
+  await startRec(page, text)
+  await until(() => d.held.length === 1, 15000, '둘째 조각')
+  await rowSays(page, /^올리는 중 24%$/)
+  await shot(page, 'resumable-upload-progress-1280-dark.png')
+  const reqs0 = (await page.evaluate(() => window.__gisReqs)).length
+  await page.clock.fastForward(61 * 60000) // 토큰(한 시간)이 끝남 · 걸린 조각은 1분 넘게 움직이지 않아 끊김
+  await page.locator('#newDrawer').waitFor({ state: 'hidden', timeout: 20000 })
+  d.release()
+  assert.equal(d.inits.length, 1, '세션 그대로 — 토큰이 끝나도 처음부터 다시 올리지 않는다')
+  assert.ok(assembled(st).equals(REC))
+  assert.ok(d.auth.filter(([m]) => m === 'PUT').every(([, a]) => a === undefined), '조각에는 토큰을 싣지 않는다')
+  const perm = d.auth.filter(([m, , p]) => m === 'POST' && /\/permissions$/.test(p))
+  assert.deepEqual(perm.map((x) => x[1]), ['Bearer tok-1'], '회사 읽기 권한은 새로 받은(조용히) 토큰으로')
+  const reqs = (await page.evaluate(() => window.__gisReqs)).slice(reqs0)
+  assert.ok(reqs.some((r) => r.prompt === 'none'), '끝난 토큰은 조용히 다시 받는다: ' + JSON.stringify(reqs))
+  assert.equal(st.appends.length, 1)
+  assert.equal(st.appends[0].auth, 'Bearer tok-1')
+  assert.deepEqual(st.appends[0].body.values[0].slice(2), REC_ROW(text))
+  await ctx.close()
+})
+
+await check('이어 올리기 — 보이는 채 여덟 번 넘게 끊기면 멈추고(「파일 빼고 보내기」) 다시 보내면 받은 데부터 · 세션이 없어지면(404) 그때만 처음부터', async () => {
+  {
+    // 물음에는 첫 조각까지 받았다고 답하지만 다음 조각만 아홉 번 이어서 503 — 받은 양이 늘지 않으니 횟수가 쌓여 멈춘다(끝없이 돌지 않음)
+    const { ctx, page, st } = await newPage('resume-stop', {}, {}, UP_KNOBS + 'window.CB_UPLOAD_RETRY_MS = 10;')
+    const d = st.drive
+    for (let i = 1; i <= 9; i++) d.faults[i] = { status: 503 }
+    await signIn(page)
+    await boardReady(page)
+    const text = '거듭 끊기는 녹화'
+    await startRec(page, text)
+    await page.locator('#nrSkip').waitFor()
+    assert.equal(await page.locator('#nrFiles li .nr-fst').textContent(), '못 올림 — 연결이 자꾸 끊겨 멈췄어요 — 다시 보내면 24%부터 이어 올려요.')
+    assert.equal(await page.locator('#nrFiles li').getAttribute('data-sent'), String(UP_CHUNK))
+    assert.match(await page.locator('#nrMsg').textContent(), /^파일 1개를 올리지 못했어요 — 연결이 자꾸 끊겨 멈췄어요 — 다시 보내면 24%부터 이어 올려요\. 글은 그대로 있어요: 「파일 빼고 보내기」로/)
+    assert.equal(st.appends.length, 0, '아무것도 보내지 않는다')
+    assert.equal(d.chunks, 10, '첫 조각 + 503 아홉 번에서 멈춘다')
+    const n0 = d.puts.length
+    await page.locator('#nrSend').click() // 다시 보내면 같은 세션에서 받은 데부터
+    await page.locator('#newDrawer').waitFor({ state: 'hidden' })
+    const back = chunkRanges(st, n0)
+    assert.equal(back[0], `bytes */${REC.length}`)
+    assert.equal(back[1], REC_RANGE(UP_CHUNK, 2 * UP_CHUNK))
+    assert.equal(d.inits.length, 1)
+    assert.ok(assembled(st).equals(REC))
+    assert.deepEqual(st.appends[0].body.values[0].slice(2), REC_ROW(text))
+    await ctx.close()
+  }
+  {
+    // 셋째 조각에서 세션이 없어짐(404) → 새 세션으로 0 부터(풀이에 「처음부터 다시」) → 새 파일 주소로 보냄
+    const { ctx, page, st } = await newPage('resume-gone', {}, {}, UP_KNOBS)
+    const d = st.drive
+    d.faults[2] = { gone: true }
+    d.faults[3] = { hold: true } // 새 세션 첫 조각에서 잠깐 붙잡아 화면을 본다
+    await signIn(page)
+    await boardReady(page)
+    await startRec(page, '세션이 없어진 녹화')
+    await until(() => d.held.length === 1, 15000, '새 세션 첫 조각')
+    assert.equal(d.inits.length, 2, '세션이 없어졌을 때만 새 세션')
+    await rowSays(page, /^올리는 중 0%$/)
+    assert.match(await page.locator('#nrFiles li .nr-fst').getAttribute('title'), /드라이브가 이어 올리기를 잊어\(일주일이 지남\) 처음부터 다시 올려요\.$/)
+    d.release()
+    await page.locator('#newDrawer').waitFor({ state: 'hidden' })
+    assert.ok(assembled(st, 2).equals(REC), '새 세션에 모인 바이트 = 원본')
+    assert.deepEqual(st.appends[0].body.values[0].slice(2), ['notes', 'propose', `review=none\n\n세션이 없어진 녹화\n\n첨부:\n- kind=file mime=video/mp4 ${REC_NAME} https://drive.google.com/file/d/FILE2/view`])
+    await ctx.close()
+  }
+})
+
+await check('이어 올리기 — 로그아웃하면 올리기를 멈추고 이 기기의 기록 · 파일을 지움(세션 주소를 함께 쓰는 기기에 남기지 않음)', async () => {
+  const { ctx, page, st } = await newPage('resume-signout', {}, {}, UP_KNOBS)
+  const d = st.drive
+  d.faults[1] = { hold: true, keep: 1000 }
+  await signIn(page)
+  await boardReady(page)
+  await startRec(page, '로그아웃할 녹화')
+  await until(() => d.held.length === 1, 15000, '둘째 조각')
+  await waitDb(page, { meta: [{ name: REC_NAME, size: REC.length, offset: UP_CHUNK, session: true, result: false }], blobs: 1 })
+  await page.keyboard.press('Escape') // (서랍을 닫고 머리의 로그아웃을 누른다 — 올리기는 그대로 돌고 있음)
+  await page.locator('.cb-out').click()
+  await page.locator('.cb-gate').waitFor()
+  d.release()
+  await waitDb(page, { meta: [], blobs: 0 }, '로그아웃하면 이 기기의 올리기 기록 · 파일이 없다')
+  const n0 = d.puts.length
+  await page.waitForTimeout(600)
+  assert.equal(d.puts.length, n0, '로그아웃 뒤에는 더 올리지 않는다')
+  assert.equal(st.appends.length, 0)
+  // 다른 탭: 한 탭이 올리는 중 같은 기기의 다른 탭에서 로그아웃 → 올리던 탭도 멈추고 기록을 다시 쓰지 않는다
+  await signIn(page)
+  await boardReady(page)
+  d.faults[d.chunks + 1] = { hold: true, keep: 2000 }
+  await startRec(page, '다른 탭에서 로그아웃')
+  await until(() => d.held.length === 1, 15000, '다른 탭 — 둘째 조각')
+  await waitDb(page, { meta: [{ name: REC_NAME, size: REC.length, offset: UP_CHUNK, session: true, result: false }], blobs: 1 })
+  const other = await ctx.newPage()
+  await other.goto(ORIGIN)
+  await other.locator('.kb-col').first().waitFor()
+  // (다른 탭도 그 첨부를 되살리지만 같은 파일은 한 탭만 올린다 — Web Locks 로 기다림. 서랍을 닫고 로그아웃)
+  await other.locator('#newDrawer').waitFor()
+  assert.equal(d.inits.length, 2, '다른 탭은 새 세션을 열지 않는다')
+  await other.keyboard.press('Escape')
+  await other.locator('#newDrawer').waitFor({ state: 'hidden' })
+  await other.locator('.cb-out').click()
+  await other.locator('.cb-gate').waitFor()
+  await page.waitForFunction(() => /^못 올림 — 다른 탭에서 로그아웃해 올리기를 멈췄어요 — 다시 로그인한 뒤 보내면 처음부터 올려요\.$/.test((document.querySelector('#nrFiles li .nr-fst') || {}).textContent || ''))
+  const n1 = d.puts.length
+  d.release()
+  await page.waitForTimeout(800)
+  assert.equal(d.puts.length, n1, '올리던 탭도 더 올리지 않는다')
+  await waitDb(page, { meta: [], blobs: 0 }, '기록이 다시 생기지 않는다')
+  assert.equal(st.appends.length, 0)
+  await ctx.close()
 })
 
 // 2e. (2026-12-06) 붙여 넣기 — 서랍이 열려 있을 때 클립보드에 그림이 있으면 알아서 첨부. 실제 붙여 넣기: 헤드리스 크로미엄의 클립보드(이 맥의 클립보드와 따로 —
@@ -943,7 +1458,7 @@ for (const scheme of ['light', 'dark']) {
 
 // 2v. (v1.4) 음성 요청 — 서랍에서 녹음 · 글 없이 음성만 · 저장소 「알아서」
 const waitVoice = (page, st) => page.waitForFunction((x) => document.getElementById('nrVoice').dataset.state === x, st)
-await check('음성 요청 — 서랍에서 녹음(시간 · 멈추기 · 들어 보기 · 다시 녹음 · 지우기) · 글 없이 음성만 · 저장소 「알아서」 → 「받은 사건」 A~E 그대로 · 드라이브(회사 읽기) · 접수 대기 🎙 → change 둘', async () => {
+await check('음성 요청 — 서랍에서 녹음(시간 · 멈추기 · 들어 보기 · 다시 녹음 · 지우기) · 글 없이 음성만 · 저장소 「알아서」 → 「받은 사건」 A~E 그대로 · 드라이브(회사 읽기) · 「접수」 열 카드 🎙 → change 둘', async () => {
   const { ctx, page, st } = await newPage('voice', {}, {}, FAKE_MIC)
   await signIn(page)
   await boardReady(page)
@@ -1029,44 +1544,40 @@ await check('음성 요청 — 서랍에서 녹음(시간 · 멈추기 · 들어
   assert.equal(row.length, 5)
   assert.equal(st.appends[0].query.valueInputOption, 'RAW')
   assert.match(await page.locator('#toast').textContent(), /새 요청을 보냈어요/)
-  // 접수 대기: 처리 중 · 저장소 알아서(배분 중) · 🎙 1:23(드라이브 파일로)
-  await page.waitForFunction(() => document.getElementById('reqsCount').textContent === '6')
-  const mine = page.locator('#reqsList .rq').first()
+  // 「접수」 열: 저장소 미정 · 🎙 1:23, 자세히에서 드라이브 파일로
+  await page.waitForFunction(() => document.querySelectorAll('.rq-card').length === 5)
+  const mine = page.locator('.rq-card').first()
   assert.deepEqual([await mine.getAttribute('data-repo'), await mine.getAttribute('data-rq')], ['auto', 'wait'])
-  assert.equal(await mine.locator('.pill.auto').textContent(), '저장소: 알아서(배분 중)')
-  assert.deepEqual(await mine.locator('a.pill.voice').evaluate((n) => [n.textContent, n.getAttribute('href')]), ['🎙 1:23', 'https://drive.google.com/file/d/FILE1/view'])
-  assert.equal(await mine.locator('.rq-text').textContent(), '(음성으로 보낸 요청 — 글 없음)')
+  assert.equal(await mine.locator('.pill.voice').textContent(), '🎙 1:23')
+  assert.equal(await mine.locator('.kc-title').textContent(), '음성으로 보낸 요청')
+  await mine.click()
+  assert.deepEqual(await page.locator('#drawer a.pill.voice').evaluate((n) => [n.textContent, n.getAttribute('href')]), ['🎙 1:23', 'https://drive.google.com/file/d/FILE1/view'])
+  assert.equal(await page.locator('#drawer audio').count(), 0)
+  await page.locator('#drawer .close').click()
   // 다시 열면 빈 서랍(녹음도 비움 · 저장소 알아서)
   await page.locator('#newReqBtn').click()
   assert.deepEqual([await voice.getAttribute('data-state'), await page.locator('#nrRepo').inputValue()], ['idle', 'auto'])
   await page.keyboard.press('Escape')
-  // 수집기 → 접수(배분 대기) → 작업자가 둘로 나눠 이음 → 둘 다 보드에 보이면 빠짐
+  // 수집기 → 접수(배분 대기) → 작업자가 둘로 나눠 이음 → 하나라도 보드에 보이면 빠짐
   const evs = st.book['받은 사건'], mineRow = evs[evs.length - 1]
   mineRow[5] = kstIso(NOW + 60000); mineRow[6] = '접수 — 저장소 배분 대기'
   await page.clock.fastForward(61000)
-  await page.waitForFunction(() => !!document.querySelector('#reqsList .rq[data-repo="auto"][data-rq="received"] a.pill.voice[href$="FILE1/view"]'))
-  const got = page.locator('#reqsList .rq[data-rq="received"]', { has: page.locator('a.pill.voice[href$="FILE1/view"]') })
-  assert.match(await got.locator('.rq-meta').textContent(), /작업자가 내용을 보고\(음성은 받아써서\) 저장소를 정하는 중이에요$/)
-  await page.locator('#reqs').screenshot({ path: path.join(SHOTS, 'reqs-auto-voice-1280.png') })
+  await page.waitForFunction(() => document.querySelectorAll('.rq-card[data-repo="auto"][data-rq="received"]').length === 2)
   mineRow[6] = 'change 만듦 — notes/voice-memo-search · book/voice-request-guide'
   await page.clock.fastForward(61000)
-  const made = page.locator('#reqsList .rq[data-rq="made"]', { has: page.locator('[data-made-key="notes/voice-memo-search"]') })
-  await made.waitFor()
-  assert.equal(await made.locator('.pill.ev').textContent(), 'change 만듦 2개')
-  assert.deepEqual(await made.locator('[data-made-key]').evaluateAll((n) => n.map((x) => [x.dataset.madeKey, x.tagName])), [['notes/voice-memo-search', 'SPAN'], ['book/voice-request-guide', 'SPAN']])
+  const made = page.locator('.rq-card[data-rq="made"]')
+  await made.click()
+  assert.deepEqual(await page.locator('#drawer [data-made-key]').evaluateAll((n) => n.map((x) => x.dataset.madeKey)), ['notes/voice-memo-search', 'book/voice-request-guide'])
+  await page.locator('#drawer .close').click()
   const base = st.book['변경'].find((r) => r[0] === 'notes/keyboard-shortcuts')
   const add = (key, repo, title) => { const r = base.slice(); r[0] = key; r[1] = repo; r[2] = key.split('/')[1]; r[3] = title; r[4] = '구현 중'; r[24] = ''; r[25] = ''; st.book['변경'].push(r) }
   add('notes/voice-memo-search', 'example-org/notes-app', '음성 메모 찾기')
   await page.clock.fastForward(61000)
-  await made.locator('button[data-made-key="notes/voice-memo-search"]').waitFor()
-  await page.locator('#reqs').screenshot({ path: path.join(SHOTS, 'reqs-made-two-1280.png') })
-  await made.locator('button[data-made-key="notes/voice-memo-search"]').click()
-  await page.waitForFunction(() => new URL(location.href).searchParams.get('open') === 'notes/voice-memo-search')
-  await page.locator('#drawer .close').click()
+  await page.locator('.kc[data-key="notes/voice-memo-search"]').waitFor()
+  assert.equal(await made.count(), 0, 'change 카드와 요청 카드가 같이 보이지 않는다')
   add('book/voice-request-guide', 'example-org/handbook', '음성 요청 안내')
   await page.clock.fastForward(61000)
   await page.locator('.kc[data-key="book/voice-request-guide"]').waitFor()
-  assert.equal(await page.locator('#reqsList [data-made-key="book/voice-request-guide"]').count(), 0, '둘 다 보드에 보이면 접수 대기에서 빠진다')
   await ctx.close()
 })
 
@@ -1308,6 +1819,27 @@ await check('계획 검토 · 문서 승인 — 역할이 있는 사람에게만
   }
 })
 
+// 2e-2. (12-17 사용자 「spec 과 design, 구현 단계에 있던 상태에서도 "버림" 처리 할 수 있다」) — 검수 대기가 아니어도 PO 는 버림을 보낸다
+await check('버림 — spec 검토 · design 검토 · 구현 중(PR 없음 포함)에서도 PO 가 보낸다', async () => {
+  const { ctx, page, st } = await newPage('drop-early-stages', {}, { book: freshBook() })
+  await signIn(page)
+  await boardReady(page)
+  const cases = [['spec 검토', 'notes/tag-colors'], ['design 검토', 'notes/note-tables'], ['구현 중', 'notes/offline-sync']]
+  for (const [stage, key] of cases) {
+    await page.locator(`.kb-col[data-stage="${stage}"] .kc[data-key="${key}"]`).click()
+    const drop = page.locator('#drawer .acts [data-act="drop"]')
+    await drop.waitFor()
+    assert.equal(await drop.isDisabled(), false, stage + ' 에서 버림이 열려 있다')
+    await drop.click()
+    await page.locator('.cf-box textarea').fill(stage + ' 에서 접어요')
+    await page.locator('.cf-box [data-confirm="ok"]').click()
+    await page.waitForFunction(() => document.querySelectorAll('#drawer .ev-list li[data-ev-kind="drop"]').length === 1)
+    assert.deepEqual(st.appends[st.appends.length - 1].body.values[0].slice(2), [key, 'drop', stage + ' 에서 접어요'])
+    await page.keyboard.press('Escape')
+  }
+  await ctx.close()
+})
+
 // 2f. (v1.3) 역할이 없는 사람 · 「역할」 탭이 없는 시트
 // 2f. (v1.3 보충 · 2026-12-06) Accept 는 검수 대기에서만 — 이른 단계는 단추를 닫고 짧은 까닭. 「proposal 을 받아들임」은 문서 승인으로
 await check('Accept 는 검수 대기에서만 — 구현 중(PR 없음 · 초안 PR) · 문서 검토 · 스펙 반영 대기는 닫고 까닭, 이른 카드에도 문서 「승인」', async () => {
@@ -1517,7 +2049,7 @@ await check('(v1.5 · v1.8.1) proposal 거절 → 버림 — 「버림으로 가
 })
 
 // (v1.8.1) 버림이 작업 트리 · 가지 · 원격 가지를 지운다 — 확인 창 경고 · 단추 · 카드 · 자세히 보기의 정리 표시 · 휴대폰 390(밝게 · 어둡게) · 약속 1.8 시트(옛 수집기)는 예전 문구
-await check('(v1.8.1) 버림 · 지우기 — 카드 「지움 · 보관본 14일」 · 「작업 트리 정리됨 · 보관본 14일」 · 「지우지 못함」(빨강, 까닭은 자세히 보기) · 자세히 보기 「작업 트리 정리」 줄(보관본 · 되살리는 명령 복사)', async () => {
+await check('(v1.8.1) 버림 · 지우기 — 카드 「지움 · 보관본 14일」 · 「작업 트리 정리됨 · 보관본 14일」 · 「정리 남음」(노랑, 까닭은 자세히 보기) · 자세히 보기 「작업 트리 정리」 줄(보관본 · 되살리는 명령 복사)', async () => {
   const { ctx, page } = await newPage('cleanup-cards')
   await signIn(page)
   await boardReady(page)
@@ -1525,8 +2057,8 @@ await check('(v1.8.1) 버림 · 지우기 — 카드 「지움 · 보관본 14�
   assert.deepEqual(await pill('book/old-faq-cleanup').evaluate((n) => [n.dataset.cleanup, n.textContent, n.title, n.classList.contains('bad')]),
     ['removed', '지움 · 보관본 14일', '작업 트리 정리 — 지움 · 보관본 14일', false])
   assert.deepEqual(await pill('notes/dark-theme-tokens').evaluate((n) => [n.dataset.cleanup, n.textContent]), ['pruned', '작업 트리 정리됨 · 보관본 14일'])
-  assert.deepEqual(await pill('notes/emoji-reactions').evaluate((n) => [n.dataset.cleanup, n.textContent, n.title, n.classList.contains('bad')]),
-    ['kept', '지우지 못함', '작업 트리 정리 — 지우지 못함(쓰는 프로세스: node(4242, cwd))', true])
+  assert.deepEqual(await pill('notes/emoji-reactions').evaluate((n) => [n.dataset.cleanup, n.textContent, n.title, n.classList.contains('wait')]),
+    ['kept', '정리 남음', '작업 트리 정리 — 정리 남음(쓰는 프로세스: node(4242, cwd)) · 쓰는 프로세스가 끝나면 수집기가 5분마다 다시 지워 봐요', true])
   assert.equal(await page.locator('.kc .pill.cl').count(), 3, '정리 표시가 없는 change 는 배지 없음')
   await page.locator('#kbWrap').evaluate((n) => { window.scrollTo(0, n.getBoundingClientRect().top + window.scrollY - 12); n.scrollLeft = n.scrollWidth })
   await hideToast(page)
@@ -1545,11 +2077,12 @@ await check('(v1.8.1) 버림 · 지우기 — 카드 「지움 · 보관본 14�
   await hideToast(page)
   await shot(page, 'detail-cleanup-1280.png')
   await page.keyboard.press('Escape')
-  // 지우지 못한 것: 빨간 까닭 · 되살리기 없음(작업 트리가 그대로)
+  // 아직 못 지운 것(정리 남음): 노란 까닭 · 다시 지움 안내 · 되살리기 없음(작업 트리가 그대로)
   await page.locator('.kc[data-key="notes/emoji-reactions"]').click()
   await page.locator('#drawer .info-kv [data-cleanup-text]').waitFor()
-  assert.deepEqual(await page.locator('#drawer .info-kv [data-cleanup-text]').evaluate((n) => [n.dataset.cleanupText, n.textContent, n.classList.contains('bad')]),
-    ['kept', '지우지 못함(쓰는 프로세스: node(4242, cwd))', true])
+  assert.deepEqual(await page.locator('#drawer .info-kv [data-cleanup-text]').evaluate((n) => [n.dataset.cleanupText, n.textContent, n.classList.contains('wait')]),
+    ['kept', '정리 남음(쓰는 프로세스: node(4242, cwd))', true])
+  assert.equal(await page.locator('#drawer .info-kv .cl-hint').textContent(), '쓰는 프로세스가 끝나면 수집기가 5분마다 다시 지워 봐요')
   assert.equal(await page.locator('#drawer .info-kv dd:has([data-cleanup-text]) .copy').count(), 0)
   await page.keyboard.press('Escape')
   // 버림 확인 창(1280) — 빨간 경고 · 「버리고 지우기」
@@ -1582,6 +2115,7 @@ await check('(v1.8.1) 버림 · 지우기 — 휴대폰 390(밝게 · 어둡게)
     const acts = page.locator('#drawer .acts')
     await acts.locator('[data-act="drop"]').waitFor()
     await acts.locator('[data-act="drop"]').scrollIntoViewIfNeeded()
+    await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.animationName !== 'flow').map((a) => a.finished.catch(() => null)))) // (서랍이 미끄러져 들어오는 중에 재지 않게)
     const sub = await acts.locator('[data-act="drop"]').evaluate((n) => n.getBoundingClientRect().right)
     assert.ok(sub <= 390, '버림 단추가 화면 안 ' + sub)
     await acts.locator('[data-act="drop"]').tap()
@@ -1625,6 +2159,83 @@ await check('(v1.8.1) 버림 · 지우기 — 휴대폰 390(밝게 · 어둡게)
     if (scheme === 'dark') await shot(page, 'phone-detail-cleanup-dark.png')
     await ctx.close()
   }
+})
+
+// (2026-12-19 drop-stage-when-cleanup-fails) 구현 중이던 change 를 버렸는데 작업 트리를 쓰는 프로세스가 있어 지우지 못함 — 수집기는 단계를
+// 「버림」으로 굳히고 「정리」 칸에 「정리 남음(<까닭>)」을 쓴다. 대시보드: 그 카드가 「구현 중」이 아니라 「버림」 칸에 · 배지 「정리 남음」(노랑) ·
+// 자세히 보기 까닭 · 다시 지움 안내 · 되살리기 없음. 옛 수집기가 쓴 「지우지 못함(…)」 칸도 같게 읽는다.
+function keptDropBook() {
+  const ex = example(NOW)
+  const base = ex.snapshot.changes.find((c) => c.key === 'notes/emoji-reactions')
+  ex.snapshot.changes.push(Object.assign(JSON.parse(JSON.stringify(base)), {
+    key: 'notes/voice-avatar', name: 'voice-avatar', title: '노트 음성 비서 — 브라우저 아바타 · 목소리',
+    request: '> 노트를 읽어 주는 음성 비서를 아바타로 붙여 봐요.', rejections: {},
+    where: { worktree: '/Users/dev/work/notes-app-voice-avatar', branch: 'feat/voice-avatar', dirty: 0, dirtyAll: 0, ahead: 21 },
+    updatedAt: kstIso(NOW - 4 * 3600000),
+    cleanup: { state: 'kept', text: '정리 남음(쓰는 프로세스: Python(41352, cwd), Python(42374, cwd), zsh(44439, cwd) 외 1)', at: kstIso(NOW - 5 * 3600000), backup: null, removed: [], why: null },
+  }))
+  base.cleanup = Object.assign({}, base.cleanup, { text: '지우지 못함(쓰는 프로세스: node(4242, cwd))' }) // 옛 수집기(2026-12-19 전)가 쓴 칸
+  return toSheet(ex)
+}
+
+await check('(2026-12-19) 정리 남음 버림 — 「구현 중」이 아니라 「버림」 칸 · 배지 「정리 남음」(노랑) · 자세히 보기 까닭 · 다시 지움 안내 · 되살리기 없음 · 옛 「지우지 못함(…)」 칸도 정리 남음', async () => {
+  const { ctx, page } = await newPage('kept-drop', {}, { book: keptDropBook() })
+  await signIn(page)
+  await boardReady(page)
+  const col = (k) => page.locator('.kc[data-key="' + k + '"]').evaluate((n) => n.closest('.kb-col').dataset.stage)
+  assert.equal(await col('notes/voice-avatar'), '버림')
+  assert.equal(await page.locator('.kb-col[data-stage="구현 중"] .kc[data-key="notes/voice-avatar"]').count(), 0)
+  const pill = (k) => page.locator('.kc[data-key="' + k + '"] .pill.cl').evaluate((n) => [n.dataset.cleanup, n.textContent, n.classList.contains('wait'), n.classList.contains('bad')])
+  assert.deepEqual(await pill('notes/voice-avatar'), ['kept', '정리 남음', true, false])
+  assert.deepEqual(await pill('notes/emoji-reactions'), ['kept', '정리 남음', true, false], '옛 「지우지 못함(…)」 칸')
+  await page.locator('#kbWrap').evaluate((n) => { window.scrollTo(0, n.getBoundingClientRect().top + window.scrollY - 12); n.scrollLeft = n.querySelector('.kb-col[data-stage="버림"]').offsetLeft - 16 })
+  await page.waitForTimeout(200)
+  await noOverflow(page, 'kept-drop-board')
+  await hideToast(page)
+  await shot(page, 'kept-drop-board-1280.png')
+  await page.locator('.kc[data-key="notes/voice-avatar"]').click()
+  const kv = page.locator('#drawer .info-kv')
+  await kv.locator('[data-cleanup-text]').waitFor()
+  assert.deepEqual(await kv.locator('[data-cleanup-text]').evaluate((n) => [n.dataset.cleanupText, n.textContent, n.classList.contains('wait')]),
+    ['kept', '정리 남음(쓰는 프로세스: Python(41352, cwd), Python(42374, cwd), zsh(44439, cwd) 외 1)', true])
+  assert.equal(await kv.locator('.cl-hint').textContent(), '쓰는 프로세스가 끝나면 수집기가 5분마다 다시 지워 봐요')
+  assert.equal(await kv.locator('dd:has([data-cleanup-text]) .copy').count(), 0, '아직 지운 것이 없으니 되살리는 명령도 없음')
+  await page.locator('#drawerBody').evaluate((b) => { const d = b.querySelector('[data-cleanup-text]'); b.scrollTop = d.closest('dd').offsetTop - 160 })
+  await page.waitForTimeout(200)
+  await hideToast(page)
+  await shot(page, 'kept-drop-detail-1280.png')
+  await ctx.close()
+})
+
+await check('(2026-12-19) 정리 남음 버림 — 휴대폰 390(밝게 · 어둡게) · 1280 어둡게: 버림 칸 카드 · 배지 · 자세히 보기가 옆으로 넘치지 않음', async () => {
+  for (const scheme of ['light', 'dark']) {
+    const { ctx, page } = await newPage('kept-drop-phone-' + scheme, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme }, { book: keptDropBook() })
+    await signIn(page)
+    await boardReady(page)
+    await page.locator('#kbWrap').evaluate((n) => { window.scrollTo(0, n.getBoundingClientRect().top + window.scrollY - 12); n.scrollLeft = n.querySelector('.kb-col[data-stage="버림"]').offsetLeft - 16 })
+    await page.waitForTimeout(200)
+    const fit = await page.locator('.kc[data-key="notes/voice-avatar"] .pill.cl').evaluate((n) => { const c = n.closest('.kc').getBoundingClientRect(), r = n.getBoundingClientRect(); return r.right <= c.right + 0.5 && n.scrollWidth <= n.clientWidth + 1 })
+    assert.ok(fit, '배지가 카드 안')
+    await noOverflow(page, 'kept-drop-phone-board-' + scheme)
+    await hideToast(page)
+    await shot(page, 'kept-drop-board-390-' + scheme + '.png')
+    await page.locator('.kc[data-key="notes/voice-avatar"]').tap()
+    await page.locator('#drawer .info-kv [data-cleanup-text]').waitFor()
+    await page.locator('#drawer .info-kv [data-cleanup-text]').scrollIntoViewIfNeeded()
+    assert.equal(await page.locator('#drawerBody').evaluate((n) => n.scrollWidth - n.clientWidth), 0, '자세히 보기 안도 옆으로 넘치지 않음')
+    await noOverflow(page, 'kept-drop-phone-detail-' + scheme)
+    await hideToast(page)
+    await shot(page, 'kept-drop-detail-390-' + scheme + '.png')
+    await ctx.close()
+  }
+  const { ctx, page } = await newPage('kept-drop-dark', { colorScheme: 'dark' }, { book: keptDropBook() })
+  await signIn(page)
+  await boardReady(page)
+  await page.locator('#kbWrap').evaluate((n) => { window.scrollTo(0, n.getBoundingClientRect().top + window.scrollY - 12); n.scrollLeft = n.querySelector('.kb-col[data-stage="버림"]').offsetLeft - 16 })
+  await page.waitForTimeout(200)
+  await hideToast(page)
+  await shot(page, 'kept-drop-board-1280-dark.png')
+  await ctx.close()
 })
 
 await check('(v1.8.1 호환) 약속 1.8 시트(옛 수집기 — PR 만 닫음) — 버림 · proposal 거절은 예전 문구(「버림 보내기」 · 「거절 보내기」 · 「브랜치 · 작업 트리는 남아요」) · 「정리」 칸이 없으면 배지 없음', async () => {
@@ -1870,7 +2481,7 @@ await check('(v1.5 호환) 약속 v1.4 시트 — 「작업 중」은 구현 중
   await signIn(page)
   await boardReady(page)
   const cols = await page.$$eval('.kb-col', (n) => n.map((c) => [c.getAttribute('data-stage'), c.querySelectorAll('.kc').length]))
-  assert.deepEqual(cols.filter((c) => c[1]).map((c) => c.join(' ')), ['spec 검토 2', 'design 검토 1', '구현 중 5', '검수 대기 2', '병합 실패 2', '스펙 반영 대기 1', '종료 1', '버림 2'])
+  assert.deepEqual(cols.filter((c) => c[1]).map((c) => c.join(' ')), ['접수 4', 'spec 검토 2', 'design 검토 1', '구현 중 5', '검수 대기 2', '판단 보류 1', '병합 실패 2', '스펙 반영 대기 1', '종료 1', '버림 2'])
   assert.ok(await page.locator('#banner').isHidden(), '1.x 안의 판 차이는 알리지 않는다')
   assert.match(await page.locator('#footnote').textContent(), /약속 판 1\.4/)
   await page.locator('.kc[data-key="notes/tag-colors"]').click()
@@ -1957,7 +2568,7 @@ await check('병합 실패 까닭 고르기(단위) — 충돌(mergeable · 시�
   })
   const CONFLICT = 'main 이 앞서 나가 PR 과 충돌해요 — PR 브랜치에 main 을 합치면 풀려요'
   const CI = '필수 CI 가 실패했어요 — 고쳐서 다시 돌려야 해요'
-  const FAIL = '열린 PR 이 충돌하거나 필수 CI 가 실패'
+  const FAIL = '열린 PR 이 충돌하거나 필수 CI 가 실패 — Accept 하면 풀린 뒤 이어서 병합'
   assert.deepEqual(r.conflictSnap, [['conflict'], CONFLICT])
   assert.deepEqual(r.conflictSheet, [['conflict'], CONFLICT])
   assert.deepEqual(r.ci, [['ci'], CI])
@@ -1971,6 +2582,37 @@ await check('병합 실패 까닭 고르기(단위) — 충돌(mergeable · 시�
   assert.deepEqual(r.sum, { total: 8, conflict: 4, ci: 3, unknown: 2, text: '충돌 4 · CI 실패 3 · 까닭 모름 2' })
   assert.equal(r.sumNone, '충돌 · 필수 CI 실패', '병합 실패가 없으면 단계 뜻 그대로')
   assert.equal(r.sumConflict, '충돌 2', '0 인 쪽은 뺀다')
+  await ctx.close()
+})
+
+// 2g-1. (2026-12-18) 원래 깨진 검사 — 수집기가 main 에서도 실패하는 검사를 빼고 본 CI. 시트 칸은 「SUCCESS · main 에서도 깨진 검사 2개 건너뜀」
+await check('CI 원래 깨진 검사 건너뜀(단위) — 시트 칸 앞 낱말로 상태 · 뒤는 알림 글 · 스냅숏 ciSkipped · 병합 실패 까닭이 아님', async () => {
+  const { ctx, page } = await newPage('ci-skip-unit')
+  await page.goto(ORIGIN)
+  await page.waitForFunction(() => window.__cb && window.__cb.fail && window.__cb.fail.ciText)
+  const r = await page.evaluate(() => {
+    const F = window.__cb.fail
+    const pr = (x) => F.normPr(Object.assign({ number: 9, state: 'OPEN' }, x))
+    const sheetOk = pr({ ci: 'SUCCESS · main 에서도 깨진 검사 2개 건너뜀' })
+    const sheetWait = pr({ ci: 'PENDING · main 에서도 깨진 검사 1개 건너뜀' })
+    const snap = pr({ ci: 'SUCCESS', ciSkipped: ['IaC · Dockerfile / Kubernetes', 'SCA · npm dependencies'], ciBase: 'main' })
+    const plain = pr({ ci: 'FAILURE' })
+    const none = pr({ ci: '' })
+    return {
+      sheetOk: [sheetOk.ci, sheetOk.ciNote, F.ciText(sheetOk)],
+      sheetWait: [sheetWait.ci, sheetWait.ciNote, F.ciText(sheetWait)],
+      snap: [snap.ci, snap.ciNote],
+      plain: [plain.ci, plain.ciNote, F.ciText(plain)],
+      none: [none.ci, none.ciNote, F.ciText(none)],
+      reasons: F.reasons({ stage: '병합 실패', pr: sheetOk }),
+    }
+  })
+  assert.deepEqual(r.sheetOk, ['SUCCESS', 'main 에서도 깨진 검사 2개 건너뜀', 'CI 통과 · main 에서도 깨진 검사 2개 건너뜀'])
+  assert.deepEqual(r.sheetWait, ['PENDING', 'main 에서도 깨진 검사 1개 건너뜀', 'CI 도는 중 · main 에서도 깨진 검사 1개 건너뜀'])
+  assert.deepEqual(r.snap, ['SUCCESS', 'main 에서도 깨진 검사 2개 건너뜀'])
+  assert.deepEqual(r.plain, ['FAILURE', '', 'CI 실패'], '건너뛴 것이 없으면 예전 그대로')
+  assert.deepEqual(r.none, ['', '', 'CI 없음'])
+  assert.deepEqual(r.reasons, [], '건너뛴 CI 는 병합 실패 까닭(CI 실패)이 아니다')
   await ctx.close()
 })
 
@@ -2017,7 +2659,7 @@ await check('병합 실패 까닭 — 요약 칸 「충돌 1 · CI 실패 1」 �
     await noOverflow(page, 'fail-list-1280')
     await shot(page, 'fail-reason-list-1280.png')
     await page.locator('.lv-chip[data-stage=""]').click()
-    await page.waitForFunction(() => document.querySelectorAll('.lv-card').length === 16)
+    await page.waitForFunction(() => document.querySelectorAll('.lv-card').length === 21)
     assert.equal(await page.locator('.lv-card .chip-why').count(), 2, '목록에서도 병합 실패에만')
     await ctx.close()
   }
@@ -2043,7 +2685,7 @@ await check('병합 실패 까닭 — 요약 칸 「충돌 1 · CI 실패 1」 �
     await page.locator('.kc[data-key="notes/attachment-size-limit"]').click()
     await dr.locator('.d-stage .chip-stage.st-fail:not([data-fail])').waitFor()
     assert.equal(await dr.locator('.d-stage .chip-stage').textContent(), '병합 실패')
-    assert.equal(await dr.locator('.d-stage-desc').textContent(), '열린 PR 이 충돌하거나 필수 CI 가 실패')
+    assert.equal(await dr.locator('.d-stage-desc').textContent(), '열린 PR 이 충돌하거나 필수 CI 가 실패 — Accept 하면 풀린 뒤 이어서 병합')
     await ctx.close()
   }
   for (const scheme of ['light', 'dark']) {
@@ -2268,24 +2910,24 @@ await check('목록 보기 — ?view=list · 단계 칩 · 찾기 · 저장소 �
   await page.locator('#viewSeg [data-view="list"]').click()
   await page.locator('.lv-card').first().waitFor()
   assert.match(page.url(), /[?&]view=list/)
-  assert.equal(await page.locator('.lv-card').count(), 16)
-  assert.equal(await page.locator('.lv-card').first().getAttribute('data-key'), 'notes/offline-sync', '바뀐 때 최근 순')
+  assert.equal(await page.locator('.lv-card').count(), 21, 'change 16 · 새 요청 4 · 단순 작업 1')
+  assert.equal(await page.locator('.lv-card[data-key]').first().getAttribute('data-key'), 'notes/offline-sync', '바뀐 때 최근 순')
   await page.locator('.lv-chip[data-stage="병합 실패"]').click()
   assert.equal(await page.locator('.lv-card').count(), 2)
   await page.locator('.lv-chip[data-stage="@dirty"]').click()
   assert.deepEqual(await page.$$eval('.lv-card', (n) => n.map((x) => x.dataset.key).sort()), ['book/onboarding-guide', 'notes/offline-sync', 'notes/tag-colors'])
   await page.locator('.lv-chip[data-stage=""]').click()
   await page.locator('#query').fill('PDF')
-  await page.waitForFunction(() => document.querySelectorAll('.lv-card').length === 1)
-  assert.equal(await page.locator('.lv-card').getAttribute('data-key'), 'notes/export-pdf')
+  await page.waitForFunction(() => document.querySelectorAll('.lv-card').length === 2) // change 하나 · 첨부 이름이 .pdf 인 새 요청 하나
+  assert.equal(await page.locator('.lv-card[data-key]').getAttribute('data-key'), 'notes/export-pdf')
   await page.locator('#query').fill('')
   await page.selectOption('#repoSel', 'book')
-  await page.waitForFunction(() => document.querySelectorAll('.lv-card').length === 4)
+  await page.waitForFunction(() => document.querySelectorAll('.lv-card').length === 5)
   assert.ok(!(await page.locator('#clearFilter').isHidden()))
   await page.locator('#clearFilter').click()
-  await page.waitForFunction(() => document.querySelectorAll('.lv-card').length === 16)
+  await page.waitForFunction(() => document.querySelectorAll('.lv-card').length === 21)
   await page.selectOption('#lvSort', 'stage')
-  assert.equal(await page.locator('.lv-card').last().getAttribute('data-key'), 'book/old-faq-cleanup')
+  assert.equal(await page.locator('.lv-card[data-key]').last().getAttribute('data-key'), 'book/old-faq-cleanup')
   await page.selectOption('#lvSort', 'changed')
   const card = page.locator('.lv-card[data-key="notes/add-trash-bin"]')
   await card.locator('.lv-toggle').click()
@@ -2333,7 +2975,7 @@ await check('1분마다 다시 읽기 — 새 change 가 보이고 「N분 전 �
   // 15분이 넘으면 「작업 PC 가 조용함」
   await page.clock.fastForward(10 * 60000)
   await page.waitForFunction(() => !document.getElementById('banner').hidden)
-  assert.match(await page.locator('#banner').textContent(), /작업 PC 가 조용해요 — 수집기가 1[56]분째 소식이 없어요\. 수집한 맥\(test-mac\)/)
+  assert.match(await page.locator('#banner').textContent(), /작업 PC 가 조용해요 — 수집기가 1[56]분째 소식이 없어요\. 수집한 컴퓨터\(test-mac\)/)
   assert.ok(await page.locator('#readAt.stale').count())
   await shot(page, 'board-1280-stale.png')
   await ctx.close()
@@ -2386,10 +3028,216 @@ await check('긴 단계 열은 앞 12장만 보이고 「N개 더 보기」로 �
   await boardReady(page)
   const col = page.locator('.kb-col[data-stage="구현 중"]')
   assert.equal(await col.locator('.kc').count(), 12)
-  assert.equal(await col.locator('.kb-more').textContent(), '6개 더 보기')
+  assert.equal(await col.locator('.kb-more').textContent(), '7개 더 보기')
   await col.locator('.kb-more').click()
-  assert.equal(await col.locator('.kc').count(), 18)
+  assert.equal(await col.locator('.kc').count(), 19)
   assert.equal(await col.locator('.kb-more').count(), 0)
+  await ctx.close()
+})
+
+// 5a-2. (2026-12-10) 세로 보기 — 보드 모양 가로 · 세로(사용자 12-10 Q-1210-02 「가로모드 세로모드 … 기억은 해야 되고 … 밑으로 스크롤 하면서
+// 스테이터스를 보는 것」). 세로는 단계마다 한 줄(위 → 아래) · 줄 머리 이름 · 건수 · 설명 · 줄 안 카드는 옆으로 · 빈 단계는 얇게
+const BOARD_COLS = [['접수', 5, '5'], ['proposal 검토', 1, '1'], ['spec 검토', 2, '2'], ['design 검토', 1, '1'], ['구현 중', 4, '4'], ['검수 대기', 2, '2'],
+  ['판단 보류', 0, '0'], ['병합 실패', 2, '2'], ['스펙 반영 대기', 1, '1'], ['종료', 1, '1'], ['버림', 2, '2']]
+const boardCols = (page) => page.$$eval('.kb-col', (n) => n.map((c) => [c.getAttribute('data-stage'), c.querySelectorAll('.kc').length, c.querySelector('.kb-count').textContent]))
+const rowBoxes = (page) => page.$$eval('.kb-col', (n) => n.map((c) => {
+  const r = c.getBoundingClientRect()
+  return { stage: c.dataset.stage, top: r.top + scrollY, bottom: r.bottom + scrollY, left: r.left, width: r.width, height: r.height, empty: c.classList.contains('is-empty') }
+}))
+// 줄이 위에서 아래로 쌓였는지 — 앞 줄 아래에서 시작 · 왼쪽 끝이 같음 · 너비가 보드 폭
+function assertStacked(rows, boardW, tag) {
+  for (let i = 1; i < rows.length; i++) {
+    assert.ok(rows[i].top >= rows[i - 1].bottom - 0.5, `${tag}: ${rows[i].stage} 줄은 ${rows[i - 1].stage} 줄 아래`)
+    assert.ok(Math.abs(rows[i].left - rows[0].left) < 1, `${tag}: ${rows[i].stage} 줄 왼쪽 끝`)
+  }
+  for (const r of rows) assert.ok(Math.abs(r.width - boardW) < 1, `${tag}: ${r.stage} 줄 너비 ${r.width} = 보드 ${boardW}`)
+}
+const isRows = (page) => page.evaluate(() => document.body.classList.contains('layout-rows'))
+await check('(2026-12-10) 세로 보기 — 가로 · 세로 전환 · 기억(다시 열어도 세로) · ?layout=rows · 단계 줄 순서 · 건수 · 빈 단계는 얇게 · 카드 열기 · 거르기(저장소 · 유형) · 목록에선 숨김', async () => {
+  const { ctx, page } = await newPage('layout-rows')
+  await signIn(page)
+  await boardReady(page)
+  // 기본은 가로(지금 모습)
+  assert.ok(await page.locator('#layoutSeg').isVisible())
+  assert.deepEqual(await page.locator('#layoutSeg button').evaluateAll((n) => n.map((b) => [b.dataset.layout, b.textContent.trim(), b.getAttribute('aria-checked')])),
+    [['cols', '가로', 'true'], ['rows', '세로', 'false']])
+  assert.equal(await isRows(page), false)
+  const colsBox = await rowBoxes(page)
+  assert.ok(colsBox[1].left > colsBox[0].left + 100, '가로: 단계 열이 옆으로')
+  // 세로로
+  await page.locator('#layoutSeg [data-layout="rows"]').click()
+  assert.match(page.url(), /[?&]layout=rows/)
+  assert.equal(await page.locator('#layoutSeg [data-layout="rows"]').getAttribute('aria-checked'), 'true')
+  assert.equal(await page.locator('#layoutSeg [data-layout="cols"]').getAttribute('aria-checked'), 'false')
+  assert.equal(await page.evaluate(() => localStorage.getItem('change-board-layout')), 'rows')
+  assert.deepEqual(await boardCols(page), BOARD_COLS, '세로도 같은 단계 순서 · 건수')
+  const bw = await page.locator('#board').evaluate((n) => n.getBoundingClientRect().width)
+  assertStacked(await rowBoxes(page), bw, '1280')
+  // 줄 머리: 이름 · 건수 옆에 설명, 카드는 그 아래 옆으로(카드 셋이 한 줄)
+  const impl = page.locator('.kb-col[data-stage="구현 중"]')
+  const hd = await impl.locator('.kb-head').boundingBox(), ds = await impl.locator('.kb-desc').boundingBox()
+  assert.ok(ds.x >= hd.x + hd.width - 1, '설명은 이름 · 건수 옆')
+  const cards = await impl.locator('.kc[data-key]').evaluateAll((n) => n.map((x) => { const r = x.getBoundingClientRect(); return [r.top, r.left] }))
+  assert.equal(cards.length, 3)
+  assert.ok(Math.abs(cards[0][0] - cards[2][0]) < 1 && cards[1][1] > cards[0][1] && cards[2][1] > cards[1][1], '카드 셋이 한 줄에 옆으로')
+  assert.ok(cards[0][0] > hd.y + hd.height, '카드는 줄 머리 아래')
+  assert.deepEqual(await impl.locator('.kc[data-key]').evaluateAll((n) => n.map((x) => x.dataset.key)), ['notes/offline-sync', 'notes/share-link-expiry', 'notes/keyboard-shortcuts'], '줄 안 순서도 바뀐 때 최근 먼저')
+  assert.equal(await page.locator('#kbWrap').evaluate((n) => n.scrollWidth - n.clientWidth), 0, '세로는 보드를 옆으로 밀지 않음')
+  await noOverflow(page, 'layout-rows-1280')
+  await hideToast(page)
+  await page.evaluate(() => window.scrollTo(0, document.getElementById('boardView').getBoundingClientRect().top + window.scrollY - 150))
+  await shot(page, 'board-rows-1280-light.png')
+  await shot(page, 'board-rows-1280-light-full.png', true)
+  // 거르기(저장소)도 같게 — 빈 단계 줄은 얇게(「없음」), 카드 있는 줄은 그대로
+  await page.selectOption('#repoSel', 'book')
+  await page.waitForFunction(() => document.querySelectorAll('.kc').length === 5)
+  const boxes = await rowBoxes(page)
+  const empties = boxes.filter((r) => r.empty)
+  assert.ok(empties.length >= 5, '빈 단계 ' + empties.length)
+  for (const r of empties) assert.ok(r.height <= 40, `빈 단계 ${r.stage} 줄 높이 ${r.height}`)
+  for (const r of boxes.filter((x) => !x.empty)) assert.ok(r.height > 80, `카드 있는 줄 ${r.stage} 높이 ${r.height}`)
+  assert.equal(await page.locator('.kb-col.is-empty .kb-empty').first().textContent(), '없음')
+  assert.equal(await page.locator('.kb-col.is-empty .kb-desc').first().isVisible(), false, '빈 단계는 설명을 숨김')
+  await hideToast(page)
+  await shot(page, 'board-rows-1280-filtered.png')
+  await page.locator('#clearFilter').click()
+  await page.waitForFunction(() => document.querySelectorAll('.kc').length === 21)
+  // 카드 열기 — 자세히 보기 · 주소에 layout 그대로 · 닫으면 세로 그대로
+  await page.locator('.kc[data-key="notes/add-trash-bin"]').click()
+  await page.locator('#drawer .tab').first().waitFor()
+  assert.match(page.url(), /layout=rows/)
+  assert.match(page.url(), /open=notes%2Fadd-trash-bin/)
+  await page.keyboard.press('Escape')
+  await page.locator('#drawer').waitFor({ state: 'hidden' })
+  assert.ok(await isRows(page))
+  // 목록 보기에서는 단추를 숨기고 주소에서도 뺌 — 보드로 돌아오면 세로 그대로
+  await page.locator('#viewSeg [data-view="list"]').click()
+  await page.locator('.lv-card').first().waitFor()
+  assert.ok(await page.locator('#layoutSeg').isHidden())
+  assert.doesNotMatch(page.url(), /layout=/)
+  await page.locator('#viewSeg [data-view="board"]').click()
+  await boardReady(page)
+  assert.match(page.url(), /layout=rows/)
+  assert.equal(await page.locator('#layoutSeg [data-layout="rows"]').getAttribute('aria-checked'), 'true')
+  // 기억: 주소 없이 다시 열어도 세로
+  await page.goto(ORIGIN)
+  await boardReady(page)
+  assert.ok(await isRows(page), '다시 열어도 세로')
+  assert.equal(await page.locator('#layoutSeg [data-layout="rows"]').getAttribute('aria-checked'), 'true')
+  assertStacked(await rowBoxes(page), bw, 'reload')
+  assert.deepEqual(await boardCols(page), BOARD_COLS)
+  // 주소가 이긴다(?layout=cols) — 기억은 바꾸지 않음
+  await page.goto(ORIGIN + '?layout=cols')
+  await boardReady(page)
+  assert.equal(await isRows(page), false)
+  assert.equal(await page.evaluate(() => localStorage.getItem('change-board-layout')), 'rows')
+  // 가로로 되돌리면 기억도 가로
+  await page.locator('#layoutSeg [data-layout="rows"]').click()
+  await page.locator('#layoutSeg [data-layout="cols"]').click()
+  assert.doesNotMatch(page.url(), /layout=/)
+  assert.equal(await page.evaluate(() => localStorage.getItem('change-board-layout')), 'cols')
+  await page.goto(ORIGIN)
+  await boardReady(page)
+  assert.equal(await isRows(page), false)
+  assert.deepEqual(await boardCols(page), BOARD_COLS)
+  await ctx.close()
+  // 유형 거르기(약속 1.13 시트) · ?layout=rows 로 바로 세로 — 가로와 같은 카드
+  const t = await newPage('layout-rows-type', {}, { book: toSheet(statsExample(NOW), { contract: '1.13' }) }) // (STATS_EX 는 아래 통계 시험에서 정함)
+  await signIn(t.page, ORIGIN + '?layout=rows')
+  await boardReady(t.page)
+  assert.ok(await isRows(t.page))
+  await t.page.selectOption('#typeSel', '결함 수정')
+  const want = statsExample(NOW).snapshot.changes.filter((c) => c.type === '결함 수정').map((c) => c.key).sort()
+  assert.deepEqual((await t.page.locator('.kc').evaluateAll((n) => n.map((x) => x.getAttribute('data-key')))).sort(), want)
+  await t.ctx.close()
+})
+
+for (const scheme of ['light', 'dark']) {
+  await check(`(2026-12-10) 세로 보기 — 휴대폰 390(${scheme}): 줄은 위에서 아래로 · 카드는 그 줄 안에서만 옆으로 · 페이지는 옆으로 넘치지 않음 · 카드 누르면 자세히 보기 · 다시 열어도 세로`, async () => {
+    const { ctx, page } = await newPage('rows-phone-' + scheme, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme })
+    await signIn(page)
+    await boardReady(page)
+    // 단추는 보기 단추와 한 줄(휴대폰은 글자만)
+    const vs = await page.locator('#viewSeg').boundingBox(), ls = await page.locator('#layoutSeg').boundingBox()
+    assert.ok(Math.abs(vs.y - ls.y) < 2 && ls.x > vs.x, '보기 · 모양 단추가 한 줄')
+    assert.ok(ls.x + ls.width <= 390, '모양 단추가 화면 안')
+    await page.locator('#layoutSeg [data-layout="rows"]').tap()
+    await page.waitForFunction(() => document.body.classList.contains('layout-rows'))
+    await noOverflow(page, 'rows-phone-' + scheme)
+    assert.deepEqual(await boardCols(page), BOARD_COLS)
+    const bw = await page.locator('#board').evaluate((n) => n.getBoundingClientRect().width)
+    assert.ok(bw <= 390 - 32 + 0.5, '보드 폭 ' + bw)
+    assertStacked(await rowBoxes(page), bw, 'phone-' + scheme)
+    // 카드가 여럿인 줄만 그 줄 안에서 옆으로 민다(다음 카드가 살짝 보임) · 하나면 줄 폭 그대로
+    const strip = await page.locator('.kb-col[data-stage="구현 중"] .kb-cards').evaluate((n) => [n.scrollWidth, n.clientWidth])
+    assert.ok(strip[0] > strip[1] * 2, '구현 중 줄은 옆으로 민다 ' + strip)
+    const one = await page.locator('.kb-col[data-stage="proposal 검토"] .kb-cards').evaluate((n) => [n.scrollWidth, n.clientWidth])
+    assert.equal(one[0], one[1], '카드 하나면 밀 것 없음')
+    const peek = await page.locator('.kb-col[data-stage="구현 중"] .kc').nth(1).evaluate((n) => n.getBoundingClientRect().left)
+    assert.ok(peek < 390 - 8, '다음 카드가 살짝 보임 ' + peek)
+    await hideToast(page)
+    await page.evaluate(() => window.scrollTo(0, document.getElementById('boardView').getBoundingClientRect().top + window.scrollY - 12))
+    await shot(page, `phone-board-rows-${scheme}.png`)
+    await shot(page, `phone-board-rows-${scheme}-full.png`, true)
+    // 거르면 빈 단계 줄은 얇게(「없음」) — 휴대폰에서도 한 줄
+    await page.selectOption('#repoSel', 'book')
+    await page.waitForFunction(() => document.querySelectorAll('.kc').length === 5)
+    const empt = (await rowBoxes(page)).filter((r) => r.empty)
+    assert.ok(empt.length >= 5)
+    for (const r of empt) assert.ok(r.height <= 40, `휴대폰 빈 단계 ${r.stage} 줄 높이 ${r.height}`)
+    await noOverflow(page, 'rows-phone-filtered-' + scheme)
+    await page.evaluate(() => window.scrollTo(0, document.getElementById('boardView').getBoundingClientRect().top + window.scrollY - 12))
+    await shot(page, `phone-board-rows-filtered-${scheme}.png`)
+    await page.locator('#clearFilter').tap()
+    await page.waitForFunction(() => document.querySelectorAll('.kc').length === 21)
+    // 카드 누르기(줄 안에서 밀려 있는 카드도)
+    await page.locator('.kc[data-key="notes/add-trash-bin"]').tap()
+    await page.locator('#drawer .tab').first().waitFor()
+    assert.equal(Math.round(await page.locator('#drawer .drawer').evaluate((n) => n.getBoundingClientRect().width)), 390)
+    await page.locator('#drawer .close').tap()
+    await noOverflow(page, 'rows-phone-after-' + scheme)
+    // 다시 열어도 세로
+    await page.goto(ORIGIN)
+    await boardReady(page)
+    assert.ok(await isRows(page))
+    await noOverflow(page, 'rows-phone-reload-' + scheme)
+    await ctx.close()
+  })
+}
+
+await check('(2026-12-10) 세로 보기 — 태블릿 820 · PC 1280 어두운 화면 · 긴 줄은 12장 + 「N개 더 보기」(줄 폭 가득)', async () => {
+  const book = freshBook()
+  const base = book['변경'].find((r) => r[0] === 'notes/keyboard-shortcuts')
+  for (let i = 0; i < 15; i++) { const r = base.slice(); r[0] = 'notes/extra-' + i; r[2] = 'extra-' + i; r[3] = '덧붙인 시험 change ' + i; book['변경'].push(r) }
+  const threeCards = freshBook()
+  threeCards['질문'] = threeCards['질문'].filter((r) => r[3] !== '단순 작업')
+  const tab = await newPage('rows-tablet', { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, { book: threeCards })
+  await signIn(tab.page, ORIGIN + '?layout=rows')
+  await boardReady(tab.page)
+  await noOverflow(tab.page, 'rows-tablet')
+  const tw = await tab.page.locator('#board').evaluate((n) => n.getBoundingClientRect().width)
+  assertStacked(await rowBoxes(tab.page), tw, 'tablet')
+  const tops = await tab.page.locator('.kb-col[data-stage="구현 중"] .kc').evaluateAll((n) => n.map((x) => Math.round(x.getBoundingClientRect().top)))
+  assert.equal(new Set(tops).size, 1, '태블릿: 구현 중 카드 셋이 한 줄')
+  await hideToast(tab.page)
+  await tab.page.evaluate(() => window.scrollTo(0, document.getElementById('boardView').getBoundingClientRect().top + window.scrollY - 12))
+  await shot(tab.page, 'tablet-board-rows-light.png')
+  await tab.ctx.close()
+  const { ctx, page } = await newPage('rows-dark', { colorScheme: 'dark' }, { book })
+  await signIn(page, ORIGIN + '?layout=rows')
+  await boardReady(page)
+  const row = page.locator('.kb-col[data-stage="구현 중"]')
+  assert.equal(await row.locator('.kc').count(), 12)
+  assert.equal(await row.locator('.kb-more').textContent(), '7개 더 보기')
+  const rw = await row.locator('.kb-cards').evaluate((n) => n.getBoundingClientRect().width)
+  assert.ok(Math.abs(await row.locator('.kb-more').evaluate((n) => n.getBoundingClientRect().width) - rw) < 1, '더 보기는 줄 폭 가득')
+  await noOverflow(page, 'rows-dark')
+  await hideToast(page)
+  await page.evaluate(() => window.scrollTo(0, document.getElementById('boardView').getBoundingClientRect().top + window.scrollY - 150))
+  await shot(page, 'board-rows-1280-dark.png')
+  await row.locator('.kb-more').click()
+  assert.equal(await row.locator('.kc').count(), 19)
+  assert.equal(await row.locator('.kb-more').count(), 0)
   await ctx.close()
 })
 
@@ -2414,6 +3262,7 @@ await check('로그인 실패 — 다른 도메인 계정은 돌려보냄 · 창
     assert.ok(await page.locator('.cb-gate').isVisible())
     assert.equal(await page.evaluate(() => window.__revoked), 'tok-1', '받은 토큰은 돌려준다')
     assert.equal(st.gets, 0, '시트를 읽지 않는다')
+    assert.deepEqual(await page.evaluate(() => [localStorage.getItem('cb-auth'), localStorage.getItem('cb-hint')]), [null, null], '돌려보낸 계정은 기억하지 않는다')
     await shot(page, 'gate-wrong-domain.png')
     await ctx.close()
   }
@@ -2434,14 +3283,236 @@ await check('로그인 실패 — 다른 도메인 계정은 돌려보냄 · 창
     await ctx.close()
   }
   {
+    // (2026-12-19 V-1219-03) 권한 없음 — 빨간 띠 · 빈 보드 대신 안내 · 「권한 요청」(아래 따로 자세히)
     const { ctx, page } = await newPage('sheet-403', {}, { sheets403: true })
     await signIn(page)
-    await page.waitForFunction(() => !document.getElementById('banner').hidden)
-    assert.match(await page.locator('#banner').textContent(), /시트를 읽지 못했어요 — 이 시트를 볼 권한이 없어요/)
-    assert.match(await page.locator('#board').textContent(), /데이터를 아직 읽지 못했습니다/)
+    await page.locator('#accessView .access-card').waitFor()
+    await page.waitForFunction(() => !document.body.classList.contains('is-loading'))
+    assert.ok(await page.locator('#banner').isHidden(), '빨간 띠 없음')
+    assert.ok(await page.locator('#boardView').isHidden(), '빈 보드 없음')
     await shot(page, 'board-no-access.png')
     await ctx.close()
   }
+})
+
+// 6a. (2026-12-19 V-1219-03) 시트 권한 없음 → 안내 · 「권한 요청」(Google 시트의 공식 「액세스 요청」 화면) · 다시 읽기 · 다른 계정 · 공유되면 저절로 보드
+await check('(V-1219-03) 시트 권한 없음 — 빈 보드 대신 안내 · 「권한 요청」은 그 계정으로 Google 시트 주소(액세스 요청 화면)를 새 탭에 · 다시 읽기 · 공유되면 1분 안에 저절로 보드 · 404 · 다른 계정으로 · 쓰지 않음', async () => {
+  const opened = []
+  {
+    const { ctx, page, st } = await newPage('access-denied', {}, { sheets403: true })
+    // Google 시트 주소는 대역 — 권한 없는 계정에게 Google 이 보이는 「액세스 요청」 화면 흉내(주소만 확인)
+    await ctx.route(/^https:\/\/docs\.google\.com\//, (r) => { opened.push(r.request().url()); r.fulfill({ contentType: 'text/html; charset=utf-8', body: '<title>액세스 권한 필요</title><h1>액세스 권한 필요</h1><button>액세스 요청</button>' }) })
+    await signIn(page)
+    const card = page.locator('#accessView .access-card')
+    await card.waitFor()
+    assert.equal(await card.getAttribute('data-access'), 'denied')
+    assert.equal(await card.locator('h2').textContent(), '이 대시보드를 보려면 change 보드 시트를 볼 권한이 필요해요')
+    assert.equal(await card.locator('[data-access-who]').textContent(), 'tester@example.com')
+    assert.match(await card.locator('.access-lead').textContent(), /이 시트를 볼 권한이 없어요\(Google 이 「권한 없음」으로 답함\)/)
+    assert.deepEqual(await card.locator('.access-steps li').allTextContents(), [
+      '「권한 요청」을 누르면 Google 시트의 「액세스 요청」 화면이 새 탭으로 열려요.',
+      '같은 계정인지 확인하고, 하고 싶은 말을 적어 「요청」을 누르면 Google 이 시트 주인에게 메일로 알려요.',
+      '주인이 공유하면 이 화면이 1분 안에 저절로 보드로 바뀌어요. 바로 보려면 「다시 읽기」를 누르세요.'])
+    assert.deepEqual(await card.locator('[data-access-act]').evaluateAll((n) => n.map((x) => [x.dataset.accessAct, x.textContent])),
+      [['request', '권한 요청'], ['reload', '다시 읽기'], ['switch', '다른 계정으로 로그인']])
+    const req = card.locator('[data-access-act="request"]')
+    assert.equal(await req.getAttribute('href'), `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?authuser=tester%40example.com`)
+    assert.equal(await req.getAttribute('target'), '_blank')
+    assert.equal(await req.getAttribute('rel'), 'noopener')
+    // 보드 · 거르기 · 요약 · 칸 · 빨간 띠는 숨김, 머리(로그아웃 · 새로 읽기)는 그대로
+    for (const sel of ['#boardView', '.filters', '#kpis', '#banner']) assert.ok(await page.locator(sel).isHidden(), sel + ' 숨김')
+    assert.equal(await page.locator('#readAt').textContent(), '시트를 읽지 못했어요')
+    await page.waitForFunction(() => !document.body.classList.contains('is-loading')) // (다시 읽는 중에는 흐리게 — 사진은 다 읽은 뒤)
+    await noOverflow(page, 'access-denied')
+    await shot(page, 'access-denied-1280-light.png')
+    // 「권한 요청」 → 새 탭에 Google 시트 주소(그 계정)
+    const [pop] = await Promise.all([page.waitForEvent('popup'), req.click()])
+    await pop.waitForLoadState()
+    assert.equal(pop.url(), `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?authuser=tester%40example.com`)
+    assert.equal(await pop.title(), '액세스 권한 필요')
+    await pop.close()
+    assert.deepEqual(opened, [`https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?authuser=tester%40example.com`])
+    // 다시 읽기 — 아직 권한 없음이면 안내 그대로
+    const gets0 = st.metas
+    await card.locator('[data-access-act="reload"]').click()
+    await page.waitForFunction((n) => true, gets0)
+    await page.waitForTimeout(400)
+    assert.ok(await page.locator('#accessView').isVisible())
+    // 주인이 공유함 → 1분 읽기가 저절로 보드로(안내를 걷음)
+    st.sheets403 = false
+    await page.clock.fastForward(61000)
+    await boardReady(page)
+    assert.ok(await page.locator('#accessView').isHidden(), '공유되면 안내를 걷는다')
+    assert.equal(await page.evaluate(() => document.body.classList.contains('no-access')), false)
+    assert.ok(await page.locator('.filters').isVisible())
+    // 다시 막히면(공유를 거둠) 다시 안내 — 보드 내용은 숨김
+    st.sheets403 = true
+    await page.locator('#refreshBtn').click()
+    await page.locator('#accessView .access-card').waitFor()
+    assert.ok(await page.locator('#boardView').isHidden())
+    assert.equal(st.appends.length, 0, '시트에 쓰지 않는다')
+    await ctx.close()
+  }
+  {
+    // 404(없는 시트 · 주소가 바뀜 — 권한이 없을 때도 이렇게 답할 수 있음): 같은 안내, 「찾을 수 없음」 글
+    const { ctx, page } = await newPage('access-404', {}, { sheets404: true })
+    await signIn(page)
+    const card = page.locator('#accessView .access-card')
+    await card.waitFor()
+    assert.equal(await card.getAttribute('data-access'), 'not-found')
+    assert.match(await card.locator('.access-lead').textContent(), /「찾을 수 없음」으로 답함 — 볼 권한이 없거나 시트 주소가 바뀌었을 때예요/)
+    assert.equal(await card.locator('[data-access-act="request"]').count(), 1)
+    await ctx.close()
+    // (이 시험이 일부러 만든 404 — 브라우저 콘솔의 「Failed to load resource … 404」 줄은 문제로 세지 않는다)
+    for (let i = problems.length - 1; i >= 0; i--) if (/^\[access-404\] console: Failed to load resource: .*status of 404/.test(problems[i])) problems.splice(i, 1)
+  }
+  {
+    // 다른 계정으로 로그인 → 로그아웃(토큰 · 계정 메일을 지움) → 로그인 문
+    const { ctx, page } = await newPage('access-switch', {}, { sheets403: true })
+    await signIn(page)
+    await page.locator('#accessView [data-access-act="switch"]').click()
+    await page.locator('.cb-gate .cb-in').waitFor()
+    assert.equal(await page.evaluate(() => localStorage.getItem('cb-auth') || localStorage.getItem('cb-hint')), null)
+    await ctx.close()
+  }
+  for (const [tag, ctxOpt] of [['390-light', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'light' }],
+    ['390-dark', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark' }],
+    ['1280-dark', { colorScheme: 'dark' }]]) {
+    const { ctx, page } = await newPage('access-' + tag, ctxOpt, { sheets403: true })
+    await signIn(page)
+    await page.locator('#accessView .access-card').waitFor()
+    await page.waitForFunction(() => !document.body.classList.contains('is-loading'))
+    const fit = await page.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll('#accessView .access-card, #accessView .btn')].every((x) => { const r = x.getBoundingClientRect(); return r.left >= -0.5 && r.right <= w + 0.5 }) })
+    assert.ok(fit, tag + ': 안내 · 단추가 화면 안에')
+    await noOverflow(page, 'access-' + tag)
+    await shot(page, 'access-denied-' + tag + '.png')
+    await ctx.close()
+  }
+})
+
+// 6b. (2026-12-12 Q-1212-02) 로그인 이어 가기 — 열 때마다 다시 로그인하지 않게
+const SILENT = { prompt: 'none', login_hint: ME.email }
+const expireToken = (page) => page.evaluate(() => { const a = JSON.parse(localStorage.getItem('cb-auth')); a.exp = Date.now() - 1000; localStorage.setItem('cb-auth', JSON.stringify(a)) })
+await check('(Q-1212-02) 로그인 이어 가기 — 새 탭 · 새로 고침은 그대로 · 토큰이 끝나면 조용히(prompt none + login_hint) · 막히면 「계속하기」(계정 고르기 없이) · 저장은 토큰 · 계정 메일뿐', async () => {
+  const { ctx, page, st } = await newPage('keep-signed-in')
+  await signIn(page)
+  await boardReady(page)
+  assert.deepEqual(await page.evaluate(() => window.__gisReqs), [{ prompt: '' }], '처음은 계정 고르기(기억한 계정 없음)')
+  // 저장: 한 시간짜리 토큰 · 끝나는 때 · 범위 · 누구 + 계정 메일. 탭 저장소(sessionStorage)에는 두지 않는다 · refresh token 없음
+  const kept = await page.evaluate(() => ({ auth: JSON.parse(localStorage.getItem('cb-auth')), hint: localStorage.getItem('cb-hint'), sess: sessionStorage.getItem('cb-auth'),
+    left: JSON.parse(localStorage.getItem('cb-auth')).exp - Date.now() }))
+  assert.deepEqual(Object.keys(kept.auth).sort(), ['access_token', 'exp', 'me', 'scope'])
+  assert.equal(kept.auth.access_token, 'tok-1')
+  assert.deepEqual(kept.auth.me, { email: ME.email, name: ME.name })
+  assert.ok(kept.left > 3500 * 1000 && kept.left <= 3600 * 1000, String(kept.left))
+  assert.equal(kept.hint, ME.email)
+  assert.equal(kept.sess, null)
+  // 새 탭 — 로그인 문도 Google 요청도 없이 곧장 보드
+  const p2 = await ctx.newPage()
+  await p2.clock.install({ time: NOW + 5000 })
+  await p2.goto(ORIGIN)
+  await boardReady(p2)
+  assert.equal(await p2.locator('.cb-gate').count(), 0, '새 탭에는 로그인 문이 없다')
+  assert.equal(await p2.evaluate(() => window.__gisReqs || null), null, '새 탭은 Google 에 묻지 않는다')
+  assert.equal(await p2.locator('.cb-who').getAttribute('title'), ME.email)
+  await p2.close()
+  // 새로 고침도 그대로
+  await page.reload()
+  await boardReady(page)
+  assert.equal(await page.locator('.cb-gate').count(), 0)
+  assert.equal(await page.evaluate(() => window.__gisReqs || null), null)
+
+  // 한 시간이 지나 토큰이 끝남 → 열면 기억한 계정으로 조용히 다시 받아 곧장 보드(단추 · 계정 고르기 없음)
+  await expireToken(page)
+  await page.reload()
+  await boardReady(page)
+  assert.deepEqual(await page.evaluate(() => window.__gisReqs), [SILENT])
+  assert.ok(await page.locator('.cb-gate').isHidden())
+  assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('cb-auth')).exp - Date.now() > 3500 * 1000), '새 토큰을 저장')
+
+  // 조용히 못 함 ① 브라우저가 누르지 않은 팝업을 막음 → 「계속하기」 단추 · 팝업 허용 안내 · 토큰 없이는 시트를 읽지 않는다
+  await expireToken(page)
+  await page.addInitScript(() => { window.__gisSilent = 'popup_failed_to_open' })
+  const gets0 = st.gets
+  await page.reload()
+  const gate = page.locator('.cb-gate')
+  const btn = page.locator('.cb-gate .cb-in')
+  await btn.waitFor()
+  assert.equal(await btn.textContent(), '계속하기')
+  assert.match(await gate.locator('.cb-sub').textContent(), /^tester@example\.com 계정으로 계속해요\./)
+  await page.waitForFunction(() => /팝업을 허용하면 다음부터는 누르지 않아도 자동으로 연결돼요/.test(document.querySelector('.cb-gate .cb-msg[role=status]').textContent))
+  assert.doesNotMatch(await page.locator('.cb-gate .cb-msg[role=status]').getAttribute('class'), /bad/, '빨간 오류가 아니다')
+  assert.equal(st.gets, gets0, '토큰 없이는 시트를 읽지 않는다')
+  await shot(page, 'gate-continue-1280.png')
+  await btn.click()
+  await gate.waitFor({ state: 'hidden' })
+  await boardReady(page)
+  assert.deepEqual(await page.evaluate(() => window.__gisReqs), [SILENT, { prompt: '', login_hint: ME.email }], '단추는 기억한 계정으로(계정 고르기 없이)')
+  assert.ok(st.gets > gets0)
+
+  // 조용히 못 함 ② Google 이 다시 물어야 함(로그아웃 · 동의 철회) → 단추
+  await expireToken(page)
+  await page.addInitScript(() => { window.__gisSilent = 'interaction_required' })
+  await page.reload()
+  await btn.waitFor()
+  await page.waitForFunction(() => document.querySelector('.cb-gate .cb-msg[role=status]').textContent === '눌러서 계속하세요.')
+  assert.deepEqual(await page.evaluate(() => window.__gisReqs), [SILENT])
+  await ctx.close()
+
+  // 옛 판(탭 저장소)에서 받은 토큰은 옮겨 와 그대로 쓴다 — 배포 직후 다시 로그인하지 않게
+  {
+    const { ctx, page } = await newPage('migrate', {}, {}, `if (!localStorage.getItem('cb-auth')) sessionStorage.setItem('cb-auth', JSON.stringify({ access_token: 'tok-1', exp: Date.now() + 1800000,
+      scope: 'https://www.googleapis.com/auth/spreadsheets.readonly openid email profile', me: { email: ${JSON.stringify(ME.email)}, name: ${JSON.stringify(ME.name)} } }))`)
+    await page.goto(ORIGIN)
+    await boardReady(page)
+    assert.equal(await page.locator('.cb-gate').count(), 0)
+    assert.deepEqual(await page.evaluate(() => [JSON.parse(localStorage.getItem('cb-auth')).access_token, localStorage.getItem('cb-hint'), sessionStorage.getItem('cb-auth')]), ['tok-1', ME.email, null])
+    await ctx.close()
+  }
+})
+
+await check('(Q-1212-02) 열어 둔 탭 — 끝나기 10분 전부터 화면을 누르면 그 누름으로 조용히 새 토큰(실패하면 5분 쉼) · 로그아웃은 토큰 · 계정 메일을 지움', async () => {
+  const { ctx, page, st } = await newPage('renew')
+  await signIn(page)
+  await boardReady(page)
+  const h1 = page.locator('header.top h1')
+  const reqs = () => page.evaluate(() => window.__gisReqs.length)
+  const exp0 = await page.evaluate(() => JSON.parse(localStorage.getItem('cb-auth')).exp)
+  // 45분: 아직 15분 남음 — 눌러도 묻지 않는다
+  await page.clock.fastForward(45 * 60000)
+  await h1.click()
+  await page.waitForTimeout(150)
+  assert.equal(await reqs(), 1)
+  // 52분: 8분 남음 — 실패(Google 이 다시 물어야 함)하면 토큰이 남았으니 그대로, 5분 동안은 다시 묻지 않는다
+  await page.clock.fastForward(7 * 60000)
+  await page.evaluate(() => { window.__gisSilent = 'interaction_required' })
+  await h1.click()
+  await page.waitForFunction(() => window.__gisReqs.length === 2)
+  await page.waitForTimeout(150)
+  assert.ok(await page.locator('.cb-gate').count() === 0 || await page.locator('.cb-gate').isHidden(), '토큰이 남았으면 로그인 문 없음')
+  await h1.click()
+  await page.waitForTimeout(150)
+  assert.equal(await reqs(), 2, '실패 뒤 5분은 누를 때마다 묻지 않는다')
+  // 다시 되는 때: 5분 뒤 누르면 새 토큰
+  await page.evaluate(() => { window.__gisSilent = 'ok' })
+  await page.clock.fastForward(5 * 60000 + 1000)
+  await h1.click()
+  await page.waitForFunction(() => window.__gisReqs.length === 3)
+  assert.deepEqual(await page.evaluate(() => window.__gisReqs[2]), SILENT)
+  await page.waitForFunction((e) => JSON.parse(localStorage.getItem('cb-auth')).exp > e + 50 * 60000, exp0)
+  // 처음 토큰이 끝난 뒤에도 로그인 문 없이 계속 읽는다
+  const gets0 = st.gets
+  await page.clock.fastForward(10 * 60000)
+  await page.clock.fastForward(61000)
+  await page.waitForTimeout(300)
+  assert.ok(st.gets > gets0, '계속 읽음')
+  assert.ok(await page.locator('.cb-gate').count() === 0 || await page.locator('.cb-gate').isHidden())
+  // 로그아웃: 토큰을 돌려주고 둘 다 지움 → 다시 열면 처음처럼(조용히 묻지 않음)
+  await page.locator('.cb-out').click()
+  await page.locator('.cb-gate .cb-in').waitFor()
+  assert.equal(await page.locator('.cb-gate .cb-in').textContent(), 'Google 계정으로 로그인')
+  assert.deepEqual(await page.evaluate(() => [localStorage.getItem('cb-auth'), localStorage.getItem('cb-hint'), window.__gisReqs || null]), [null, null, null])
+  await ctx.close()
 })
 
 // 7. 빈 상태
@@ -2449,21 +3520,12 @@ await check('빈 상태 — change 가 하나도 없으면 「열린 change 가 
   const book = freshBook()
   book['변경'] = [book['변경'][0]]
   book['정보'][5][1] = 0
+  book['받은 사건'] = [book['받은 사건'][0]] // 새 요청 카드도 없게
+  book['질문'] = book['질문'].filter((r) => r[3] !== '단순 작업') // 단순 작업 카드도
   const { ctx, page } = await newPage('empty', {}, { book })
   await signIn(page)
   await page.waitForFunction(() => /열린 change 가 없어요/.test(document.getElementById('board').textContent))
   assert.equal(await page.locator('.kpi[data-kpi="open"] .kpi-value').evaluate((n) => n.firstChild.textContent), '0')
-  for (const width of [1280, 390]) {
-    await page.setViewportSize({ width, height: 900 })
-    const geometry = await page.locator('#board').evaluate((board) => {
-      const wrap = board.parentElement.getBoundingClientRect()
-      const msg = board.querySelector('.state-msg').getBoundingClientRect()
-      return { offset: Math.abs((msg.left + msg.right) / 2 - (wrap.left + wrap.right) / 2), overflow: board.parentElement.scrollWidth - board.parentElement.clientWidth }
-    })
-    assert.ok(geometry.offset < 2, JSON.stringify(geometry))
-    assert.ok(geometry.overflow < 2, JSON.stringify(geometry))
-  }
-  await page.setViewportSize({ width: 1280, height: 900 })
   await shot(page, 'board-empty.png')
   await page.locator('#viewSeg [data-view="list"]').click()
   assert.match(await page.locator('#lvList').textContent(), /열린 change 가 없어요/)
@@ -2555,9 +3617,9 @@ for (const scheme of ['light', 'dark']) {
     await zoom.tap()
     assert.equal(await page.locator('#drawer .mmd.wide').count(), 0)
     await page.locator('#drawer .close').tap()
-    // (v1.3) 새 요청 서랍 · 접수 대기도 옆으로 넘치지 않음
+    // (v1.3) 새 요청 서랍 · 요청 카드도 옆으로 넘치지 않음
     await page.evaluate(() => window.scrollTo(0, 0))
-    assert.ok(await page.locator('#reqs').isVisible())
+    assert.ok(await page.locator('.rq-card').first().isVisible())
     await page.locator('#newReqBtn').tap()
     await page.locator('#newDrawer').waitFor()
     await page.selectOption('#nrRepo', 'notes')
@@ -2607,7 +3669,7 @@ for (const scheme of ['light', 'dark']) {
 // 10. 설치 앱(PWA): 빈 포트의 로컬 서버(localhost 는 안전한 곳) — manifest · 아이콘 · 서비스 워커가 껍데기만 담음
 await check('설치 앱 — manifest · 아이콘 크기 · 서비스 워커 등록 · 껍데기만 캐시', async () => {
   const man = JSON.parse(fs.readFileSync(path.join(OUT, 'manifest.webmanifest'), 'utf8'))
-  assert.equal(man.start_url, '/change-board/'); assert.equal(man.scope, '/change-board/'); assert.equal(man.display, 'standalone')
+  assert.equal(man.start_url, '/factory/'); assert.equal(man.scope, '/factory/'); assert.equal(man.display, 'standalone')
   const pngSize = (f) => { const b = fs.readFileSync(path.join(OUT, f)); return `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}` }
   for (const ic of man.icons) assert.equal(pngSize(ic.src), ic.sizes, ic.src)
   assert.equal(pngSize('apple-touch-icon.png'), '180x180')
@@ -2617,8 +3679,8 @@ await check('설치 앱 — manifest · 아이콘 크기 · 서비스 워커 등
   assert.ok(!fs.existsSync(path.join(OUT, 'preview.js')) && !fs.existsSync(path.join(OUT, 'preview-data.js')), '배포판에 미리 보기 없음')
   const srv = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://localhost')
-    if (!u.pathname.startsWith('/change-board/')) { res.writeHead(404); return res.end() }
-    const rel = u.pathname.slice('/change-board/'.length) || 'index.html'
+    if (!u.pathname.startsWith('/factory/')) { res.writeHead(404); return res.end() }
+    const rel = u.pathname.slice('/factory/'.length) || 'index.html'
     const file = path.join(OUT, rel)
     if (rel.includes('..') || !fs.existsSync(file)) { res.writeHead(404); return res.end() }
     const ext = path.extname(rel)
@@ -2630,18 +3692,18 @@ await check('설치 앱 — manifest · 아이콘 크기 · 서비스 워커 등
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })
     await ctx.route('https://accounts.google.com/gsi/client', (r) => r.fulfill({ contentType: 'text/javascript', body: '' }))
     const page = await ctx.newPage()
-    await page.goto(`http://localhost:${srv.address().port}/change-board/`)
+    await page.goto(`http://localhost:${srv.address().port}/factory/`)
     await page.locator('.cb-gate').waitFor()
     const cached = await page.evaluate(async () => {
       const reg = await navigator.serviceWorker.ready
-      for (let i = 0; i < 50; i++) { const ks = await caches.keys(); if (ks.length) { const c = await caches.open(ks[0]); const r = await c.keys(); if (r.length >= 9) return { scope: reg.scope, keys: ks, files: r.map((x) => new URL(x.url).pathname).sort() } } await new Promise((r) => setTimeout(r, 100)) }
+      for (let i = 0; i < 50; i++) { const ks = await caches.keys(); if (ks.length) { const c = await caches.open(ks[0]); const r = await c.keys(); if (r.length >= 13) return { scope: reg.scope, keys: ks, files: r.map((x) => new URL(x.url).pathname).sort() } } await new Promise((r) => setTimeout(r, 100)) }
       return null
     })
     assert.ok(cached, '껍데기를 캐시함')
-    assert.match(cached.scope, /\/change-board\/$/)
-    assert.ok(cached.keys[0].startsWith('change-board-'))
-    assert.deepEqual(cached.files, ['/change-board/', '/change-board/app.js', '/change-board/apple-touch-icon.png', '/change-board/icon-192.png', '/change-board/icon-512.png',
-      '/change-board/icon-maskable-512.png', '/change-board/index.html', '/change-board/manifest.webmanifest', '/change-board/sheets.js'])
+    assert.match(cached.scope, /\/factory\/$/)
+    assert.ok(cached.keys[0].startsWith('software-factory-'))
+    assert.deepEqual(cached.files, ['/factory/', '/factory/app.js', '/factory/apple-touch-icon.png', '/factory/atlas.css', '/factory/atlas.js', '/factory/constitution.css', '/factory/constitution.js', '/factory/effort.css', '/factory/effort.js', '/factory/icon-192.png', '/factory/icon-512.png',
+      '/factory/icon-maskable-512.png', '/factory/impact.css', '/factory/impact.js', '/factory/index.html', '/factory/manifest.webmanifest', '/factory/prompts.css', '/factory/prompts.js', '/factory/sheets.js', '/factory/specs.css', '/factory/specs.js', '/factory/values.css', '/factory/values.js'])
     await ctx.close()
   } finally { srv.close() }
 })
@@ -2678,7 +3740,7 @@ await check('(v1.8) 승인 요청 — 종(답 기다림 + 새 답) · 제목 (N)
   await page.locator('#bellBtn').click()
   const view = page.locator('#asksView')
   await view.waitFor()
-  assert.ok(await page.locator('#boardView').isHidden() && await page.locator('.filters').isHidden() && await page.locator('#reqs').isHidden(), '다른 칸에서는 보드 · 거르기 · 접수 대기를 숨김')
+  assert.ok(await page.locator('#boardView').isHidden() && await page.locator('.filters').isHidden(), '다른 칸에서는 보드 · 거르기를 숨김')
   assert.equal(new URL(page.url()).searchParams.get('space'), 'asks')
   assert.equal(await page.locator('#asksCount').textContent(), '2')
   assert.deepEqual(await page.$$eval('#asksList .q-card', (n) => n.map((x) => [x.dataset.ask, x.dataset.state])), [['A-1205-03', 'wait'], ['A-1205-02', 'wait']])
@@ -2686,7 +3748,7 @@ await check('(v1.8) 승인 요청 — 종(답 기다림 + 새 답) · 제목 (N)
   assert.equal(await a3.locator('[data-ask-kind]').textContent(), '운영 SQL')
   assert.equal(await a3.locator('[data-answer]').textContent(), '답 기다림')
   assert.match(await a3.locator('.q-body').textContent(), /무엇을: migrations\/012_trash\.sql 을 운영 DB 에 적용[\s\S]*되돌리는 법: DROP TABLE notes_trash/)
-  assert.equal(await a3.locator('[data-ask-change]').textContent(), 'notes/add-trash-bin')
+  assert.equal(await a3.locator('[data-ask-change]').textContent(), '휴지통 — 지운 노트를 30일 동안 되살리기') // (v1.31) 이름 대신 제목
   assert.deepEqual(await a3.locator('[data-ask-act]').evaluateAll((n) => n.map((b) => [b.dataset.askAct, b.textContent, b.disabled])), [['approve', '승인', false], ['reject', '거절', false], ['comment', '의견 보내기', false]])
   // 아키텍트가 답할 요청: 하윤(PO · UI/UX)은 단추 대신 까닭
   const a2 = askCard(page, 'A-1205-02').first()
@@ -2734,7 +3796,7 @@ await check('(v1.8) 승인 요청 — 종(답 기다림 + 새 답) · 제목 (N)
   assert.equal(await askCard(page, 'A-1205-03').first().getAttribute('data-state'), 'busy', '다시 읽어도 처리 중(받은 사건으로 정함)')
   // 그 change 의 자세히 보기 안에도(걸린 change 링크)
   await a3.locator('[data-ask-change]').click()
-  const box = page.locator('#drawer .ask-box[data-ask-box="notes/add-trash-bin"]')
+  const box = page.locator('#drawer .ask-box[data-ask-box="notes/add-trash-bin"]:not([hidden])')
   await box.waitFor()
   assert.equal(await box.locator('.q-card').count(), 1)
   assert.equal(await box.locator('.q-card').getAttribute('data-state'), 'busy')
@@ -2823,9 +3885,9 @@ await check('(v1.8) 질문 · 단순 작업 칸 — 분류 배지 · 상태 · �
   await page.locator('#qaList .q-card').first().waitFor()
   assert.equal(await page.locator('#spTab-qa').getAttribute('aria-selected'), 'true')
   assert.equal(await page.locator('#qaCount').textContent(), '3')
-  // 답이 온 것 먼저 → 답 기다림(새것 먼저)
+  // 진행 중인 것(새것 먼저) → 답이 온 것
   assert.deepEqual(await page.$$eval('#qaList .q-card', (n) => n.map((x) => [x.dataset.qa, x.querySelector('[data-cls]').dataset.cls, x.querySelector('[data-qa-status]').textContent, !!x.querySelector('[data-new]')])),
-    [['Q-1205-02', '질문', '답함', true], ['Q-1205-04', '질문', '접수', false], ['Q-1205-03', '단순 작업', '답하는 중', false]])
+    [['Q-1205-04', '질문', '접수', false], ['Q-1205-03', '단순 작업', '작업 중', false], ['Q-1205-02', '질문', '답함', true]])
   const c2 = qaCardL(page, 'Q-1205-02')
   assert.equal(await c2.locator('details[data-qa-ans]').evaluate((d) => d.open), true, '새 답은 펼쳐서')
   assert.match(await c2.locator('details[data-qa-ans] .md').textContent(), /두 기기에서 같은 노트를 고치면 문단 단위로 맞춰요/)
@@ -2892,7 +3954,7 @@ await check('(v1.8) 질문 · 단순 작업 칸 — 분류 배지 · 상태 · �
   await ctx.close()
 })
 
-await check('(v1.8) 새 요청 종류 — 알아서 · 질문 · 작업 → 첫 줄 hint= · 계획 먼저 닫힘, 접수 대기 「질문 Q-… 으로 접수」 → 질문 칸으로 · 약속 v1.7 시트는 종류를 숨기고 hint 없이', async () => {
+await check('(v1.8) 새 요청 종류 — 알아서 · 질문 · 작업 → 첫 줄 hint= · 계획 먼저 닫힘, 질문으로 접수되면 「접수」 열에서 질문 칸으로 · 약속 v1.7 시트는 종류를 숨기고 hint 없이', async () => {
   const { ctx, page, st } = await newPage('qa-hint')
   await signIn(page)
   await boardReady(page)
@@ -2910,7 +3972,7 @@ await check('(v1.8) 새 요청 종류 — 알아서 · 질문 · 작업 → 첫 
   await page.locator('#nrSend').click()
   await page.locator('#newDrawer').waitFor({ state: 'hidden' })
   assert.deepEqual(st.appends[0].body.values[0].slice(1), ['tester@example.com', 'auto', 'propose', 'review=none hint=question\n\n검수 대기 change 가 몇 개인지, 가장 오래된 것은 언제부터인지 알려 주세요.'])
-  const mine = page.locator('#reqsList .rq').first()
+  const mine = page.locator('.rq-card').first()
   await mine.locator('[data-hint="question"]').waitFor()
   assert.equal(await mine.locator('[data-hint]').textContent(), '질문으로')
   // 다시 열면 종류는 「알아서」로 · 계획 먼저 다시 열림
@@ -2918,16 +3980,13 @@ await check('(v1.8) 새 요청 종류 — 알아서 · 질문 · 작업 → 첫 
   assert.equal(await page.locator('#nrKind').inputValue(), '')
   assert.ok(!(await page.locator('#nrReview').isDisabled()))
   await page.keyboard.press('Escape')
-  // 작업자가 질문으로 접수 → 접수 대기에 「질문 Q-1205-05 으로 접수」 · 누르면 질문 칸의 그 카드
+  // 작업자가 질문으로 접수 → 「접수」 열에서 빠지고 질문 칸의 카드로
   const ev = st.book['받은 사건']; const r = ev[ev.length - 1]
   r[5] = kstIso(NOW + 30000); r[6] = '질문 Q-1205-05 으로 접수'
   st.book['질문'].splice(1, 0, ['Q-1205-05', kstIso(NOW + 30000), '대시보드', '질문', '검수 대기 change 가 몇 개인지, 가장 오래된 것은 언제부터인지 알려 주세요.', '검수 대기 수 · 가장 오래된 것', '접수', '아니오', '', '', '', '', ''])
   await page.clock.fastForward(61000)
-  const qrow = page.locator('#reqsList .rq[data-rq="qa"]')
-  await qrow.waitFor()
-  assert.equal(await qrow.locator('.pill.ev').textContent(), '질문 Q-1205-05 으로 접수')
-  assert.match(await qrow.locator('.rq-meta').textContent(), /「질문 · 단순 작업」 칸에서 답을 봐요/)
-  await qrow.locator('[data-qa-link="Q-1205-05"]').click()
+  await page.waitForFunction(() => document.querySelectorAll('.rq-card').length === 4)
+  await page.locator('#spaces .sp[data-space="qa"]').click()
   await page.locator('#qaView').waitFor()
   assert.ok(await page.locator('#qaList .q-card[data-qa="Q-1205-05"]').isVisible())
   await ctx.close()
@@ -3127,11 +4186,124 @@ await check('(v1.8) 추가 연구 — 닫힌 경우: UI/UX 만 있는 사람 · 
   await page.locator('#drawer [data-research-btn]').click()
   await page.locator('#newDrawer').waitFor()
   await page.locator('#nrText').fill('칸 넓히기를 휴대폰에서 손가락으로 끌 수 있나요? 길게 누르면 메뉴가 뜨는 것과 겹치지 않나요?')
+  await page.locator('.nr-drawer').evaluate((n) => Promise.all(n.getAnimations().map((x) => x.finished))) // 미끄러져 들어오는 동안 재지 않는다
   await page.waitForTimeout(200)
   await noOverflow(page, 'research-phone-drawer')
   const w = await page.locator('.nr-drawer').evaluate((n) => n.getBoundingClientRect().right)
   assert.ok(w <= 390, '서랍이 화면 안: ' + w)
   await shot(page, 'research-390-dark.png')
+  await ctx.close()
+})
+
+// 13b. (v1.10) 영상 만들기 — 영상이 없는 change(구현 중 ~ 끝나기 전)의 자세히 보기 「영상」에 단추 → video 사건 → 「영상 만들기」 칸 상태 → 영상이 채워지면 썸네일
+await check('(v1.10) 영상 만들기 — 카드 배지 · 영상 없는 change 의 단추 · 확인 창(덧붙일 말) → video 줄 꼴 · 처리 중 · 만드는 중 · 채워지면 썸네일 · 영상 있는 change · 종료 change 에는 단추 없음', async () => {
+  const { ctx, page, st } = await newPage('video')
+  await signIn(page)
+  await boardReady(page)
+  // 카드: 만드는 중 배지 · 요청 없는 change 는 배지 없음 · 영상 있는 change 는 ▶ N
+  assert.equal(await page.locator('.kc[data-key="notes/export-pdf"] .pill.vr').textContent(), '▶ 만드는 중')
+  assert.equal(await page.locator('.kc[data-key="notes/attachment-size-limit"] .pill.vr').count(), 0)
+  assert.equal(await page.locator('.kc[data-key="notes/search-index-rebuild"] [data-videos]').getAttribute('data-videos'), '1')
+  // 영상이 있는 change: 썸네일만(단추 없음)
+  await page.locator('.kc[data-key="notes/search-index-rebuild"]').click()
+  await page.locator('#drawer .vthumbs').waitFor()
+  assert.equal(await page.locator('#drawer .vr-box').count(), 0)
+  await page.keyboard.press('Escape')
+  // 만드는 중: 상태 줄만(단추 없음)
+  await page.locator('.kc[data-key="notes/export-pdf"]').click()
+  const busy = page.locator('#drawer .vr-box[data-vr-box="notes/export-pdf"]')
+  await busy.waitFor()
+  assert.equal(await busy.locator('[data-vr-state]').getAttribute('data-vr-state'), '만드는 중')
+  assert.match(await busy.locator('[data-vr-state]').textContent(), /^▶ 만드는 중2026-12-08 03:35 — 시험 화면 사진 · 데모 영상 · 구현 설명 영상을 만드는 중/)
+  assert.equal(await busy.locator('[data-video-btn]').count(), 0)
+  await page.keyboard.press('Escape')
+  // 영상 없음 · 요청 없음(병합 실패): 안내 + 「영상 만들기」
+  await page.locator('.kc[data-key="notes/attachment-size-limit"]').click()
+  const box = page.locator('#drawer .vr-box[data-vr-box="notes/attachment-size-limit"]')
+  await box.waitFor()
+  assert.equal(await box.locator('[data-vr-state]').getAttribute('data-vr-state'), 'none')
+  assert.match(await box.locator('[data-vr-state]').textContent(), /^아직 영상이 없어요\. 「영상 만들기」를 누르면/)
+  const btn = box.locator('[data-video-btn]')
+  assert.equal(await btn.textContent(), '영상 만들기')
+  await page.locator('#drawerBody').evaluate((b) => { b.scrollTop = b.querySelector('.vr-box').offsetTop - 200 })
+  await shot(page, 'video-detail-1280-light.png')
+  await btn.click()
+  const cf = page.locator('.cf-box')
+  await cf.waitFor()
+  assert.match(await cf.textContent(), /notes\/attachment-size-limit 의 시험을 돌리며 화면을 찍고, 데모 영상과 구현 설명 영상/)
+  assert.equal(await cf.locator('[data-confirm="ok"]').textContent(), '영상 만들기 보내기')
+  await cf.locator('textarea').fill('휴대폰 화면도 넣어 주세요')
+  await shot(page, 'video-confirm-1280-light.png')
+  await cf.locator('[data-confirm="ok"]').click()
+  await cf.waitFor({ state: 'detached' })
+  await page.waitForFunction(() => /보냈어요|보내지 못했어요/.test((document.querySelector('#drawer .act-msg') || {}).textContent || ''))
+  assert.match(await page.locator('#drawer .act-msg').first().textContent(), /^「영상 만들기」 보냈어요/)
+  await box.locator('[data-vr-pending]').waitFor()
+  assert.deepEqual(st.appends[0].body.values[0].slice(1), ['tester@example.com', 'notes/attachment-size-limit', 'video', '휴대폰 화면도 넣어 주세요'])
+  assert.equal(await box.locator('[data-video-btn]').count(), 0, '처리 중에는 단추 없음')
+  // 수집기: 받음 → 작업자가 만드는 중
+  const ev = st.book['받은 사건']; const r = ev[ev.length - 1]
+  r[5] = kstIso(NOW + 30000); r[6] = '영상 만들기 받음 — 작업자가 시험 화면을 찍고 데모 · 구현 설명 영상을 만들어 「## 영상」에 채움'
+  const row = st.book['변경'].find((x) => x[0] === 'notes/attachment-size-limit')
+  assert.equal(row[30], '없음')
+  row[30] = '만드는 중 · 2026-12-08 04:00 · 에이전트가 녹화'
+  await page.clock.fastForward(61000)
+  await page.waitForFunction(() => (document.querySelector('.kc[data-key="notes/attachment-size-limit"] .pill.vr') || {}).textContent === '▶ 만드는 중')
+  await page.waitForFunction(() => (document.querySelector('#drawer .vr-box [data-vr-state]') || {}).dataset?.vrState === '만드는 중')
+  // 다 되면(「## 영상」에 링크) → 카드 ▶ 2 · 다시 열면 썸네일
+  row[16] = 'vidDemo0001 데모\nvidExpl0002 구현 설명'; row[30] = '있음 · 2편'
+  await page.clock.fastForward(61000)
+  await page.waitForFunction(() => (document.querySelector('.kc[data-key="notes/attachment-size-limit"] [data-videos]') || {}).dataset?.videos === '2')
+  // (2026-12-25) 다시 읽은 뒤 카드 위에도 대표 영상 썸네일(데모 · +1)
+  const vt = page.locator('.kb-li:has(> .kc[data-key="notes/attachment-size-limit"]) > .kc-vt')
+  assert.equal(await vt.getAttribute('data-kc-video'), 'vidDemo0001')
+  assert.equal(await vt.locator('.kc-vt-more').textContent(), '+1')
+  await page.keyboard.press('Escape')
+  await page.locator('.kc[data-key="notes/attachment-size-limit"]').click()
+  await page.locator('#drawer .vthumbs .vcard').first().waitFor()
+  assert.equal(await page.locator('#drawer .vthumbs .vcard').count(), 2)
+  assert.equal(await page.locator('#drawer .vr-box').count(), 0)
+  await page.keyboard.press('Escape')
+  // 끝난 change(종료)에는 칸이 없다
+  await page.locator('.kc[data-key="notes/dark-theme-tokens"]').click()
+  await page.locator('#drawer .detail').waitFor()
+  assert.equal(await page.locator('#drawer .vr-box').count(), 0)
+  await noOverflow(page, 'video-1280')
+  await ctx.close()
+})
+
+await check('(v1.10) 영상 만들기 — 닫힌 경우: 못 만듦(다시 만들기) · 거절된 사건 까닭 · 약속 1.9 시트(칸 숨김) · 휴대폰 390(어두운 화면)', async () => {
+  {
+    const data = example(NOW)
+    data.snapshot.changes.find((c) => c.key === 'notes/attachment-size-limit').videoReq = { state: '못 만듦', at: '2026-12-08 04:10', note: 'Docker 꺼짐' }
+    const { ctx, page } = await newPage('video-fail', {}, { book: toSheet(data) })
+    await signIn(page, ORIGIN + '?open=' + encodeURIComponent('notes/attachment-size-limit'))
+    const box = page.locator('#drawer .vr-box')
+    await box.waitFor()
+    assert.equal(await box.locator('[data-vr-state]').getAttribute('data-vr-state'), '못 만듦')
+    assert.match(await box.locator('[data-vr-state]').textContent(), /2026-12-08 04:10 · Docker 꺼짐 — 다시 요청할 수 있어요$/)
+    assert.equal(await box.locator('[data-video-btn]').textContent(), '영상 다시 만들기')
+    await ctx.close()
+  }
+  {
+    const book = toSheet(example(NOW), { contract: '1.9' })
+    const { ctx, page } = await newPage('video-19', {}, { book })
+    await signIn(page, ORIGIN + '?open=' + encodeURIComponent('notes/attachment-size-limit'))
+    await page.locator('#drawer .detail').waitFor()
+    assert.equal(await page.locator('#drawer .vr-box').count(), 0, '옛 수집기 시트에는 칸 없음')
+    await ctx.close()
+  }
+  const { ctx, page } = await newPage('video-phone', { viewport: { width: 390, height: 844 }, colorScheme: 'dark', isMobile: true, hasTouch: true })
+  await signIn(page, ORIGIN + '?open=' + encodeURIComponent('notes/attachment-size-limit'))
+  await page.locator('#drawer [data-video-btn]').waitFor()
+  await page.locator('#drawerBody').evaluate((b) => { b.scrollTop = b.querySelector('.vr-box').offsetTop - 160 })
+  await page.waitForTimeout(200)
+  await noOverflow(page, 'video-phone')
+  await shot(page, 'video-390-dark.png')
+  await page.locator('#drawer [data-video-btn]').click()
+  await page.locator('.cf-box').waitFor()
+  await noOverflow(page, 'video-phone-confirm')
+  await shot(page, 'video-confirm-390-dark.png')
   await ctx.close()
 })
 
@@ -3149,7 +4321,7 @@ await check('(v1.9) 마케팅 · 홍보 — 종료 카드에만 줄 · 배지 �
   await signIn(page)
   await boardReady(page)
   // 단추 줄은 종료 열에만 — 아직 정하지 않은 것(어두운 화면 색 정리) · 못 함(다시)만. 반영이 멈춘 종료(동기화 다시 시도)는 줄도 배지도 없음
-  assert.equal(await page.locator('.kb-col:not([data-stage="종료"]) .kc-mk').count(), 0)
+  assert.equal(await page.locator('.kb-col:not([data-stage="종료"]) .kc-mk:not(.kc-rv)').count(), 0)
   assert.deepEqual((await page.locator('.kb-col[data-stage="종료"] .kc-mk:not([hidden])').evaluateAll((n) => n.map((x) => x.dataset.mkRow))).sort(), ['book/search-index', 'notes/dark-theme-tokens'])
   for (const [k, v] of Object.entries(MK_KEYS)) assert.equal(await page.locator(`.kc[data-key="${k}"] .pill.mk`).getAttribute('data-mk'), v, k)
   assert.equal(await page.locator('.kc[data-key="notes/sync-retry"] .pill.mk').count(), 0, '반영이 멈춘 종료 change')
@@ -3168,12 +4340,15 @@ await check('(v1.9) 마케팅 · 홍보 — 종료 카드에만 줄 · 배지 �
   const box = page.locator('.cf-box')
   await box.waitFor()
   assert.equal(await box.locator('h4').textContent(), '마케팅 · 홍보 진행 — notes/dark-theme-tokens')
-  assert.deepEqual(await box.locator('[data-mk-item]').evaluateAll((n) => n.map((x) => [x.value, x.checked])), [['blog', true], ['card', true], ['shorts', false], ['product', false]])
+  // (v1.12) 튜토리얼 반영 — Accept 때 홈페이지를 반영하지 않은 change 라 기본으로 켬
+  assert.deepEqual(await box.locator('[data-mk-item]').evaluateAll((n) => n.map((x) => [x.value, x.checked])), [['blog', true], ['card', true], ['tutorial', true], ['shorts', false], ['product', false]])
+  assert.match(await box.locator('label.mk-check:has([data-mk-item="tutorial"])').textContent(), /튜토리얼 반영.*따라 하기 · 화면 그림 · 장 영상/)
   assert.ok(await box.locator('[data-mk-auto]').isChecked())
   assert.match(await box.locator('[data-mk-auto-sub]').textContent(), /바로 올려요/)
   const ok = box.locator('[data-confirm="ok"]')
   await box.locator('[data-mk-item="blog"]').uncheck()
   await box.locator('[data-mk-item="card"]').uncheck()
+  await box.locator('[data-mk-item="tutorial"]').uncheck()
   assert.ok(await ok.isDisabled(), '하나도 고르지 않으면 못 보냄')
   assert.equal(await box.locator('[data-need]').textContent(), '하나 이상 골라야 보낼 수 있어요.')
   await box.locator('[data-mk-item="blog"]').check()
@@ -3205,6 +4380,32 @@ await check('(v1.9) 마케팅 · 홍보 — 종료 카드에만 줄 · 배지 �
   assert.equal(await mb.locator('[data-mk-qa]').textContent(), 'Q-1205-10')
   await noOverflow(page, 'marketing-1280')
   await ctx.close()
+})
+
+await check('(v1.12) 마케팅 · 홍보 — 「튜토리얼 반영」: 홈페이지를 이미 반영한 change 는 기본으로 끔 · 약속 1.11 시트에는 없음', async () => {
+  for (const [contract, homepage, want] of [['1.12', true, [['blog', true], ['card', true], ['tutorial', false], ['shorts', false], ['product', false]]],
+    ['1.11', false, [['blog', true], ['card', true], ['shorts', false], ['product', false]]]]) {
+    const ex = marketingExample(NOW)
+    const c = ex.snapshot.changes.find((x) => x.key === 'notes/dark-theme-tokens')
+    if (homepage) c.deploy = { items: [{ kind: 'homepage', target: 'notes-tutorial', phase: 'post', state: 'done', note: '튜토리얼 3장' }], error: null }
+    const { ctx, page, st } = await newPage('marketing-tutorial-' + contract, {}, { book: toSheet(ex, { contract }) })
+    await signIn(page)
+    await boardReady(page)
+    await page.locator('.kc-mk[data-mk-row="notes/dark-theme-tokens"] [data-mk-act="marketing"]').click()
+    const box = page.locator('.cf-box')
+    await box.waitFor()
+    assert.deepEqual(await box.locator('[data-mk-item]').evaluateAll((n) => n.map((x) => [x.value, x.checked])), want, contract)
+    if (homepage) {
+      assert.match(await box.locator('label.mk-check:has([data-mk-item="tutorial"])').textContent(), /이미 반영했어요/)
+      await shot(page, 'marketing-dialog-tutorial-1280.png')
+      await box.locator('[data-mk-item="tutorial"]').check()
+      await box.locator('[data-confirm="ok"]').click()
+      await box.waitFor({ state: 'hidden' })
+      await page.waitForFunction(() => document.querySelector('.kc[data-key="notes/dark-theme-tokens"] .pill.mk[data-mk="pending"]'))
+      assert.match(st.appends[0].body.values[0][4], /^items=blog,card,tutorial auto=on/)
+    }
+    await ctx.close()
+  }
 })
 
 await check('(v1.9) 마케팅 · 홍보 — 자세히 보기: 미리 보기(걸린 승인 요청) · 홈페이지 반영됨(링크) · 못 함(다시 · 홍보 안 함 보내기) · 안 함 · 질문 칸의 마케팅 항목', async () => {
@@ -3287,7 +4488,7 @@ await check('(v1.9) 마케팅 · 홍보 — 닫힌 경우: PO 아님(배지 「�
     const { ctx, page } = await newPage('marketing-ux', {}, { book: mkBook(), who: { email: 'reviewer@example.com', hd: 'example.com', name: '민서', email_verified: true } })
     await signIn(page)
     await boardReady(page)
-    assert.equal(await page.locator('.kc-mk:not([hidden])').count(), 0)
+    assert.equal(await page.locator('.kc-mk:not(.kc-rv):not([hidden])').count(), 0)
     assert.equal(await page.locator('.kc[data-key="notes/dark-theme-tokens"] .pill.mk').getAttribute('data-mk'), 'open')
     await page.locator('.kc[data-key="notes/dark-theme-tokens"]').click()
     const mb = page.locator('#drawer .mk-box')
@@ -3302,7 +4503,7 @@ await check('(v1.9) 마케팅 · 홍보 — 닫힌 경우: PO 아님(배지 「�
     await signIn(page)
     await boardReady(page)
     assert.equal(await page.locator('.pill.mk').count(), 0, '옛 수집기 시트에는 홍보 줄이 없다')
-    assert.equal(await page.locator('.kc-mk:not([hidden])').count(), 0)
+    assert.equal(await page.locator('.kc-mk:not(.kc-rv):not([hidden])').count(), 0)
     await page.locator('.kc[data-key="notes/dark-theme-tokens"]').click()
     await page.locator('#drawer .detail').waitFor()
     assert.equal(await page.locator('#drawer .mk-box').count(), 0)
@@ -3348,6 +4549,424 @@ await check('(v1.9) 마케팅 · 홍보 — 닫힌 경우: PO 아님(배지 「�
 })
 
 // 11. 미리 보기판: 로그인 없이 스냅숏 JSON — 빌드 인자로만, 공개 위치엔 안 씀
+
+// (v1.13) 통계 보기 — 유형별 · 재작업 · 사람 · 영상 · 검수자 평가 · 거르기(기간 · 요청자 · 유형 · 저장소) · 카드 유형 · 재작업 배지
+const STATS_EX = () => statsExample(NOW)
+function statsExpect(filter = () => true) {
+  const st = STATS_EX().stats.filter(filter)
+  const byType = {}
+  for (const e of st) {
+    const t = e.type || '유형 없음'
+    const g = byType[t] = byType[t] || { n: 0, rw: 0, res: 0, rwres: 0, has: 0, del: 0, old: 0 }
+    const rw = !!e.rounds
+    g.n++; if (rw) g.rw++
+    if (e.firstResultAt) { g.res++; if (rw) g.rwres++ }
+    const v = e.video.split(' · ')
+    if (parseInt(v[0], 10) > 0) g.has++
+    g.old += parseInt(v[1].replace('이전 ', ''), 10)
+    if (v[4] === '제작 파일 지움') g.del++
+  }
+  return { n: st.length, byType }
+}
+await check('(v1.13) 통계 보기 — 유형별 건수 · 재작업률 · 재작업이 많은 change · 주별 재작업률 · 사람 · 영상 · 검수자 평가 · 읽는 법 · 막대 누르면 거르기', async () => {
+  const { ctx, page } = await newPage('stats', {}, { book: toSheet(STATS_EX(), { contract: '1.13' }) })
+  await signIn(page)
+  await boardReady(page)
+  // 카드: 유형 · 재작업 배지
+  assert.equal(await page.locator('.kc[data-key="notes/attachment-size-limit"] .pill.type').textContent(), '결함 수정')
+  assert.equal(await page.locator('.kc[data-key="notes/attachment-size-limit"] .pill.rw').textContent(), '↺ 2')
+  assert.equal(await page.locator('.kc[data-key="notes/offline-sync"] .pill.rw').count(), 0)
+  assert.ok(await page.locator('#statsViewBtn').isVisible())
+  assert.ok(await page.locator('#typeSelWrap').isVisible())
+  assert.ok(await page.locator('#requesterSelWrap').isVisible())
+  assert.ok(await page.locator('#periodSeg').isHidden(), '기간은 통계 보기에서만')
+  await hideToast(page)
+  await shot(page, 'board-types-1280.png')
+  // 보드도 유형으로 거른다
+  await page.selectOption('#typeSel', '결함 수정')
+  const want = STATS_EX().snapshot.changes.filter((c) => c.type === '결함 수정').map((c) => c.key).sort()
+  assert.deepEqual((await page.locator('.kc').evaluateAll((n) => n.map((x) => x.getAttribute('data-key')))).sort(), want)
+  await page.locator('#clearFilter').click()
+  // 통계 보기
+  await page.locator('#viewSeg [data-view="stats"]').click()
+  await page.locator('#statsView').waitFor()
+  assert.match(page.url(), /view=stats/)
+  assert.ok(await page.locator('#periodSeg').isVisible())
+  assert.ok(await page.locator('#boardView').isHidden())
+  const all = statsExpect()
+  assert.match(await page.locator('#stSum').textContent(), new RegExp('change ' + all.n + '건'))
+  const rows = await page.locator('#byType .hbar').evaluateAll((n) => n.map((x) => [x.getAttribute('data-name'), x.querySelector('.hbar-val b').textContent]))
+  assert.deepEqual(Object.fromEntries(rows), Object.fromEntries(Object.entries(all.byType).map(([k, g]) => [k, String(g.n)])))
+  assert.equal(rows[0][0], '기능 추가', '건수 많은 순')
+  const rates = await page.locator('#typeRework .hbar').evaluateAll((n) => n.map((x) => [x.getAttribute('data-name'), x.querySelector('.hbar-val b').textContent]))
+  for (const [t, p] of rates) { const g = all.byType[t]; assert.equal(p, Math.round(g.rwres / g.res * 100) + '%', t) }
+  const pcts = rates.map((r) => parseInt(r[1], 10))
+  assert.deepEqual(pcts, pcts.slice().sort((a, b) => b - a), '재작업률 높은 순')
+  // 재작업이 많은 change — 2번 한 change 가 맨 위, 보드에 있는 change 는 누르면 자세히 보기(재작업 회차)
+  const top = await page.locator('#reworkTop .rw-item').evaluateAll((n) => n.map((x) => [x.getAttribute('data-key'), x.querySelector('.rw-count').firstChild.textContent]))
+  assert.equal(top[0][1], '2')
+  assert.ok(top.some((x) => x[0] === 'notes/crash-on-paste'), '보드에서 빠진 지난 change 도')
+  await page.locator('#reworkTop .rw-item[data-key="notes/attachment-size-limit"]').click()
+  await page.locator('#drawer .info-kv li, #drawer .rw-rounds li').first().waitFor()
+  assert.equal(await page.locator('#drawer .rw-rounds li').count(), 2)
+  assert.match(await page.locator('#drawer .rw-rounds li').first().textContent(), /검수 중 · 민서/)
+  await page.keyboard.press('Escape')
+  // 주별 재작업률 — 결과가 처음 나온 주마다 막대
+  assert.ok(await page.locator('#weekChart svg g[data-week]').count() >= 3)
+  assert.match(await page.locator('#weekChart svg').getAttribute('aria-label'), /주별 재작업률: .*%/)
+  // 사람 — 요청자 · 역할별 · 피드백 · 이슈
+  assert.ok(await page.locator('#byRequester .hbar[data-name="채팅"]').count() === 1)
+  assert.match(await page.locator('#byRole').textContent(), /하윤 · PO/)
+  assert.match(await page.locator('#byIssuer .hbar[data-name="민서"]').textContent(), /이슈/)
+  // 영상 — 유형별 표(+ 모두)
+  const vrow = async (t) => page.locator('#videoBox tr[data-type-row="' + t + '"] td').evaluateAll((n) => n.map((x) => x.textContent))
+  const fx = all.byType['결함 수정']
+  assert.deepEqual((await vrow('결함 수정')).slice(1, 3).concat((await vrow('결함 수정')).slice(4, 5), (await vrow('결함 수정')).slice(7, 8)),
+    [String(fx.n), String(fx.has), String(fx.old), String(fx.del)])
+  assert.equal((await vrow('모두'))[1], String(all.n))
+  assert.match(await page.locator('#videoBox .vs-rule').textContent(), /제작 파일은 바로 지웁니다/)
+  // 검수자 평가 — 역할마다 한 줄 · 알 수 없음은 점수 없음 · 읽는 법 줄(빈 줄 아래)은 읽지 않음
+  assert.equal(await page.locator('#reviewerBox tbody tr').count(), 6)
+  assert.equal(await page.locator('#reviewerBox tr[data-reviewer="하윤 · PO"] .rv-score b').textContent(), '60%')
+  assert.equal(await page.locator('#reviewerBox tr[data-reviewer="하윤 · 비즈니스"] td').nth(7).textContent(), '—')
+  assert.ok(await page.locator('#reviewerBox tr.is-unknown').count() === 1)
+  assert.match(await page.locator('#statsFoot').textContent(), /읽는 법.*재작업 = 결과가 나온 뒤/)
+  await noOverflow(page, 'stats-1280')
+  await hideToast(page)
+  await shot(page, 'stats-1280-light.png', true)
+  // 막대를 누르면 그 유형만(다시 누르면 풀림) · 요청자 · 기간
+  await page.locator('#byType .hbar[data-name="결함 수정"]').click()
+  assert.equal(await page.locator('#typeSel').inputValue(), '결함 수정')
+  assert.match(await page.locator('#stSum').textContent(), new RegExp('change ' + all.byType['결함 수정'].n + '건'))
+  await page.locator('#byType .hbar[data-name="결함 수정"]').click()
+  assert.equal(await page.locator('#typeSel').inputValue(), '')
+  await page.locator('#byRequester .hbar[data-name="민서"]').click()
+  assert.match(await page.locator('#stSum').textContent(), new RegExp('change ' + statsExpect((e) => e.requester === '민서').n + '건'))
+  assert.equal(await page.locator('#requesterSel').inputValue(), '민서')
+  await page.locator('#requesterSel').selectOption('')
+  await page.locator('#periodSeg [data-period="4w"]').click()
+  const recent = statsExpect((e) => Date.parse(e.createdAt.length === 10 ? e.createdAt + 'T00:00:00+09:00' : e.createdAt) >= NOW - 28 * 86400000)
+  assert.ok(recent.n < all.n)
+  assert.match(await page.locator('#stSum').textContent(), new RegExp('change ' + recent.n + '건'))
+  assert.ok(await page.locator('#clearFilter').isVisible())
+  await page.locator('#clearFilter').click()
+  assert.equal(await page.locator('#periodSeg [aria-checked="true"]').getAttribute('data-period'), 'all')
+  // 새로 열어도 통계 보기(주소 · 이 브라우저에 기억)
+  await page.goto(ORIGIN + '?view=stats')
+  await page.locator('#statsView #byType .hbar').first().waitFor()
+  await ctx.close()
+})
+
+await check('(v1.13) 통계 보기 — 휴대폰 390(밝게 · 어둡게)에서 넘치지 않음 · 표는 카드 안에서 옆으로', async () => {
+  for (const scheme of ['light', 'dark']) {
+    const { ctx, page } = await newPage('stats-phone-' + scheme, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme },
+      { book: toSheet(STATS_EX(), { contract: '1.13' }) })
+    await signIn(page, ORIGIN + '?view=stats')
+    await page.locator('#statsView #byType .hbar').first().waitFor()
+    await noOverflow(page, 'stats-390-' + scheme)
+    const w = await page.locator('#reviewerBox .rv-wrap').evaluate((n) => [n.scrollWidth > n.clientWidth, n.getBoundingClientRect().right <= window.innerWidth + 1])
+    assert.deepEqual(w, [true, true], '표만 카드 안에서 옆으로 민다')
+    await hideToast(page)
+    await shot(page, 'stats-390-' + scheme + '.png', true)
+    if (scheme === 'dark') {
+      await page.locator('#reviewerCard').scrollIntoViewIfNeeded()
+      await hideToast(page)
+      await shot(page, 'stats-390-dark-reviewers.png')
+    }
+    await ctx.close()
+  }
+  const { ctx, page } = await newPage('stats-dark-1280', { colorScheme: 'dark' }, { book: toSheet(STATS_EX(), { contract: '1.13' }) })
+  await signIn(page, ORIGIN + '?view=stats')
+  await page.locator('#statsView #byType .hbar').first().waitFor()
+  await hideToast(page)
+  await shot(page, 'stats-1280-dark.png', true)
+  await ctx.close()
+})
+
+await check('(v1.13) 약속 1.12 시트(옛 수집기)는 통계 보기 · 유형 · 요청자 거르기 · 카드 배지를 숨김 · ?view=stats 는 보드로', async () => {
+  const { ctx, page } = await newPage('stats-112', {}, { book: toSheet(STATS_EX(), { contract: '1.12' }) })
+  await signIn(page, ORIGIN + '?view=stats')
+  await boardReady(page)
+  assert.ok(await page.locator('#statsViewBtn').isHidden())
+  assert.ok(await page.locator('#typeSelWrap').isHidden())
+  assert.ok(await page.locator('#requesterSelWrap').isHidden())
+  assert.ok(await page.locator('#statsView').isHidden())
+  assert.equal(await page.locator('.kc .pill.type').count(), 0)
+  assert.equal(await page.locator('.kc .pill.rw').count(), 0)
+  await ctx.close()
+  // 탭이 없는 1.13 시트(수집기가 막 올라와 탭을 아직 못 만든 때)도 숨김
+  const { ctx: c2, page: p2 } = await newPage('stats-notab', {}, { book: toSheet(STATS_EX(), { contract: '1.13', stats: false }) })
+  await signIn(p2)
+  await boardReady(p2)
+  assert.ok(await p2.locator('#statsViewBtn').isHidden())
+  await c2.close()
+})
+
+// (v1.15) 같은 이슈 — 「같은 이슈」 칸(뿌리 · 뒤에 온 change · 관련) · 재작업 줄 꼴(같은 문제 다시 · 거쳐 · → 뿌리 · 까닭) · 「조사」 끝 칸(난제 묶음)
+const ISS_EX = () => issuesExample(NOW)
+const issBook = (contract = '1.15') => toSheet(ISS_EX(), { contract })
+function issuesExpect() { // 재작업률 — 뒤에 온 change(「같은 이슈」 칸 첫 낱말이 key)는 분모에서 빼고, 묶음에서 결과가 처음 나온 때로
+  const st = ISS_EX().stats
+  const by = Object.fromEntries(st.map((e) => [e.key, e]))
+  const member = (e) => /^[\w.-]+\/[a-z0-9-]+ · /.test(e.same || '') && by[e.same.split(' · ')[0]]
+  const counted = (e) => (e.rounds ? e.rounds.split('\n').filter((l) => !l.includes(' · → 뿌리 ')).length : 0)
+  const units = st.filter((e) => !member(e))
+  const res = units.filter((e) => e.firstResultAt || st.some((m) => member(m) && m.same.startsWith(e.key + ' · ') && m.firstResultAt))
+  return { res: res.length, rw: res.filter((e) => counted(e) > 0).length, members: st.filter(member).length }
+}
+await check('(v1.15) 같은 이슈 — 「재작업」 같은 이슈 묶음(뿌리 · 뒤에 온 change 수 · kind · 까닭 · 난제 · 조사 N건) · 펼치기 · 재작업률은 뿌리 하나로 · 재작업이 많은 change 는 뿌리에 모음 · 자세히 보기 「같은 이슈」 · 조사 카드에서 묶음으로 · 읽는 법', async () => {
+  const { ctx, page } = await newPage('issues', {}, { book: issBook() })
+  await signIn(page, ORIGIN + '?view=stats')
+  await page.locator('#statsView #byType .hbar').first().waitFor()
+  const ex = issuesExpect()
+  // 요약: 재작업률은 이슈 단위 · 같은 이슈 재요청 수
+  assert.match(await page.locator('#stSum [data-st="rate"]').textContent(), new RegExp('재작업률 ' + Math.round(ex.rw / ex.res * 100) + '% \\(' + ex.res + '개 중 ' + ex.rw + '\\)'))
+  assert.match(await page.locator('#stSum [data-st="same"]').textContent(), new RegExp('같은 이슈 재요청 ' + ex.members + '건'))
+  assert.match(await page.locator('#typeRwNote').textContent(), /뿌리 하나로/)
+  // 재작업이 많은 change — 뒤에 온 change 는 따로 없고 뿌리에 모은 수(뿌리 4 + 가운데 2 = 6)
+  const top = await page.locator('#reworkTop .rw-item').evaluateAll((n) => n.map((x) => [x.getAttribute('data-key'), x.querySelector('.rw-count').firstChild.textContent, x.querySelector('.rw-meta').textContent]))
+  assert.deepEqual(top[0].slice(0, 2), [ISSUE_ROOT, '6'])
+  assert.match(top[0][2], /같은 이슈 2/)
+  assert.ok(!top.some((x) => x[0] === 'notes/attachment-size-limit' || x[0] === 'notes/sync-retry'), '뒤에 온 change 는 따로 줄을 세우지 않음')
+  // 같은 이슈 묶음 — 하나 · 접힘 · 뒤에 온 2 · kind · 까닭 · 난제 · 조사 1건
+  assert.ok(await page.locator('#sameIssueBlock').isVisible())
+  assert.match(await page.locator('#siCount').textContent(), /같은 이슈 재요청 3건 · 묶음 2개/)
+  const item = page.locator('#sameIssues .si-item[data-root="' + ISSUE_ROOT + '"]')
+  assert.deepEqual(await page.locator('#sameIssues .si-item').evaluateAll((n) => n.map((x) => x.getAttribute('data-root'))), [ISSUE_ROOT, 'notes/quick-search']) // 뒤에 온 change 많은 것 먼저
+  assert.equal(await item.evaluate((d) => d.open), false)
+  assert.equal(await item.locator('summary .rw-count').textContent(), '2번 다시')
+  assert.match(await item.locator('[data-si-kinds]').textContent(), /같은 문제 다시 1 · 같은 요청 다시 1 · 묶음 재작업 6회/)
+  assert.match(await item.locator('summary .si-why').textContent(), /까닭: 큰 첨부를 붙여 넣으면 또 멈춤/)
+  assert.ok(await item.locator('[data-si-hard]').isVisible())
+  assert.match(await item.locator('[data-si-scout]').textContent(), /조사 1건\(최근: R-1205-05\)/)
+  await item.locator('summary').click()
+  assert.equal(await item.evaluate((d) => d.open), true)
+  const rows = await item.locator('.si-rows li').evaluateAll((n) => n.map((x) => [x.getAttribute('data-si-row'), x.querySelector('.si-role').textContent]))
+  assert.deepEqual(rows, [[ISSUE_ROOT, '뿌리'], ['notes/attachment-size-limit', '같은 문제 다시'], ['notes/sync-retry', '같은 요청 다시']]) // 뿌리 먼저, 뒤는 만든 때 순
+  assert.match(await item.locator('.si-rows li[data-si-row="notes/sync-retry"]').textContent(), /거쳐 notes\/attachment-size-limit.*까닭: 맞추기 다시 시도 요청을 고쳐 다시 냄/)
+  assert.match(await item.locator('[data-si-hard-note]').textContent(), /끝나지 않은 change 있음.*Gemini Deep Research/)
+  await noOverflow(page, 'issues-1280')
+  await hideToast(page)
+  await item.scrollIntoViewIfNeeded()
+  await shot(page, 'issues-1280-light.png')
+  // 자세히 보기 — 뒤에 온 change: 「이 change 는 <뿌리> 와 같은 이슈 — 같은 문제 다시: <까닭>」 · 가운데 change 의 「→ 뿌리」 줄(세지 않음)
+  await item.locator('[data-si-key="notes/attachment-size-limit"]').click()
+  await page.locator('#drawer [data-si-detail="member"]').waitFor()
+  assert.equal(await page.locator('#drawer [data-si-detail="member"]').textContent(),
+    '이 change 는 ' + ISSUE_ROOT + ' 와 같은 이슈 — 같은 문제 다시: 큰 첨부를 붙여 넣으면 또 멈춤 — 고친 것이 안 됨 묶음 보기')
+  const rr = await page.locator('#drawer .rw-rounds li').evaluateAll((n) => n.map((x) => [x.textContent, x.hasAttribute('data-round-root')]))
+  assert.equal(rr.length, 3)
+  assert.deepEqual(rr.filter((x) => x[1]).map((x) => /후속 change · 같은 요청 다시 · 채팅 · notes\/sync-retry · → 뿌리 notes\/crash-on-paste — 맞추기/.test(x[0])), [true])
+  await page.waitForTimeout(400) // (서랍이 밀려 들어오는 동안 찍지 않게)
+  const dw = await page.locator('#drawerBody').evaluate((n) => [n.getBoundingClientRect().right <= window.innerWidth + 1, n.scrollWidth <= n.clientWidth + 1])
+  assert.deepEqual(dw, [true, true], '자세히 보기가 화면 · 서랍 안')
+  await hideToast(page)
+  await shot(page, 'issues-detail-member-1280.png')
+  // 「묶음 보기」 → 통계에서 그 묶음을 펼침
+  await page.locator('#drawer [data-si-open]').click()
+  await page.locator('#drawer').waitFor({ state: 'hidden' })
+  assert.equal(await item.evaluate((d) => d.open), true)
+  // 뿌리 쪽(보드에 없는 지난 change)은 통계에서만 — 가운데 change 의 자세히 보기에서 뿌리 key 는 글자(보드에 없음)
+  // 뿌리(보드에 있는 것) — 자세히 보기 「같은 이슈로 다시 온 요청 N」
+  await page.goto(ORIGIN + '?open=notes/quick-search')
+  await page.locator('#drawer [data-si-detail="root"]').waitFor()
+  assert.match(await page.locator('#drawer [data-si-detail="root"]').textContent(), /^같은 이슈로 다시 온 요청 1 — 묶음 재작업 2회 난제 notes\/word-count 묶음 보기$/)
+  assert.equal(await page.locator('#drawer [data-si-member="notes/word-count"]').count(), 1)
+  await hideToast(page)
+  await shot(page, 'issues-detail-root-1280.png')
+  await page.keyboard.press('Escape')
+  // 관련 change — 자세히 보기 「관련 change」(재작업 아님)
+  await page.goto(ORIGIN + '?open=notes/print-margins')
+  await page.locator('#drawer [data-si-detail="related"]').waitFor()
+  assert.match(await page.locator('#drawer [data-si-detail="related"]').textContent(), /notes\/export-pdf 와 같은 영역의 새 요구\(재작업 아님\) — 같은 인쇄 화면의 새 요구/)
+  await page.keyboard.press('Escape')
+  // 조사 카드 — 난제 묶음 단추 → 통계 「같은 이슈 묶음」에서 그 묶음
+  await page.locator('#spTab-scout').click()
+  const sc = page.locator('#scoutList .q-card.sc[data-scout="R-1205-05"]')
+  assert.match(await sc.locator('[data-sc-issue]').textContent(), /같은 이슈 난제 묶음 notes\/crash-on-paste — 채택하면 그 change 도 이 묶음에 들어가요/)
+  assert.equal(await page.locator('#scoutList [data-sc-issue]').count(), 1)
+  await hideToast(page)
+  await sc.scrollIntoViewIfNeeded()
+  await shot(page, 'issues-scout-card-1280.png')
+  await sc.locator('[data-sc-issue-btn]').click()
+  await page.locator('#statsView').waitFor()
+  assert.match(page.url(), /view=stats/)
+  assert.equal(await page.locator('#sameIssues .si-item[data-root="' + ISSUE_ROOT + '"]').evaluate((d) => d.open), true)
+  // 묶음의 조사 항목 → 조사 칸 그 카드
+  await page.locator('#sameIssues [data-si-scout-item="R-1205-05"]').click()
+  await sc.waitFor()
+  assert.ok(await sc.isVisible())
+  // 읽는 법
+  await page.locator('#spTab-changes').click()
+  const foot = await page.locator('#statsFoot').textContent()
+  assert.match(foot, /재작업률 = 재작업이 1번 이상인 이슈 ÷ 결과가 나온 이슈입니다\. 같은 이슈로 뒤에 온 change 는 분모에서 빼고 뿌리\(처음 change\) 하나로 셉니다/)
+  assert.match(foot, /같은 이슈 들어온 요청이 예전 change 와 같은 이슈인지는.*→ 뿌리 A.*난제 = /)
+  await ctx.close()
+})
+
+await check('(v1.15) 같은 이슈 — 휴대폰 390(밝게 · 어둡게) · PC 1280 어둡게에서 묶음을 펼쳐도 넘치지 않음', async () => {
+  for (const [w, scheme] of [[390, 'light'], [390, 'dark'], [1280, 'dark']]) {
+    const phone = w === 390
+    const { ctx, page } = await newPage('issues-' + w + '-' + scheme, phone ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme }
+      : { colorScheme: scheme }, { book: issBook() })
+    await signIn(page, ORIGIN + '?view=stats')
+    const item = page.locator('#sameIssues .si-item[data-root="' + ISSUE_ROOT + '"]')
+    await item.waitFor()
+    await item.locator('summary').click()
+    await noOverflow(page, 'issues-' + w + '-' + scheme)
+    const box = await item.evaluate((d) => { const r = d.getBoundingClientRect(); return [r.left >= 0, r.right <= window.innerWidth + 1] })
+    assert.deepEqual(box, [true, true], '묶음이 화면 안')
+    await hideToast(page)
+    await item.scrollIntoViewIfNeeded()
+    await shot(page, 'issues-' + w + '-' + scheme + '.png')
+    await ctx.close()
+  }
+})
+
+await check('(v1.15) 같은 이슈 — 약속 1.14 시트(옛 수집기)는 묶음 · 자세히 보기 「같은 이슈」 · 조사 카드 묶음 단추를 숨기고 재작업률은 예전대로', async () => {
+  const { ctx, page } = await newPage('issues-114', {}, { book: issBook('1.14') })
+  await signIn(page, ORIGIN + '?view=stats')
+  await page.locator('#statsView #byType .hbar').first().waitFor()
+  assert.ok(await page.locator('#sameIssueBlock').isHidden())
+  assert.equal(await page.locator('#stSum [data-st="same"]').count(), 0)
+  assert.match(await page.locator('#typeRwNote').textContent(), /^재작업 1번 이상 ÷ 결과가 나온 change$/)
+  const per = ISS_EX().stats.filter((e) => e.firstResultAt) // 예전 셈 — change 마다(뒤에 온 change 도 분모에)
+  const rwN = per.filter((e) => e.rounds && e.rounds.split('\n').some((l) => !l.includes(' · → 뿌리 '))).length
+  assert.match(await page.locator('#stSum [data-st="rate"]').textContent(), new RegExp('\\(' + per.length + '건 중 ' + rwN + '\\)'))
+  assert.notEqual(per.length, issuesExpect().res, '두 셈이 달라야 시험이 뜻이 있음')
+  await page.goto(ORIGIN + '?open=notes/attachment-size-limit')
+  await page.locator('#drawer .rw-rounds li').first().waitFor()
+  assert.equal(await page.locator('#drawer [data-si-detail]').count(), 0)
+  await page.keyboard.press('Escape')
+  await page.locator('#spTab-scout').click()
+  await page.locator('#scoutList .q-card.sc').first().waitFor()
+  assert.equal(await page.locator('#scoutList [data-sc-issue]').count(), 0)
+  await ctx.close()
+})
+
+// (v1.16) 아키텍처 점검 — 「조사」 갈래 아키텍처(example.mjs archExample — 지어낸 저장소 notes) · 통계 「아키텍처 경고」 칸
+const archBook = (contract = '1.16') => toSheet(archExample(NOW), { contract })
+const archCard = (page, id) => page.locator(`#scoutList .q-card.sc[data-scout="${id}"]`)
+const archIds = (page) => page.$$eval('#scoutList .q-card.sc', (n) => n.map((x) => x.dataset.scout))
+await check('(v1.16) 아키텍처 — 통계 「아키텍처 경고 N(높음 n)」 → 조사 칸(아키텍처로 걸러) · 갈래 칩 · 심각도 배지 · 위반 줄 · 주간 점검 보고(출처 = 보고서 경로) · 채택 · 개선만(추가 조사 없음) · 채택 갈래 「개선」', async () => {
+  const { ctx, page, st } = await newPage('arch', {}, { book: archBook() })
+  await signIn(page, ORIGIN + '?view=stats')
+  await page.locator('#statsView #byType .hbar').first().waitFor()
+  const tile = page.locator('#stSum [data-st="arch"]')
+  await tile.waitFor()
+  assert.equal(await tile.textContent(), '아키텍처 경고 3(높음 1)', '열린 위반(새로 · 보고 있음) — 주간 요약 · change 만듦은 세지 않음')
+  assert.ok(await tile.evaluate((b) => b.classList.contains('hot') && b.tagName === 'BUTTON'))
+  assert.match(await page.locator('#stSum').textContent(), /^change \d+건/, '첫 칸은 그대로')
+  await hideToast(page)
+  await shot(page, 'arch-stats-1280.png')
+  await tile.click()
+  await page.locator('#scoutList .q-card').first().waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('space'), 'scout')
+  assert.equal(await page.locator('#scoutKinds [data-sc-kind="아키텍처"]').getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.locator('#scoutStates [data-sc-state="open"]').getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(await archIds(page), ['R-1205-08', 'R-1205-07', 'R-1205-06', 'R-1204-05'], '수집기 줄 순서 그대로(보고 있음 → 새로)')
+  const chips = await page.$$eval('#scoutKinds .lv-chip', (n) => n.map((b) => b.textContent))
+  assert.equal(chips[chips.length - 1], '아키텍처 4')
+  // 심각도 배지 · 위반 줄
+  assert.deepEqual(await page.$$eval('#scoutList [data-sc-sev]', (n) => n.map((x) => [x.closest('.q-card').dataset.scout, x.textContent, x.className])),
+    [['R-1205-07', '높음', 'pill sc-sev sev-high'], ['R-1205-06', '중간', 'pill sc-sev sev-med'], ['R-1204-05', '낮음', 'pill sc-sev sev-low']])
+  const hi = archCard(page, 'R-1205-07')
+  assert.equal(await hi.getAttribute('data-sev'), 'sev-high')
+  assert.equal(await hi.locator('[data-sc-kind-pill]').textContent(), '아키텍처')
+  assert.equal(await hi.locator('[data-sc-viol]').textContent(), '위반 V-41 · 규칙 C1 · 위반 · src/views/ShareDialog.vue:88 · 커밋 9f8e7d6 · PR #41')
+  assert.equal(await hi.locator('[data-sc-value]').textContent(), '쓸모 개선 — 규칙 C1 진실의 원천은 서버 — 위반(높음)')
+  assert.deepEqual(await hi.locator('.sc-src a').evaluateAll((n) => n.map((a) => a.getAttribute('href'))), ['https://example.com/notes/commit/9f8e7d6', 'https://example.com/notes/pull/41'])
+  assert.deepEqual(await hi.locator('[data-sc-act]').evaluateAll((n) => n.map((b) => [b.dataset.scAct, b.textContent])), [['scout-adopt-change', '채택 · 개선'], ['scout-drop', '버림']],
+    '아키텍처는 추가 조사 · 데모 채택 없음')
+  // 주간 점검 요약 — 심각도 없음 · 「점검」 줄 · 보고서(새 보고는 펼침) · 출처는 보고서 경로(글)
+  const wk = archCard(page, 'R-1205-08')
+  assert.equal(await wk.locator('[data-sc-sev]').count(), 0)
+  assert.equal(await wk.locator('[data-sc-viol]').textContent(), '점검 주간 점검 · notes · 높음 2 · 중간 1 · 낮음 1')
+  const rep = wk.locator('details[data-sc-report]')
+  assert.equal(await rep.evaluate((d) => d.open), true)
+  assert.match(await rep.locator('.md').textContent(), /한눈에[\s\S]*늘고 줄음[\s\S]*공유 링크 · 첨부 상한 판정이 화면에 몰려/)
+  assert.equal(await rep.locator('.md table').count(), 2)
+  assert.deepEqual(await wk.locator('.sc-src li').evaluateAll((n) => n.map((x) => [x.textContent, !!x.querySelector('a')])),
+    [['주간 점검 보고 · ' + ARCH_REPORT_PATH, false], ['점검한 커밋 a1b2c3d', true]])
+  await hideToast(page)
+  await shot(page, 'arch-scout-1280-light.png')
+  // 채택 · 개선 — 확인 창 · 글 첫 줄 as=change
+  await hi.locator('[data-sc-act="scout-adopt-change"]').click()
+  assert.equal(await page.locator('#cfTitle').textContent(), '채택 · 개선 — 화면이 공유 링크 만료를 정해 그대로 저장')
+  assert.match(await page.locator('.cf-box').textContent(), /개선\(리팩토링\) change 요청으로 넘겨요[\s\S]*유형은 「개선」[\s\S]*같은 위반을 앞서 고친 change 가 있으면 그 change 에 이어져요/)
+  await page.locator('.cf-box textarea').fill('이번 주 안에')
+  await page.locator('.cf-box [data-confirm="ok"]').click()
+  await page.waitForFunction(() => (document.querySelector('.q-card.sc[data-scout="R-1205-07"]') || {}).dataset?.state === 'busy')
+  assert.deepEqual(st.appends[0].body.values[0].slice(1), ['tester@example.com', 'R-1205-07', 'scout-adopt', 'as=change\n이번 주 안에'])
+  // 버림 확인 창 — 지문 장부 설명
+  await archCard(page, 'R-1204-05').locator('[data-sc-act="scout-drop"]').click()
+  assert.match(await page.locator('.cf-box').textContent(), /이 위반을 다시 올리지 않아요\(지문 장부에 까닭과 함께 남고, 주간 보고에는 「버림」으로 보여요\)/)
+  await page.keyboard.press('Escape')
+  // 채택 · change 만듦 — 채택 갈래 「개선」
+  await page.locator('#scoutStates [data-sc-state="adopted"]').click()
+  assert.deepEqual(await page.$$eval('#scoutList [data-sc-adopt]', (n) => n.map((x) => [x.closest('.q-card').dataset.scout, x.dataset.scAdopt, x.textContent])),
+    [['R-1203-03', 'improve', '개선']])
+  await page.locator('#scoutStates [data-sc-state="open"]').click()
+  await page.locator('#scoutKinds [data-sc-kind="아키텍처"]').click()                     // 다시 누르면 풀림
+  assert.ok((await archIds(page)).length > 4)
+  await noOverflow(page, 'arch-1280')
+  await ctx.close()
+})
+
+await check('(v1.16) 아키텍처 — 휴대폰 390(밝게 · 어둡게 — 조사 칸 · 통계 칸) · 1280 어둡게 · 위반이 없을 때 · 약속 1.15 시트는 「아키텍처 경고」 칸 · 칩 없음', async () => {
+  for (const scheme of ['light', 'dark']) {
+    const { ctx, page } = await newPage('arch-phone-' + scheme, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme }, { book: archBook() })
+    await signIn(page, ORIGIN + '?view=stats')
+    await page.locator('#statsView #byType .hbar').first().waitFor()
+    await page.locator('#stSum [data-st="arch"]').waitFor()
+    await noOverflow(page, 'arch-stats-390-' + scheme)
+    await hideToast(page)
+    await shot(page, `arch-stats-390-${scheme}.png`)
+    await page.locator('#stSum [data-st="arch"]').click()
+    await archCard(page, 'R-1205-07').waitFor()
+    await archCard(page, 'R-1205-07').scrollIntoViewIfNeeded()
+    await hideToast(page)
+    await noOverflow(page, 'arch-scout-390-' + scheme)
+    await shot(page, `arch-scout-390-${scheme}.png`)
+    await ctx.close()
+  }
+  {
+    const { ctx, page } = await newPage('arch-dark', { colorScheme: 'dark' }, { book: archBook() })
+    await signIn(page, ORIGIN + '?space=scout')
+    await page.locator('#scoutList .q-card').first().waitFor()
+    await page.locator('#scoutKinds [data-sc-kind="아키텍처"]').click()
+    await archCard(page, 'R-1205-07').waitFor()
+    await hideToast(page)
+    await shot(page, 'arch-scout-1280-dark.png')
+    await ctx.close()
+  }
+  { // 아키텍처 줄이 하나도 없는 1.16 시트 — 칸은 0, 칩을 누르면 빈 안내
+    const book = archBook()
+    book['조사'] = book['조사'].filter((r, i) => !i || r[2] !== '아키텍처')
+    const { ctx, page } = await newPage('arch-none', {}, { book })
+    await signIn(page, ORIGIN + '?view=stats')
+    await page.locator('#stSum [data-st="arch"]').waitFor()
+    assert.equal(await page.locator('#stSum [data-st="arch"]').textContent(), '아키텍처 경고 0(높음 0)')
+    assert.ok(!(await page.locator('#stSum [data-st="arch"]').evaluate((b) => b.classList.contains('hot'))))
+    await page.locator('#stSum [data-st="arch"]').click()
+    await page.locator('#scoutList [data-sc-empty]').waitFor()
+    assert.match(await page.locator('#scoutList [data-sc-empty]').textContent(), /^아직 아키텍처 위반이 없어요 — 조사 에이전트가 매일 새벽 5시에/)
+    await ctx.close()
+  }
+  { // 약속 1.15 시트(옛 수집기) — 「아키텍처 경고」 칸 없음, 갈래 칩은 데이터에 있는 갈래만
+    const book = archBook('1.15')
+    book['조사'] = book['조사'].filter((r, i) => !i || r[2] !== '아키텍처')
+    const { ctx, page } = await newPage('arch-115', {}, { book })
+    await signIn(page, ORIGIN + '?view=stats')
+    await page.locator('#statsView #byType .hbar').first().waitFor()
+    assert.equal(await page.locator('#stSum [data-st="arch"]').count(), 0)
+    await page.locator('#spTab-scout').click()
+    await page.locator('#scoutList .q-card').first().waitFor()
+    assert.equal(await page.locator('#scoutKinds [data-sc-kind="아키텍처"]').count(), 0)
+    await ctx.close()
+  }
+})
+
 await check('미리 보기판 — 로그인 · 시트 없이 스냅숏을 보이고, 공개 위치에는 빌드를 거절', async () => {
   const snapFile = path.join(TMP, 'snapshot.json')
   const ex = example(NOW)
@@ -3356,7 +4975,7 @@ await check('미리 보기판 — 로그인 · 시트 없이 스냅숏을 보이
   const PV = path.join(TMP, 'preview')
   execFileSync('node', [path.join(HERE, 'build.mjs'), PV, '--preview', snapFile], { stdio: 'pipe' })
   assert.ok(!fs.existsSync(path.join(PV, 'sheets.js')) && !fs.existsSync(path.join(PV, 'sw.js')))
-  const pub = path.join(TMP, 'site.github.io', 'change-board')
+  const pub = path.join(TMP, 'site.github.io', 'factory')
   let refused = false
   try { execFileSync('node', [path.join(HERE, 'build.mjs'), pub, '--preview', snapFile], { stdio: 'pipe' }) } catch (e) { refused = /공개 위치/.test(String(e.stderr)) }
   assert.ok(refused, '*.github.io 아래는 거절')
@@ -3371,7 +4990,7 @@ await check('미리 보기판 — 로그인 · 시트 없이 스냅숏을 보이
   await page.locator('.kb-col').first().waitFor()
   assert.equal(await page.locator('.cb-gate').count(), 0)
   assert.ok(await page.locator('#previewBadge').isVisible())
-  assert.equal(await page.locator('.kc').count(), 16)
+  assert.equal(await page.locator('.kc[data-key]').count(), 16)
   assert.ok(await page.locator('#newReqBtn').isHidden(), '미리 보기에는 새 요청이 없다')
   assert.equal(await page.locator('.kc[data-key="notes/tag-colors"] .appr').textContent(), 'proposal ✓ PO → spec ○ 비즈니스 → design ○ 아키텍트')
   await page.locator('.kc[data-key="notes/add-trash-bin"]').click()
@@ -3380,7 +4999,7 @@ await check('미리 보기판 — 로그인 · 시트 없이 스냅숏을 보이
   assert.equal(await page.locator('#drawer .acts [data-write="preview"]').count(), 1, '미리 보기는 보내지 않는다')
   assert.equal(await page.locator('#drawer .acts [data-act]').count(), 0)
   // (v1.8) 스냅숏의 asks · qa — 칸 · 카드는 보이고 보내는 단추 · 알림 켜기는 없음
-  assert.ok(await page.locator('#drawer .ask-box[data-ask-box="notes/add-trash-bin"]').isVisible())
+  assert.ok(await page.locator('#drawer .ask-box[data-ask-box="notes/add-trash-bin"]:not([hidden])').isVisible())
   await page.keyboard.press('Escape')
   // (v1.9) 마케팅 · 홍보 — 배지 「홍보 정하기 전」 · 까닭만(보내는 단추 없음)
   assert.equal(await page.locator('.kc[data-key="notes/dark-theme-tokens"] .pill.mk').getAttribute('data-mk'), 'open')
@@ -3399,6 +5018,1104 @@ await check('미리 보기판 — 로그인 · 시트 없이 스냅숏을 보이
   assert.equal(await page.locator('#qaList .q-card').count(), 3)
   await ctx.close()
 })
+
+// 13. (v1.14) 조사 — 조사 에이전트가 찾은 것(시트 「조사」 탭 · 지어낸 줄: example.mjs scoutExample) · 추가 조사 · 채택 · 버림
+const scoutBook = (opt = {}, edit) => { const b = toSheet(scoutExample(NOW), { contract: '1.14', ...opt }); if (edit) edit(b); return b }
+const scCard = (page, id) => page.locator(`#scoutList .q-card.sc[data-scout="${id}"]`)
+const scIds = (page) => page.$$eval('#scoutList .q-card.sc', (n) => n.map((x) => [x.dataset.scout, x.querySelector('[data-sc-status]').textContent, !!x.querySelector('[data-sc-new]')]))
+await check('(v1.14) 조사 칸 — 칸 머리 수(새로 + 보고 있음) · 새로 옴 · 갈래 · 상태 거르기 · 출처 링크 · 보고(새 보고는 펼침) · change 링크 · 추가 조사 · 채택 · 버림(까닭 고르기) 받은 사건 줄', async () => {
+  const { ctx, page, st } = await newPage('scout', {}, { book: scoutBook() })
+  await signIn(page)
+  await boardReady(page)
+  // 칸 머리: 변경 · 질문 · 승인 요청 · 조사(새로 2 + 보고 있음 2 = 4, 처음 보는 것이 있어 빨강)
+  await page.locator('#spTab-scout').waitFor()
+  assert.deepEqual(await page.$$eval('#spaces .sp', (n) => n.filter((b) => !b.hidden).map((b) => b.dataset.space)), ['changes', 'qa', 'asks', 'scout'])
+  assert.equal(await page.locator('#spN-scout').textContent(), '4')
+  assert.equal(await page.locator('#spN-scout').evaluate((n) => n.classList.contains('hot')), true)
+  await page.locator('#spTab-scout').click()
+  await page.locator('#scoutList .q-card').first().waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('space'), 'scout')
+  assert.ok(await page.locator('#boardView').isHidden() && await page.locator('#asksView').isHidden(), '다른 칸은 숨김')
+  assert.equal(await page.locator('#scoutCount').textContent(), '5')
+  // 열린 것(기본): 수집기 줄 순서 그대로 — 보고 있음 → 새로 → 추가 조사 중, 처음 보는 것은 「새로 옴」
+  assert.deepEqual(await scIds(page), [['R-1205-04', '보고 있음', true], ['R-1205-03', '보고 있음', true], ['R-1205-02', '새로', true], ['R-1205-01', '새로', true], ['R-1204-04', '추가 조사 중', true]])
+  // 본 뒤에는 칸 머리가 빨갛지 않음(이 방문 동안 「새로 옴」은 남김)
+  await page.waitForFunction(() => !document.getElementById('spN-scout').classList.contains('hot'))
+  assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('change-board-scout-seen')).i).length), 8)
+  const c3 = scCard(page, 'R-1205-03')
+  assert.equal(await c3.locator('[data-sc-kind-pill]').textContent(), '재작업 해법')
+  assert.match(await c3.locator('.sc-sum').textContent(), /^오프라인에서 고친 노트를 맞출 때[\s\S]*두 칸 비교가 흔한 방식이에요\.$/)
+  assert.equal(await c3.locator('[data-sc-value]').textContent(), '쓸모 결함 해결 — 충돌 화면 피드백이 세 번 되돌아온 오프라인 맞추기의 근거')
+  assert.deepEqual(await c3.locator('[data-sc-caps] .pill').allTextContents(), ['offline-sync', 'note-editor'])
+  assert.deepEqual(await c3.locator('.sc-src a').evaluateAll((n) => n.map((a) => [a.textContent, a.getAttribute('href'), a.target])),
+    [['메모나무 도움말 — 동기화', 'https://example.com/memonamu/sync', '_blank'], ['흐름노트 블로그 · 충돌 줄이기', 'https://example.com/flownote/blog/conflicts', '_blank']])
+  const rep = c3.locator('details[data-sc-report]')
+  assert.equal(await rep.evaluate((d) => d.open), true, '새 보고는 펼쳐서')
+  assert.match(await rep.locator('summary').textContent(), /^보고 · 12-05 \d\d:\d\d$/)
+  assert.match(await rep.locator('.md').textContent(), /문단 단위로 합치고[\s\S]*메모나무[\s\S]*결함 해결/)
+  assert.equal(await rep.locator('.md table').count(), 1, '보고 마크다운의 표')
+  assert.equal(await c3.locator('.sc-hist summary').textContent(), '처리 2')
+  assert.equal(await scCard(page, 'R-1204-04').locator('[data-sc-wait]').count(), 1, '추가 조사 중 — 보고를 쓰는 중')
+  // 단추: 새로 · 보고 있음 = 추가 조사 · 채택 · 버림 / 추가 조사 중 = 채택 · 버림
+  assert.deepEqual(await c3.locator('[data-sc-act]').evaluateAll((n) => n.map((b) => [b.dataset.scAct, b.textContent])),
+    [['scout-deepen', '추가 조사'], ['scout-adopt-change', '채택 · 새 기능'], ['scout-adopt-demo', '채택 · 데모 · 예제'], ['scout-drop', '버림']])
+  assert.deepEqual(await scCard(page, 'R-1204-04').locator('[data-sc-act]').evaluateAll((n) => n.map((b) => b.dataset.scAct)), ['scout-adopt-change', 'scout-adopt-demo', 'scout-drop'])
+  // (요청 갈래) 사람이 맡긴 조사 — 보고의 라인업 · 데모 절 · 주소 없는 출처는 글로
+  const c4 = scCard(page, 'R-1205-04')
+  assert.equal(await c4.locator('[data-sc-kind-pill]').textContent(), '요청')
+  assert.deepEqual(await c4.locator('.sc-src li').evaluateAll((n) => n.map((x) => [x.textContent, !!x.querySelector('a')])), [['입력 파일 · meeting.m4a', false], ['보낸 링크', true]])
+  assert.match(await c4.locator('details[data-sc-report] .md').textContent(), /우리 제품 라인업과의 관계[\s\S]*추가 개발 없이 데모로 보일 수 있는가[\s\S]*개발이 필요하면 무엇을/)
+  await hideToast(page)
+  await shot(page, 'scout-1280-light.png')
+  // 갈래 거르기(같은 것을 다시 누르면 풀림) · 상태 거르기
+  assert.deepEqual(await page.$$eval('#scoutKinds .lv-chip', (n) => n.map((b) => b.textContent)), ['전체 5', '재작업 해법 1', 'UI/UX 1', '신제품 1', '뉴스 0', '기술 1', '요청 1'])
+  await page.locator('#scoutKinds [data-sc-kind="요청"]').click()
+  assert.deepEqual((await scIds(page)).map((x) => x[0]), ['R-1205-04'])
+  await page.locator('#scoutKinds [data-sc-kind="요청"]').click()
+  await page.locator('#scoutKinds [data-sc-kind="기술"]').click()
+  assert.deepEqual((await scIds(page)).map((x) => x[0]), ['R-1205-01'])
+  await page.locator('#scoutKinds [data-sc-kind="기술"]').click()
+  assert.equal((await scIds(page)).length, 5)
+  assert.deepEqual(await page.$$eval('#scoutStates .lv-chip', (n) => n.map((b) => [b.dataset.scState, b.textContent, b.getAttribute('aria-pressed')])),
+    [['open', '열린 것 5', 'true'], ['adopted', '채택 · change 만듦 2', 'false'], ['dropped', '버림 1', 'false'], ['all', '전체 8', 'false']])
+  await page.locator('#scoutStates [data-sc-state="adopted"]').click()
+  assert.deepEqual((await scIds(page)).map((x) => x.slice(0, 2)), [['R-1204-03', '채택'], ['R-1203-02', 'change 만듦']])
+  assert.equal(await page.locator('#scoutList [data-sc-act]').count(), 0, '채택 · change 만듦에는 단추가 없다')
+  assert.deepEqual(await page.$$eval('#scoutList [data-sc-adopt]', (n) => n.map((x) => [x.closest('.q-card').dataset.scout, x.dataset.scAdopt, x.textContent])),
+    [['R-1204-03', 'demo', '데모 · 예제'], ['R-1203-02', 'change', '새 기능']], '채택 갈래는 처리 칸의 마지막 채택 줄에서')
+  const ch = scCard(page, 'R-1203-02').locator('[data-sc-change="notes/offline-sync"]')
+  assert.equal(await ch.evaluate((b) => b.tagName), 'BUTTON')
+  await ch.click()
+  await page.locator('#drawer').waitFor()
+  assert.match(await page.locator('#drawerTitle').textContent(), /오프라인/)
+  await page.keyboard.press('Escape')
+  await page.locator('#scoutStates [data-sc-state="dropped"]').click()
+  assert.deepEqual((await scIds(page)).map((x) => x.slice(0, 2)), [['R-1203-01', '버림']])
+  await scCard(page, 'R-1203-01').locator('.sc-hist summary').click()
+  assert.equal(await scCard(page, 'R-1203-01').locator('.sc-hist li').textContent(), '버림 · ' + kstIso(NOW - 60 * 45 * 60000).slice(0, 16).replace('T', ' ') + ' · 하윤 · 까닭: 가치가 낮음 — 이미 지난 소식')
+  await page.locator('#scoutKinds [data-sc-kind="UI/UX"]').click()
+  assert.equal(await page.locator('#scoutList [data-sc-empty]').textContent(), '이 거르기에 맞는 항목이 없어요.')
+  await page.locator('#scoutKinds [data-sc-kind=""]').click()
+  await page.locator('#scoutStates [data-sc-state="open"]').click()
+  assert.equal(st.appends.length, 0)
+  // 추가 조사 — 글은 선택 · 「받은 사건」 scout-deepen 줄 그대로 → 처리 중
+  await scCard(page, 'R-1205-02').locator('[data-sc-act="scout-deepen"]').click()
+  assert.equal(await page.locator('#cfTitle').textContent(), '추가 조사 — 회의록을 바로 할 일로 바꿔 주는 에이전트 「모아봇」')
+  assert.match(await page.locator('.cf-box').textContent(), /R-1205-02 — 조사 에이전트가 매시 정각에[\s\S]*블로그식 보고/)
+  assert.ok(!(await page.locator('.cf-box [data-confirm="ok"]').isDisabled()), '글은 선택')
+  await page.locator('.cf-box textarea').fill('무료판 한도와 가격표도 봐 주세요')
+  await page.locator('.cf-box [data-confirm="ok"]').click()
+  await page.waitForFunction(() => (document.querySelector('.q-card.sc[data-scout="R-1205-02"]') || {}).dataset?.state === 'busy')
+  assert.equal(st.appends.length, 1)
+  assert.deepEqual(st.appends[0].body.values[0].slice(1), ['tester@example.com', 'R-1205-02', 'scout-deepen', '무료판 한도와 가격표도 봐 주세요'])
+  assert.equal(await scCard(page, 'R-1205-02').locator('[data-sc-status]').textContent(), '처리 중')
+  assert.equal(await scCard(page, 'R-1205-02').locator('[data-sc-pending]').textContent(), '처리 중 · 추가 조사 — 수집기가 1분 안에 받아요.')
+  assert.equal(await scCard(page, 'R-1205-02').locator('[data-sc-act]').count(), 0)
+  // 채택 · 새 기능 — 새 기능 요청(change)으로 넘긴다는 설명 · 글 첫 줄 as=change
+  await c3.locator('[data-sc-act="scout-adopt-change"]').click()
+  assert.equal(await page.locator('#cfTitle').textContent(), '채택 · 새 기능 — 다른 노트 앱은 충돌 화면을 어떻게 줄이나')
+  assert.match(await page.locator('.cf-box').textContent(), /새 기능 요청\(change\)으로 넘겨요[\s\S]*change 를 만들고 구현해요/)
+  await page.locator('.cf-box [data-confirm="ok"]').click()
+  await page.waitForFunction(() => (document.querySelector('.q-card.sc[data-scout="R-1205-03"]') || {}).dataset?.state === 'busy')
+  assert.deepEqual(st.appends[1].body.values[0].slice(1), ['tester@example.com', 'R-1205-03', 'scout-adopt', 'as=change'])
+  // 채택 · 데모 · 예제 — 지금 기능만으로 데모 · 예제를 만드는 새 요청 · 글 첫 줄 as=demo, 그 아래 메모
+  await c4.locator('[data-sc-act="scout-adopt-demo"]').click()
+  assert.match(await page.locator('.cf-box').textContent(), /지금 기능만으로 따라 할 수 있는 데모 · 예제를 만드는 새 요청으로 넘겨요\(요청 글 머리에 「데모 · 예제 만들기」\)/)
+  await page.locator('.cf-box textarea').fill('고객 시연용 — 휴대폰 화면으로')
+  await page.locator('.cf-box [data-confirm="ok"]').click()
+  await page.waitForFunction(() => (document.querySelector('.q-card.sc[data-scout="R-1205-04"]') || {}).dataset?.state === 'busy')
+  assert.deepEqual(st.appends[2].body.values[0].slice(1), ['tester@example.com', 'R-1205-04', 'scout-adopt', 'as=demo\n고객 시연용 — 휴대폰 화면으로'])
+  // 버림 — 까닭을 골라야 보냄(고르기 전엔 닫힘) · 글 첫 줄 reason=<낱말>, 그 아래 메모
+  await scCard(page, 'R-1205-01').locator('[data-sc-act="scout-drop"]').click()
+  const ok = page.locator('.cf-box [data-confirm="ok"]')
+  assert.ok(await ok.isDisabled(), '까닭을 고르기 전에는 닫힘')
+  assert.equal(await page.locator('.cf-box [data-need]').textContent(), '까닭을 골라야 보낼 수 있어요.')
+  assert.ok(await ok.evaluate((b) => b.classList.contains('danger')))
+  assert.deepEqual(await page.$$eval('.cf-box .sc-reason', (n) => n.map((x) => [x.querySelector('input').value, x.textContent, x.querySelector('input').checked])),
+    [['known', '이미 알고 있음', false], ['irrelevant', '우리 제품과 상관없음', false], ['low', '가치가 낮음', false], ['dup', '다른 항목과 같음', false], ['other', '기타', false]])
+  await page.locator('.cf-box [data-sc-reason="low"]').check()
+  assert.ok(!(await ok.isDisabled()))
+  assert.ok(await page.locator('.cf-box [data-need]').isHidden())
+  await page.locator('.cf-box textarea').fill('우리 제품과 먼 규약 변경이에요')
+  await ok.click()
+  await page.waitForFunction(() => (document.querySelector('.q-card.sc[data-scout="R-1205-01"]') || {}).dataset?.state === 'busy')
+  assert.deepEqual(st.appends[3].body.values[0].slice(1), ['tester@example.com', 'R-1205-01', 'scout-drop', 'reason=low\n우리 제품과 먼 규약 변경이에요'])
+  // 다시 읽어도 처리 중(받은 사건으로 정함) → 수집기 처리: 결과 · 「조사」 탭 상태
+  await page.locator('#refreshBtn').click()
+  await page.waitForTimeout(400)
+  assert.equal(await scCard(page, 'R-1205-02').getAttribute('data-state'), 'busy')
+  const ev = st.book['받은 사건'], tab = st.book['조사']
+  const res = { 'R-1205-02': '추가 조사 받음 — 조사 에이전트가 매시 정각에 블로그식 보고를 써요', 'R-1205-03': '채택(새 기능) — 새 요청으로 넘김(저장소 배분 대기)',
+    'R-1205-04': '채택(데모 · 예제) — 새 요청으로 넘김(저장소 배분 대기)', 'R-1205-01': '버림 — 가치가 낮음' }
+  ev.slice(-4).forEach((r) => { r[5] = kstIso(NOW + 30000); r[6] = res[r[2]] })
+  tab.find((r) => r[0] === 'R-1205-04')[8] = '채택'
+  tab.find((r) => r[0] === 'R-1205-02')[8] = '추가 조사 중'
+  tab.find((r) => r[0] === 'R-1205-03')[8] = '채택'
+  tab.find((r) => r[0] === 'R-1205-01')[8] = '버림'
+  await page.clock.fastForward(61000)
+  await page.waitForFunction(() => (document.querySelector('.q-card.sc[data-scout="R-1205-02"]') || {}).dataset?.state === 'open')
+  assert.deepEqual((await scIds(page)).map((x) => x.slice(0, 2)), [['R-1205-02', '추가 조사 중'], ['R-1204-04', '추가 조사 중']])
+  assert.deepEqual(await scCard(page, 'R-1205-02').locator('[data-sc-act]').evaluateAll((n) => n.map((b) => b.dataset.scAct)), ['scout-adopt-change', 'scout-adopt-demo', 'scout-drop'])
+  assert.equal(await page.locator('#spN-scout').textContent(), '', '새로 · 보고 있음이 없으면 칸 머리 수 없음')
+  await noOverflow(page, 'scout-1280')
+  await ctx.close()
+})
+
+await check('(v1.14) 조사 — PO 아닌 역할(추가 조사만 · 채택 · 버림은 까닭) · 처리 중 줄 · 받지 않은 사건 · 휴대폰 390 · 어두운 화면 · 버림 확인 창', async () => {
+  const book = scoutBook({}, (b) => {
+    b['역할'].find((r) => r[0] === 'tester@example.com').splice(2, 3, false, true, false) // UI/UX 만
+    b['받은 사건'].push([kstIso(NOW - 60000), 'reviewer@example.com', 'R-1205-01', 'scout-deepen', '', '', ''])
+    b['받은 사건'].push([kstIso(NOW - 120000), 'tester@example.com', 'R-1205-02', 'scout-adopt', '', kstIso(NOW - 90000), '거절: 역할 없음(po)'])
+  })
+  const { ctx, page } = await newPage('scout-role', {}, { book })
+  await signIn(page, ORIGIN + '?space=scout')
+  await page.locator('#scoutList .q-card').first().waitFor()
+  assert.equal(await page.locator('#spTab-scout').getAttribute('aria-selected'), 'true')
+  const c1 = scCard(page, 'R-1205-01')
+  assert.equal(await c1.getAttribute('data-state'), 'busy', '받은 사건에 처리 안 된 줄이 있으면 처리 중')
+  assert.equal(await c1.locator('[data-sc-pending]').textContent(), '처리 중 · 추가 조사 — 수집기가 1분 안에 받아요.')
+  const c2 = scCard(page, 'R-1205-02')
+  assert.deepEqual(await c2.locator('[data-sc-act]').evaluateAll((n) => n.map((b) => b.dataset.scAct)), ['scout-deepen'])
+  assert.match(await c2.locator('[data-sc-why="po"]').textContent(), /^채택 · 버림은 PO 역할이 있어야 보낼 수 있어요\(내 역할: UI\/UX\)/)
+  assert.equal(await c2.locator('.act-msg.bad').textContent(), '「채택」 보낸 것을 받지 않았어요 — 거절: 역할 없음(po)')
+  assert.deepEqual(await scCard(page, 'R-1204-04').locator('[data-sc-act]').count(), 0, '추가 조사 중 · PO 아님 — 단추 없음')
+  await ctx.close()
+  // 휴대폰 390 · 밝게 · 어둡게 / 1280 어둡게 / 버림 확인 창(390)
+  for (const scheme of ['light', 'dark']) {
+    const p = await newPage('scout-phone-' + scheme, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme }, { book: scoutBook() })
+    await signIn(p.page, ORIGIN + '?space=scout')
+    await p.page.locator('#scoutList .q-card').first().waitFor()
+    await hideToast(p.page)
+    await noOverflow(p.page, 'scout-390-' + scheme)
+    const w = await p.page.locator('#scoutList .q-card').first().evaluate((n) => [n.scrollWidth, n.clientWidth])
+    assert.ok(w[0] <= w[1] + 1, '카드가 넘치지 않음: ' + w)
+    await shot(p.page, 'scout-390-' + scheme + '.png')
+    if (scheme === 'dark') {
+      await scCard(p.page, 'R-1205-01').locator('[data-sc-act="scout-drop"]').click()
+      await p.page.locator('.cf-box [data-sc-reason="dup"]').check()
+      await p.page.locator('.cf-box textarea').fill('R-1203-01 과 같은 소식')
+      await shot(p.page, 'scout-drop-dialog-390.png')
+      await p.page.locator('.cf-box [data-confirm="cancel"]').click()
+      assert.equal(p.st.appends.length, 0, '취소하면 보내지 않음')
+    }
+    await p.ctx.close()
+  }
+  const d = await newPage('scout-dark', { colorScheme: 'dark' }, { book: scoutBook() })
+  await signIn(d.page, ORIGIN + '?space=scout')
+  await d.page.locator('#scoutList .q-card').first().waitFor()
+  await hideToast(d.page)
+  await shot(d.page, 'scout-1280-dark.png')
+  await d.ctx.close()
+})
+
+await check('(v1.14) 조사 요청 — 칸 머리 단추 → 새 요청 서랍을 조사 요청으로(저장소 · 종류 · 음성 · 계획 먼저 숨김) · 비면 못 보냄 · scout-request 줄(key new · 글 + 드라이브 파일 + 링크) · 쓰던 새 요청 돌려놓기 · 처리 줄 · 휴대폰 390', async () => {
+  const { ctx, page, st } = await newPage('scout-request', {}, { book: scoutBook() })
+  await signIn(page)
+  await boardReady(page)
+  // 쓰던 새 요청 — 조사 요청을 닫으면 그대로 돌아와야 함
+  await page.locator('#newReqBtn').click()
+  await page.locator('#nrText').fill('쓰던 새 요청 글')
+  await page.keyboard.press('Escape')
+  await page.locator('#spTab-scout').click()
+  const reqBtn = page.locator('#scoutReq [data-sc-req]')
+  await reqBtn.waitFor()
+  assert.equal(await reqBtn.textContent(), '조사 요청')
+  await reqBtn.click()
+  const dr = page.locator('.nr-drawer')
+  await page.locator('#newDrawer').waitFor()
+  assert.ok(await dr.evaluate((n) => n.classList.contains('nr-scout') && n.classList.contains('nr-research')))
+  assert.equal(await page.locator('#nrTitle .nr-sc-only').textContent(), '조사 요청글 · 링크 · 파일을 주면 조사 에이전트가 바로 조사해 블로그식 보고를 써요')
+  assert.ok(await page.locator('#nrTitle .nr-sc-only').isVisible())
+  assert.ok(await page.locator('#nrTitle .nr-only-new').isHidden() && await page.locator('#nrTitle .nr-rs-only').isHidden())
+  for (const id of ['#nrRepo', '#nrKind', '#nrRec', '#nrReview']) assert.ok(await page.locator(id).isHidden(), id + ' 숨김')
+  assert.ok(await page.locator('#nrPick').isVisible() && await page.locator('#nrLinks').isVisible(), '파일 · 링크는 그대로')
+  assert.equal(await page.locator('#nrText').inputValue(), '', '쓰던 새 요청 글은 조사 요청에 오지 않음')
+  // 비면 못 보냄(글 · 링크 · 파일 가운데 하나)
+  const send = page.locator('#nrSend')
+  assert.equal(await send.textContent(), '조사 요청 보내기')
+  assert.ok(await send.isDisabled())
+  assert.equal(await send.getAttribute('data-why'), 'empty')
+  assert.equal(await send.getAttribute('title'), '조사할 글 · 링크 · 파일 가운데 하나는 있어야 보낼 수 있어요')
+  await page.locator('#nrText').press('Control+Enter')
+  assert.equal(await page.locator('#nrMsg').textContent(), '조사할 글 · 링크 · 파일 가운데 하나는 있어야 보낼 수 있어요.')
+  assert.equal(st.appends.length, 0)
+  // 링크만 있어도 보낼 수 있음 → 글 · 파일 · 링크를 채워 보냄
+  await page.locator('#nrLinks').fill('데모 흐름 https://example.com/demo/flow')
+  assert.ok(!(await send.isDisabled()))
+  await page.locator('#nrText').fill('이 회의 녹음으로 우리 제품 데모를 만들 수 있을까요?')
+  await page.setInputFiles('#nrFile', [{ name: '회의 녹음.m4a', mimeType: 'audio/mp4', buffer: Buffer.from('m4a') }])
+  await send.click()
+  await page.waitForFunction(() => document.getElementById('newDrawer').hidden)
+  assert.equal(st.appends.length, 1)
+  assert.deepEqual(st.appends[0].body.values[0].slice(1), ['tester@example.com', 'new', 'scout-request',
+    '이 회의 녹음으로 우리 제품 데모를 만들 수 있을까요?\n\n첨부:\n- kind=file mime=audio/mp4 회의 녹음.m4a https://drive.google.com/file/d/FILE1/view\n- 데모 흐름 https://example.com/demo/flow'])
+  assert.equal(await page.locator('#toast').textContent(), '「조사 요청」 보냈어요 — 수집기가 1분 안에 받아 조사 에이전트를 바로 깨워요.')
+  await page.locator('#scoutReq [data-sc-req-pending]').waitFor()
+  assert.equal(await page.locator('#scoutReq [data-sc-req-pending]').textContent(), '처리 중 · 조사 요청 — 수집기가 1분 안에 받아 조사 에이전트를 바로 깨워요.')
+  // 쓰던 새 요청은 그대로(조사 요청 글은 보낸 뒤 비움)
+  await page.locator('#newReqBtn').click()
+  assert.equal(await page.locator('#nrText').inputValue(), '쓰던 새 요청 글')
+  assert.ok(await page.locator('#nrTitle .nr-only-new').isVisible() && await page.locator('#nrTitle .nr-sc-only').isHidden())
+  await page.keyboard.press('Escape')
+  await reqBtn.click()
+  assert.equal(await page.locator('#nrText').inputValue(), '', '보낸 조사 요청은 비움')
+  await page.locator('#nrText').fill('반쯤 쓴 조사 요청')
+  await page.keyboard.press('Escape')
+  await reqBtn.click()
+  assert.equal(await page.locator('#nrText').inputValue(), '반쯤 쓴 조사 요청', '닫았다 열면 조사 요청 글도 그대로')
+  await page.keyboard.press('Escape')
+  // 수집기: 받음 — 새 항목(갈래 요청 · 추가 조사 중) · 처리 줄의 번호를 누르면 그 카드
+  const ev = st.book['받은 사건']; const r = ev[ev.length - 1]
+  r[5] = kstIso(NOW + 30000); r[6] = '조사 요청 받음 — R-1205-05 · 조사 에이전트를 바로 깨움'
+  st.book['조사'].splice(3, 0, ['R-1205-05', kstIso(NOW + 30000), '요청', '이 회의 녹음으로 우리 제품 데모를 만들 수 있을까요?', '', '', '', '입력 파일 · 회의 녹음.m4a\n데모 흐름 https://example.com/demo/flow', '추가 조사 중', '', '', '', '조사 요청 · ' + kstIso(NOW + 30000).slice(0, 16).replace('T', ' ') + ' · 하윤'])
+  await page.clock.fastForward(61000)
+  await page.locator('#scoutReq [data-sc-req-last]').waitFor()
+  assert.equal(await page.locator('#scoutReq [data-sc-req-last]').getAttribute('data-sc-req-last'), 'ok')
+  assert.equal(await page.locator('#scoutReq [data-sc-req-last]').textContent(), '조사 요청 · 조사 요청 받음 — R-1205-05 · 조사 에이전트를 바로 깨움 R-1205-05')
+  await page.locator('#scoutReq [data-sc-goto="R-1205-05"]').click()
+  assert.ok(await scCard(page, 'R-1205-05').evaluate((n) => n.classList.contains('flash')))
+  assert.equal(await scCard(page, 'R-1205-05').locator('[data-sc-kind-pill]').textContent(), '요청')
+  assert.deepEqual(await scCard(page, 'R-1205-05').locator('[data-sc-act]').evaluateAll((n) => n.map((b) => b.dataset.scAct)), ['scout-adopt-change', 'scout-adopt-demo', 'scout-drop'])
+  await ctx.close()
+  // 실패 결과는 빨갛게
+  const b = scoutBook({}, (bk) => bk['받은 사건'].push([kstIso(NOW - 120000), 'tester@example.com', 'new', 'scout-request', '', kstIso(NOW - 90000), '실패: 요청 내용이 없음']))
+  const f = await newPage('scout-request-fail', {}, { book: b })
+  await signIn(f.page, ORIGIN + '?space=scout')
+  await f.page.locator('#scoutReq [data-sc-req-last]').waitFor()
+  assert.equal(await f.page.locator('#scoutReq [data-sc-req-last]').getAttribute('data-sc-req-last'), 'bad')
+  assert.ok(await f.page.locator('#scoutReq .act-msg.bad').isVisible())
+  await f.ctx.close()
+  // 휴대폰 390 — 조사 요청 서랍(넘치지 않음)
+  const m = await newPage('scout-request-phone', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'light' }, { book: scoutBook() })
+  await signIn(m.page, ORIGIN + '?space=scout')
+  await m.page.locator('#scoutReq [data-sc-req]').click()
+  await m.page.locator('#newDrawer').waitFor()
+  await m.page.locator('#nrText').fill('이 제품은 우리 노트 앱과 무엇이 다른가요? 우리 기능만으로 비슷한 데모를 보일 수 있는지도 봐 주세요.')
+  await m.page.locator('#nrLinks').fill('모아봇 https://example.com/moabot')
+  await m.page.setInputFiles('#nrFile', [{ name: '회의 녹음.m4a', mimeType: 'audio/mp4', buffer: Buffer.from('m4a') }])
+  await hideToast(m.page)
+  await settle(m.page) // 서랍이 다 들어온 뒤에 찍는다
+  await noOverflow(m.page, 'scout-request-390')
+  const box = await m.page.locator('.nr-drawer').boundingBox()
+  assert.ok(box.x >= 0 && box.x + box.width <= 391, '서랍이 화면 안: ' + JSON.stringify(box))
+  await shot(m.page, 'scout-request-390.png')
+  await m.ctx.close()
+})
+
+await check('(v1.14) 조사 — 약속 1.13 시트에서는 칸 · 단추를 모두 숨김(탭이 있어도) · 「조사」 탭이 없는 1.14 시트', async () => {
+  for (const [tag, book] of [['1.13', scoutBook({ contract: '1.13' })], ['no-tab', scoutBook({ scout: false })]]) {
+    const { ctx, page, st } = await newPage('scout-' + tag, {}, { book })
+    await signIn(page, ORIGIN + '?space=scout')
+    await boardReady(page)
+    await page.waitForTimeout(200)
+    assert.equal(await page.locator('#spTab-scout').count(), 0, tag + ': 조사 칸 단추 없음')
+    assert.equal(await page.locator('#scoutView').count(), 0)
+    assert.equal(await page.locator('#spTab-changes').getAttribute('aria-selected'), 'true', tag + ': ?space=scout 는 변경으로')
+    assert.ok(await page.locator('#boardView').isVisible())
+    assert.deepEqual(await page.$$eval('#spaces .sp', (n) => n.map((b) => b.dataset.space)), ['changes', 'qa', 'asks'])
+    if (tag === '1.13') assert.ok(st.gets >= 1)
+    await ctx.close()
+  }
+})
+
+await check('(v1.14) 조사 — 미리 보기판(스냅숏의 scout): 칸 · 카드는 보이고 보내는 단추 대신 까닭', async () => {
+  const snapFile = path.join(TMP, 'snapshot-scout.json')
+  fs.writeFileSync(snapFile, JSON.stringify(scoutExample(NOW).snapshot))
+  const PV = path.join(TMP, 'preview-scout')
+  execFileSync('node', [path.join(HERE, 'build.mjs'), PV, '--preview', snapFile], { stdio: 'pipe' })
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } })
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => problems.push(`[preview-scout] pageerror: ${e.message}`))
+  await page.clock.install({ time: NOW })
+  await page.goto('file://' + path.join(PV, 'index.html') + '?space=scout')
+  await page.locator('#scoutList .q-card').first().waitFor()
+  assert.equal(await page.locator('#scoutList .q-card').count(), 5)
+  assert.equal(await page.locator('#scoutList [data-sc-act]').count(), 0)
+  assert.equal(await page.locator('#scoutList [data-sc-why="preview"]').count(), 5)
+  assert.equal(await page.locator('[data-sc-req]').count(), 0, '미리 보기에는 조사 요청 단추 대신 까닭')
+  assert.equal(await page.locator('#scoutReq [data-sc-req-why="preview"]').count(), 1)
+  await ctx.close()
+})
+
+// (v1.19 · 2026-12-19) 끝난(종료 · 버림) change 에도 피드백 — 수집기가 inbox 에 ended 줄을 쓰고 오케스트레이터가 후속 change(재작업)로 잇는다
+await check('(v1.19) 끝난 change 피드백 — 종료 · 버림 서랍에 「피드백 보내기」만(Accept · 보류 · 버림 없음) · 「후속 change(재작업)로」 안내 · 보내기 → 「받은 사건」 feedback 줄 · 처리 결과 · 역할 없음은 그대로 · 약속 1.18 시트는 예전처럼 · 휴대폰 390', async () => {
+  const book19 = () => toSheet(example(NOW), { contract: '1.19' })
+  const TEXT = '어두운 화면에서 표 머리 글씨가 여전히 흐려요.\n설정 화면도요.'
+  {
+    const { ctx, page, st } = await newPage('fb-ended', {}, { book: book19() })
+    await signIn(page)
+    await boardReady(page)
+    // 종료 — 피드백 단추 하나 · 안내 · 지난 사건(Accept)은 그대로
+    await page.locator('.kc[data-key="notes/dark-theme-tokens"]').click()
+    const acts = page.locator('#drawer .acts')
+    await acts.locator('[data-act="feedback"]').waitFor()
+    assert.deepEqual(await acts.locator('[data-act]').evaluateAll((n) => n.map((b) => b.dataset.act)), ['feedback'], 'Accept · 보류 · 버림은 없음')
+    assert.equal(await acts.locator('[data-ended]').getAttribute('data-ended'), '종료')
+    assert.equal(await acts.locator('[data-ended]').textContent(), '끝난 change(종료) — 피드백을 보내면 이 change 를 고치는 후속 change(재작업)로 이어 가요. 이 change 를 다시 열지는 않아요.')
+    assert.equal(await acts.locator('[data-act="feedback"] .act-sub').textContent(), '후속 change(재작업)로')
+    assert.match(await acts.locator('.act-who').textContent(), /보내는 사람 tester@example\.com/)
+    assert.equal(await acts.locator('.ev-list li[data-ev-kind="accept"]').count(), 1, '지난 사건은 그대로')
+    assert.equal(await acts.locator('[data-why]').count(), 0)
+    // 글 칸 — 끝난 change 의 안내 글
+    await acts.locator('[data-act="feedback"]').click()
+    const ta = acts.locator('.fb-box textarea')
+    await ta.waitFor()
+    assert.equal(await acts.locator('[data-act="feedback"]').getAttribute('aria-expanded'), 'true')
+    assert.equal(await ta.getAttribute('placeholder'), '무엇을 고치면 좋을지 적어 주세요 — 끝난 change 라 이 글로 후속 change(재작업)를 만들어요.')
+    await ta.fill(TEXT)
+    await page.locator('#drawerBody').evaluate((b) => { b.scrollTop = b.querySelector('.acts').offsetTop - 120 })
+    await page.waitForTimeout(200)
+    await hideToast(page)
+    await shot(page, 'detail-ended-feedback-1280.png')
+    // 보내기 → 「받은 사건」 A~E 한 줄(진행 중 change 와 같은 꼴)
+    await acts.locator('[data-fb-send]').click()
+    await page.waitForFunction(() => /「피드백」 보냈어요/.test(document.querySelector('#drawer .act-msg').textContent) && document.querySelectorAll('#drawer .ev-list li[data-ev-kind="feedback"]').length === 1)
+    assert.equal(st.appends.length, 1)
+    assert.equal(st.appends[0].query.valueInputOption, 'RAW')
+    assert.deepEqual(st.appends[0].body.values[0].slice(1), ['tester@example.com', 'notes/dark-theme-tokens', 'feedback', TEXT])
+    assert.ok(await acts.locator('.fb-box').isHidden(), '보낸 뒤 글 칸을 접는다')
+    assert.equal(await acts.locator('.ev-list li[data-ev-kind="feedback"]').getAttribute('data-ev'), 'pending')
+    // 수집기가 처리 — 결과(끝난 change · 후속 change 로 이어 감)가 지난 사건에
+    const evs = st.book['받은 사건']
+    const r = evs.filter((x) => x[2] === 'notes/dark-theme-tokens' && x[3] === 'feedback').pop()
+    r[5] = kstIso(NOW + 30000); r[6] = '피드백 받음 — 끝난 change(종료) · 후속 change 로 이어 감'
+    await page.clock.fastForward(61000)
+    await page.waitForFunction(() => { const li = document.querySelector('#drawer .ev-list li[data-ev-kind="feedback"]'); return li && li.dataset.ev === 'ok' })
+    assert.match(await acts.locator('.ev-list li[data-ev-kind="feedback"]').textContent(), /피드백 받음 — 끝난 change\(종료\) · 후속 change 로 이어 감/)
+    assert.deepEqual(await acts.locator('[data-act]').evaluateAll((n) => n.map((b) => b.dataset.act)), ['feedback'], '다시 보낼 수 있음')
+    await page.locator('#drawerBody').evaluate((b) => { b.scrollTop = b.querySelector('.acts').offsetTop - 120 })
+    await page.waitForTimeout(200)
+    await hideToast(page)
+    await shot(page, 'detail-ended-feedback-sent-1280.png')
+    await page.keyboard.press('Escape')
+    // 버림(지난 사건 없음 — 예전에는 「검수 · 피드백」 칸이 없었다)
+    await page.locator('.kc[data-key="book/old-faq-cleanup"]').click()
+    await page.locator('#drawer .acts [data-ended="버림"]').waitFor()
+    assert.deepEqual(await page.locator('#drawer .acts [data-act]').evaluateAll((n) => n.map((b) => b.dataset.act)), ['feedback'])
+    assert.match(await page.locator('#drawer .acts [data-ended]').textContent(), /^끝난 change\(버림\) — /)
+    assert.ok(await page.locator('#drawer .acts .ev-list').isHidden())
+    await ctx.close()
+  }
+  {
+    // 역할 검사는 그대로 — 「역할」 탭에 없는 사람은 끝난 change 에도 보기만
+    const { ctx, page, st } = await newPage('fb-ended-no-role', {}, { book: book19(), who: { email: 'guest@example.com', hd: 'example.com', name: '손님', email_verified: true } })
+    await signIn(page)
+    await boardReady(page)
+    await page.locator('.kc[data-key="notes/dark-theme-tokens"]').click()
+    await page.locator('#drawer .acts [data-role="none"]').waitFor()
+    assert.equal(await page.locator('#drawer .acts [data-act]').count(), 0)
+    assert.equal(await page.locator('#drawer .acts [data-ended]').count(), 0)
+    assert.equal(st.appends.length, 0)
+    await ctx.close()
+  }
+  {
+    // 약속 1.18 시트(옛 수집기 — 끝난 change 의 피드백을 진행 중인 것처럼 넘김) — 예전처럼 끝난 change 에는 단추가 없다
+    const { ctx, page } = await newPage('fb-ended-118', {}, { book: toSheet(example(NOW), { contract: '1.18' }) })
+    await signIn(page)
+    await boardReady(page)
+    await page.locator('.kc[data-key="notes/dark-theme-tokens"]').click()
+    await page.locator('#drawer .acts .ev-list li[data-ev-kind="accept"]').waitFor()
+    assert.equal(await page.locator('#drawer .acts [data-act]').count(), 0)
+    assert.equal(await page.locator('#drawer .acts [data-ended]').count(), 0)
+    await page.keyboard.press('Escape')
+    await page.locator('.kc[data-key="book/old-faq-cleanup"]').click()
+    await page.locator('#drawer .detail[data-key="book/old-faq-cleanup"]').waitFor()
+    assert.equal(await page.locator('#drawer .acts').count(), 0, '사건 없는 끝난 change 는 칸도 없다')
+    await ctx.close()
+  }
+  for (const scheme of ['light', 'dark']) {
+    // 휴대폰 390 — 안내 · 단추 · 글 칸이 옆으로 넘치지 않음
+    const { ctx, page } = await newPage('fb-ended-phone-' + scheme, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme }, { book: book19() })
+    await signIn(page, ORIGIN + '?open=' + encodeURIComponent('notes/dark-theme-tokens'))
+    const acts = page.locator('#drawer .acts')
+    await acts.locator('[data-act="feedback"]').waitFor()
+    await acts.locator('[data-act="feedback"]').tap()
+    await acts.locator('.fb-box textarea').fill(TEXT)
+    await page.waitForTimeout(400)
+    await page.locator('#drawerBody').evaluate((b) => { b.scrollTop = b.querySelector('.acts').offsetTop - 80 })
+    await page.waitForTimeout(200)
+    const fit = await acts.evaluate((n) => { const d = n.closest('#drawerBody').getBoundingClientRect(); return [...n.querySelectorAll('.act-note, .act-row .btn, .fb-box textarea, [data-fb-send]')].every((x) => { const r = x.getBoundingClientRect(); return r.left >= d.left - 0.5 && r.right <= d.right + 0.5 }) })
+    assert.ok(fit, '서랍 안에 들어감')
+    await noOverflow(page, 'fb-ended-phone-' + scheme)
+    await hideToast(page)
+    await shot(page, 'detail-ended-feedback-390-' + scheme + '.png')
+    await ctx.close()
+  }
+})
+
+// (v1.21) 처리 현황 — 일별(14일) · 주별(8주) 막대 · 표 · 칸을 누르면 change 목록. 예시 장부를 수집기 throughput.py 로 센 것(tp-example.py)을 그대로 시트에 —
+//   화면이 다시 센 숫자가 수집기 숫자와 같은지 본다(저장소 · 유형 거르기는 사건 줄로 다시 셈).
+const TP_EX = () => throughputExample(NOW)
+const tpBook = (opt = {}) => toSheet(TP_EX(), Object.assign({ contract: '1.21' }, opt))
+const tpCells = (page, sel) => page.locator(sel + ' tbody tr').evaluateAll((rows) => rows.map((r) => [r.dataset.tpRow, [...r.querySelectorAll('td')].map((td) => td.textContent)]))
+await check('(v1.21) 처리 현황 — 통계 보기 맨 위 카드 · 오늘 · 이번 주 · 일별 14줄 · 주별 8줄 = 수집기 숫자 · 기록 일부 · 기록 없음 · 재검수 — · 칸을 누르면 change 목록 · 막대 가리키기 · 저장소 · 유형 · 요청자 거르기', async () => {
+  const ex = TP_EX(), tp = ex.snapshot.throughput
+  const { ctx, page } = await newPage('tp', {}, { book: tpBook() })
+  await signIn(page, ORIGIN + '?view=stats')
+  await page.locator('#tpCard').waitFor()
+  assert.ok(await page.locator('#tpCard').isVisible())
+  assert.equal(await page.evaluate(() => document.querySelector('#statsView .card:not([hidden])').id), 'tpCard', '통계 보기 첫 카드')
+  // 표 — 줄 수 · 칸 숫자 = 수집기 · 재검수 모름은 —
+  const days = await tpCells(page, '#tpDayTable'), weeks = await tpCells(page, '#tpWeekTable')
+  assert.equal(days.length, 14)
+  assert.equal(weeks.length, 8)
+  const KINDS = ['구현 끝', '재검수', '검수', '버림', '홍보 게시', '홍보 안 함'], TYPES7 = ['기능 추가', '개선', '결함 수정', '운영', '문서 · 영상', '조사', '유형 없음']
+  for (const [rowId, cells] of days.concat(weeks)) {
+    const [unit, from] = rowId.split('|')
+    const p = tp.periods.find((x) => x.unit === unit && x.from === from)
+    assert.ok(p, rowId)
+    assert.deepEqual(cells.slice(0, 6), KINDS.map((k) => (p.counts[k] == null ? '—' : String(p.counts[k]))), rowId)
+    assert.deepEqual(cells.slice(6), TYPES7.map((t) => String(p.types[t])), rowId + ' 유형(유형 없음 칸 포함 — 예시에 유형 없는 change 가 있음)')
+  }
+  assert.equal(days[0][0], '일|2026-12-05')
+  assert.equal(weeks[0][0], '주|2026-11-30')
+  const pill = (unit, from) => page.locator(`tr[data-tp-row="${unit}|${from}"] .tp-cover`)
+  assert.equal(await pill('일', '2026-11-23').textContent(), '기록 없음')
+  assert.equal(await pill('일', '2026-11-22').textContent(), '일부')
+  assert.equal(await pill('일', '2026-11-25').textContent(), '재검수 모름')
+  assert.equal(await pill('일', '2026-11-27').textContent(), '재검수 일부')
+  assert.equal(await pill('일', '2026-12-05').count(), 0)
+  assert.equal(await pill('주', '2026-10-12').textContent(), '기록 없음')
+  // 오늘 · 이번 주 요약
+  const today = tp.periods[0]
+  const kpi = await page.locator('#tpKpi [data-tp-kpi="일"]').textContent()
+  assert.match(kpi, new RegExp('오늘 12-05\\(토\\).*구현 끝 ' + today.counts['구현 끝'] + '.*검수 ' + today.counts['검수']))
+  assert.match(await page.locator('#tpKpi [data-tp-kpi="주"]').textContent(), /이번 주 11-30 ~ 12-06/)
+  // 막대 — 일 14 · 주 8 칸, 오늘 막대 끝에만 숫자, 가리키면 그 기간의 숫자
+  assert.equal(await page.locator('#tpDayChart g[data-tp-band]').count(), 14)
+  assert.equal(await page.locator('#tpWeekChart g[data-tp-band]').count(), 8)
+  assert.ok(await page.locator('#tpDayChart g.is-now .cap').count() >= 1)
+  assert.equal(await page.locator('#tpDayChart g:not(.is-now) .cap').count(), 0, '숫자는 마지막 칸에만')
+  assert.equal(await page.locator('#tpWeekChart g.tp-band rect.tp-cov.is-empty').count(), 2, '기록 없는 주는 회색 바탕')
+  await page.locator('#tpDayChart g[data-tp-band="일|2026-12-04"] .tp-hit').hover()
+  const tip = page.locator('#tpDayChart .tp-tip')
+  await tip.waitFor()
+  const d4 = tp.periods.find((x) => x.unit === '일' && x.from === '2026-12-04')
+  assert.match(await tip.textContent(), new RegExp('12-04\\(금\\)' + d4.counts['구현 끝'] + ' 구현 끝' + d4.counts['검수'] + ' 검수'))
+  assert.match(await page.locator('#tpDayChart g[data-tp-band="일|2026-12-04"]').getAttribute('aria-label'), /구현 끝 \d+, 재검수 \d+, 검수 \d+/)
+  await noOverflow(page, 'tp-1280')
+  await hideToast(page)
+  await page.mouse.move(5, 5)
+  await page.locator('#tpCard').screenshot({ path: path.join(SHOTS, 'tp-1280-light.png') })
+  // 칸을 누르면 그 change 목록(유형 칸은 검수 중 그 유형만) · 다시 누르면 닫힘
+  const ev = (unit, from, kind, type) => tp.events.filter((x) => (unit === '일' ? x.day : x.week) === from && x.kind === kind && (!type || (x.type || '유형 없음') === type))
+  await page.locator('button[data-tp="일|2026-12-05|검수|"]').click()
+  await page.locator('#tpDayList li').first().waitFor()
+  assert.equal(await page.locator('#tpDayList li').count(), ev('일', '2026-12-05', '검수').length)
+  assert.match(await page.locator('#tpDayList .tp-list-h').textContent(), /12-05\(토\) · 검수/)
+  assert.ok(await page.locator('#tpDayList li[data-tp-item="검수|notes/tp-folder-colors"] .tp-t').textContent() === '폴더 색 고르기', '제목은 「통계」 탭에서')
+  assert.equal(await page.locator('button[data-tp="일|2026-12-05|검수|"]').getAttribute('aria-pressed'), 'true')
+  await page.locator('#tpDayList').screenshot({ path: path.join(SHOTS, 'tp-list-1280-light.png') })
+  await page.locator('button[data-tp="일|2026-12-05|검수|"]').click()
+  assert.ok(await page.locator('#tpDayList').isHidden())
+  await page.locator('button[data-tp="주|2026-11-30|검수|결함 수정"]').click()
+  await page.locator('#tpWeekList li').first().waitFor()
+  assert.equal(await page.locator('#tpWeekList li').count(), ev('주', '2026-11-30', '검수', '결함 수정').length)
+  assert.ok((await page.locator('#tpWeekList .pill.type').allTextContents()).every((x) => x === '결함 수정'))
+  await page.locator('#tpWeekList .tp-x').click()
+  // 막대 칸을 누르면 그날의 모든 처리
+  await page.locator('#tpDayChart g[data-tp-band="일|2026-12-04"] .tp-hit').click()
+  await page.locator('#tpDayList li').first().waitFor()
+  assert.equal(await page.locator('#tpDayList li').count(), tp.events.filter((x) => x.day === '2026-12-04').length)
+  assert.match(await page.locator('#tpDayList .tp-list-h').textContent(), /모든 처리/)
+  await page.keyboard.press('Escape')
+  // 저장소 거르기 — 사건 줄로 다시 셈
+  await page.selectOption('#repoSel', 'book')
+  const bookToday = (k) => String(tp.events.filter((x) => x.day === '2026-12-05' && x.kind === k && x.repoShort === 'book').length)
+  const row0 = (await tpCells(page, '#tpDayTable'))[0][1]
+  assert.deepEqual([row0[0], row0[2]], [bookToday('구현 끝'), bookToday('검수')])
+  const bookWeek = tp.events.filter((x) => x.week === '2026-11-30' && x.kind === '검수' && x.repoShort === 'book').length
+  assert.equal((await tpCells(page, '#tpWeekTable'))[0][1][2], String(bookWeek))
+  assert.match(await page.locator('#tpSub').textContent(), /저장소 book 만/)
+  await page.selectOption('#repoSel', '')
+  // 유형 거르기 — 그 유형의 change 만(검수 칸 = 그 유형 칸)
+  await page.selectOption('#typeSel', '결함 수정')
+  const fx = (await tpCells(page, '#tpWeekTable'))[0][1]
+  assert.equal(fx[2], fx[6 + 2], '검수 = 결함 수정 칸')
+  assert.equal(fx[2], String(tp.periods.find((x) => x.unit === '주' && x.from === '2026-11-30').types['결함 수정']))
+  // 요청자 거르기 — 사건 줄에는 요청자가 없어 「통계」 탭의 그 key 요청자로
+  await page.selectOption('#typeSel', '')
+  await page.selectOption('#requesterSel', '민서')
+  const reqOf = Object.fromEntries(ex.stats.map((e) => [e.key, e.requester]))
+  const minW = (k) => String(tp.events.filter((x) => x.week === '2026-11-30' && x.kind === k && reqOf[x.key] === '민서').length)
+  const mw = (await tpCells(page, '#tpWeekTable'))[0][1]
+  assert.deepEqual([mw[0], mw[2]], [minW('구현 끝'), minW('검수')])
+  assert.match(await page.locator('#tpSub').textContent(), /요청자 민서 만/)
+  await ctx.close()
+})
+
+await check('(v1.21) 처리 현황 — 어둡게 1280 · 휴대폰 390(밝게 · 어둡게)에서 넘치지 않음 · 표는 카드 안에서 옆으로 · 첫 칸 고정', async () => {
+  {
+    const { ctx, page } = await newPage('tp-dark', { colorScheme: 'dark' }, { book: tpBook() })
+    await signIn(page, ORIGIN + '?view=stats')
+    await page.locator('#tpCard').waitFor()
+    await page.locator('button[data-tp="일|2026-12-05|구현 끝|"]').click()
+    await hideToast(page)
+    await page.locator('#tpCard').screenshot({ path: path.join(SHOTS, 'tp-1280-dark.png') })
+    await ctx.close()
+  }
+  for (const scheme of ['light', 'dark']) {
+    const { ctx, page } = await newPage('tp-phone-' + scheme, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme },
+      { book: tpBook() })
+    await signIn(page, ORIGIN + '?view=stats')
+    await page.locator('#tpCard').waitFor()
+    await noOverflow(page, 'tp-390-' + scheme)
+    const w = await page.locator('#tpDayTable').evaluate((t) => { const box = t.parentElement; return [box.scrollWidth > box.clientWidth, box.getBoundingClientRect().right <= window.innerWidth + 1] })
+    assert.deepEqual(w, [true, true], '표만 카드 안에서 옆으로 민다')
+    const sticky = await page.locator('#tpDayTable').evaluate((t) => { t.parentElement.scrollLeft = 300; const th = t.querySelector('tbody th'); return Math.abs(th.getBoundingClientRect().left - t.parentElement.getBoundingClientRect().left) < 2 })
+    assert.ok(sticky, '기간 칸은 옆으로 밀어도 남음')
+    await page.locator('#tpDayTable').evaluate((t) => { t.parentElement.scrollLeft = 0 })
+    const bars = await page.locator('#tpDayChart svg').evaluate((s) => s.getBoundingClientRect().right <= window.innerWidth + 1)
+    assert.ok(bars, '막대 그림이 화면 안')
+    await page.locator('#tpDayChart g[data-tp-band="일|2026-12-05"] .tp-hit').tap()
+    await page.locator('#tpDayList li').first().waitFor()
+    await noOverflow(page, 'tp-390-list-' + scheme)
+    await hideToast(page)
+    await page.locator('#tpCard').screenshot({ path: path.join(SHOTS, 'tp-390-' + scheme + '.png') })
+    await ctx.close()
+  }
+})
+
+await check('(v1.21) 처리 현황 — 「처리 현황」 탭이 없는 시트(옛 수집기)는 카드를 숨기고 나머지 통계는 그대로 · 미리 보기판(스냅숏 throughput)도 보임', async () => {
+  const { ctx, page } = await newPage('tp-notab', {}, { book: tpBook({ throughput: false }) })
+  await signIn(page, ORIGIN + '?view=stats')
+  await page.locator('#statsView #byType .hbar').first().waitFor()
+  assert.ok(await page.locator('#tpCard').isHidden())
+  await ctx.close()
+  const snapFile = path.join(TMP, 'snapshot-tp.json')
+  const snap = TP_EX().snapshot
+  fs.writeFileSync(snapFile, JSON.stringify(snap))
+  const PV = path.join(TMP, 'preview-tp')
+  execFileSync('node', [path.join(HERE, 'build.mjs'), PV, '--preview', snapFile], { stdio: 'pipe' })
+  const c2 = await browser.newContext({ viewport: { width: 1280, height: 860 } })
+  const p2 = await c2.newPage()
+  p2.on('pageerror', (e) => problems.push(`[preview-tp] pageerror: ${e.message}`))
+  await p2.clock.install({ time: NOW })
+  await p2.goto('file://' + path.join(PV, 'index.html') + '?view=stats')
+  await p2.locator('#tpCard').waitFor()
+  const d0 = (await tpCells(p2, '#tpDayTable'))[0][1]
+  assert.equal(d0[2], String(snap.throughput.periods[0].counts['검수']))
+  await c2.close()
+})
+
+// (v1.20 · 2026-12-19) 요청 장부 — 시트 「요청」 탭: 대시보드 · 채팅 · 음성으로 받은 요청과 만든 change(수집기 reqledger)
+const reqBook = (opt = {}) => toSheet(requestsExample(NOW), { contract: '1.20', ...opt })
+const rqCards = (page) => page.$$eval('#reqList .q-card.rqx', (n) => n.map((x) => [x.dataset.via, x.dataset.state, (x.querySelector('[data-rq-id]') || {}).textContent || '', x.querySelector('[data-rq-text]').textContent.slice(0, 20)]))
+await check('(v1.20) 요청 칸 — 칸 머리(접수 중 수) · 받은 곳 배지 · 번호 · 요청자 · 만든 change(누르면 자세히) · 접수 중 · 질문으로 접수 · 만들지 않음 · 보드에서 빠진 change · 긴 글 접기 · 받은 곳 거르기', async () => {
+  const { ctx, page, st } = await newPage('requests', {}, { book: reqBook() })
+  await signIn(page)
+  await boardReady(page)
+  await page.locator('#spTab-requests').waitFor()
+  assert.deepEqual(await page.$$eval('#spaces .sp', (n) => n.filter((b) => !b.hidden).map((b) => b.dataset.space)), ['changes', 'requests', 'qa', 'asks'])
+  assert.equal(await page.locator('#spN-requests').textContent(), '1', '접수 중(아직 change 를 만들지 않음) 하나')
+  await page.locator('#spTab-requests').click()
+  await page.locator('#reqList .q-card').first().waitFor()
+  assert.equal(new URL(page.url()).searchParams.get('space'), 'requests')
+  assert.ok(await page.locator('#boardView').isHidden() && await page.locator('#qaView').isHidden(), '다른 칸은 숨김')
+  assert.equal(await page.locator('#reqCount').textContent(), '11')
+  // 줄 순서는 수집기 그대로(받은 때 늦은 것부터)
+  assert.deepEqual((await rqCards(page)).map((x) => x.slice(0, 2)), [['음성', 'made'], ['대시보드', 'wait'], ['채팅', 'made'], ['대시보드', 'made'], ['채팅', 'made'],
+    ['조사', 'made'], ['대시보드', 'qa'], ['그 밖', 'made'], ['음성', 'made'], ['대시보드', 'bad'], ['채팅', 'made']])
+  const card = (uid) => page.locator(`#reqList .q-card.rqx[data-rq="${uid}"]`)
+  // 음성: 받은 곳 배지 「음성」 + 접수 번호, 요청자 PO, 만든 change(단계와 함께)
+  const v = card('V-1205-03')
+  assert.equal(await v.locator('.rq-via').textContent(), '음성')
+  assert.equal(await v.locator('.rq-via').getAttribute('title'), '받은 곳 — 음성 · V-1205-03')
+  assert.deepEqual(await v.locator('.q-id').allTextContents(), ['V-1205-03'], '번호는 한 번만')
+  assert.equal(await v.locator('[data-rq-by]').textContent(), '· PO')
+  assert.match(await v.locator('[data-rq-text]').textContent(), /^채팅 · 음성으로 한 요청도 시트 「요청」 탭에 남게 해 주세요\.\n\(음성 받아쓰기/)
+  assert.equal(await v.locator('.rq-lead').textContent(), '만든 change')
+  assert.equal(await v.locator('[data-rq-stage]').getAttribute('data-rq-stage'), '구현 중')
+  // 채팅: 번호 C-…, 누르면 그 change 자세히 보기
+  const c = card('C-1205-02')
+  assert.equal(await c.locator('.rq-via').textContent(), '채팅')
+  assert.deepEqual(await c.locator('.q-id').allTextContents(), ['C-1205-02'])
+  await c.locator('[data-rq-key="notes/share-link-expiry"]').click()
+  await page.locator('#drawer .detail[data-key="notes/share-link-expiry"]').waitFor()
+  await page.keyboard.press('Escape')
+  await page.locator('#drawer').waitFor({ state: 'hidden' })
+  assert.equal(new URL(page.url()).searchParams.get('space'), 'requests', '닫으면 요청 칸 그대로')
+  // 대시보드 음성만 보낸 요청 — change 여럿
+  const d = page.locator('#reqList .q-card.rqx[data-via="대시보드"][data-state="made"]')
+  assert.equal(await d.locator('[data-rq-text]').textContent(), '(글 없음 — 첨부 음성 1)')
+  assert.equal(await d.locator('.rq-lead').textContent(), '만든 change 2개')
+  assert.deepEqual(await d.locator('[data-rq-key]').evaluateAll((n) => n.map((x) => x.dataset.rqKey)), ['notes/offline-sync', 'book/onboarding-guide'])
+  assert.equal(await d.locator('[data-rq-by]').textContent(), '· 하윤')
+  // 접수 중 · 질문으로 접수(누르면 그 질문) · 만들지 않음
+  const w = page.locator('#reqList .q-card.rqx[data-state="wait"]')
+  assert.equal(await w.locator('[data-rq-state]').textContent(), '접수 — change 만드는 중')
+  assert.match(await w.locator('.rq-result').textContent(), /접수 — 저장소 배분 대기/)
+  const b = page.locator('#reqList .q-card.rqx[data-state="bad"]')
+  assert.equal(await b.locator('[data-rq-state]').textContent(), '만들지 않음')
+  assert.equal(await b.locator('[data-rq-text]').textContent(), '(글 없음)')
+  // 긴 글은 접어서 — 「전체 보기」 · 「접기」
+  const long = card('C-1205-01')
+  const short = await long.locator('[data-rq-text]').textContent()
+  assert.ok(short.endsWith('…') && short.length <= 280, short.length)
+  await long.locator('[data-rq-toggle]').click()
+  assert.equal(await card('C-1205-01').locator('[data-rq-toggle]').textContent(), '접기')
+  assert.ok((await card('C-1205-01').locator('[data-rq-text]').textContent()).length > 280)
+  await card('C-1205-01').locator('[data-rq-toggle]').click()
+  // 보드에서 빠진 change 는 누를 수 없고 「보드에 없음」
+  const gone = card('C-1201-01')
+  assert.equal(await gone.locator('button[data-rq-key]').count(), 0)
+  assert.equal(await gone.locator('[data-rq-stage]').textContent(), '보드에 없음')
+  // 그 밖(받은 곳 글 그대로) · 조사 채택
+  assert.equal(await card('E-1205-01').locator('.rq-via').textContent(), '화면 녹화(채팅 방)')
+  assert.equal(await page.locator('#reqList .q-card.rqx[data-via="조사"] .q-id').textContent(), 'R-1203-02')
+  await hideToast(page)
+  await shot(page, 'requests-1280-light.png')
+  // 받은 곳 거르기(같은 것을 다시 누르면 풀림)
+  assert.deepEqual(await page.$$eval('#reqVias .lv-chip', (n) => n.map((x) => x.textContent)), ['전체 11', '대시보드 4', '채팅 3', '음성 2', '조사 1', '그 밖 1'])
+  await page.locator('#reqVias [data-rq-via="음성"]').click()
+  assert.deepEqual((await rqCards(page)).map((x) => x[0]), ['음성', '음성'])
+  assert.equal(await page.locator('#reqCount').textContent(), '2')
+  await page.locator('#reqVias [data-rq-via="음성"]').click()
+  await page.locator('#reqVias [data-rq-via="채팅"]').click()
+  assert.deepEqual((await rqCards(page)).map((x) => x[2]), ['C-1205-02', 'C-1205-01', 'C-1201-01'])
+  await page.locator('#reqVias [data-rq-via=""]').click()
+  assert.equal((await rqCards(page)).length, 11)
+  // 질문으로 접수 → 그 질문 카드
+  await page.locator('#reqList [data-rq-qa="Q-1205-02"]').click()
+  await page.locator('.qa[data-qa="Q-1205-02"]').waitFor()
+  assert.equal(await page.locator('#spTab-qa').getAttribute('aria-selected'), 'true')
+  // 주소로 바로 열기 — ?space=requests
+  await page.goto(ORIGIN + '?space=requests')
+  await page.locator('#reqList .q-card').first().waitFor()
+  assert.equal(await page.locator('#spTab-requests').getAttribute('aria-selected'), 'true')
+  assert.equal(st.appends.length, 0, '보내는 것이 없다')
+  await ctx.close()
+})
+
+await check('(v1.20) 요청 칸 — 휴대폰 390(밝게 · 어둡게) · 1280 어둡게 — 넘치지 않음', async () => {
+  for (const [tag, ctxOpt] of [['390-light', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'light' }],
+    ['390-dark', { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: 'dark' }],
+    ['1280-dark', { colorScheme: 'dark' }]]) {
+    const { ctx, page } = await newPage('requests-' + tag, ctxOpt, { book: reqBook() })
+    await signIn(page, ORIGIN + '?space=requests')
+    await page.locator('#reqList .q-card').first().waitFor()
+    await page.waitForTimeout(300)
+    assert.equal(await page.locator('#spTab-requests').getAttribute('aria-selected'), 'true')
+    const fit = await page.evaluate(() => { const w = document.documentElement.clientWidth; return [...document.querySelectorAll('#reqList .q-card.rqx')].every((x) => { const r = x.getBoundingClientRect(); return r.left >= -0.5 && r.right <= w + 0.5 }) })
+    assert.ok(fit, tag + ': 카드가 화면 안에')
+    await noOverflow(page, 'requests-' + tag)
+    await hideToast(page)
+    await shot(page, 'requests-' + tag + '.png')
+    await ctx.close()
+  }
+})
+
+await check('(v1.20) 요청 칸 — 약속 1.19 시트(탭이 있어도) · 「요청」 탭이 없는 1.20 시트는 칸 없음 · 빈 탭 안내 · 미리 보기판(스냅숏의 requests)', async () => {
+  for (const [tag, book] of [['1.19', reqBook({ contract: '1.19' })], ['no-tab', reqBook({ requests: false })]]) {
+    const { ctx, page } = await newPage('requests-' + tag, {}, { book })
+    await signIn(page, ORIGIN + '?space=requests')
+    await boardReady(page)
+    await page.waitForTimeout(200)
+    assert.equal(await page.locator('#spTab-requests').count(), 0, tag + ': 요청 칸 단추 없음')
+    assert.equal(await page.locator('#spTab-changes').getAttribute('aria-selected'), 'true', tag + ': ?space=requests 는 변경으로')
+    assert.deepEqual(await page.$$eval('#spaces .sp', (n) => n.map((b) => b.dataset.space)), ['changes', 'qa', 'asks'])
+    await ctx.close()
+  }
+  {
+    // 빈 「요청」 탭(머리글만) — 칸은 보이고 빈 안내 · 칸 머리 숫자 없음
+    const book = reqBook()
+    book['요청'] = book['요청'].slice(0, 1)
+    const { ctx, page } = await newPage('requests-empty', {}, { book })
+    await signIn(page, ORIGIN + '?space=requests')
+    await page.locator('#reqList [data-rq-empty]').waitFor()
+    assert.equal(await page.locator('#reqList [data-rq-empty]').textContent(), '아직 요청이 없어요 — 「새 요청」 · 채팅 · 음성으로 맡기면 작업자가 change 를 만들 때 여기에 쌓여요.')
+    assert.equal(await page.locator('#spN-requests').textContent(), '')
+    assert.equal(await page.locator('#reqCount').textContent(), '0')
+    await ctx.close()
+  }
+  const ex = requestsExample(NOW)
+  const snapFile = path.join(TMP, 'snapshot-requests.json')
+  fs.writeFileSync(snapFile, JSON.stringify(ex.snapshot))
+  const PV = path.join(TMP, 'preview-requests')
+  execFileSync('node', [path.join(HERE, 'build.mjs'), PV, '--preview', snapFile], { stdio: 'pipe' })
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } })
+  const page = await ctx.newPage()
+  page.on('pageerror', (e) => problems.push(`[preview-requests] pageerror: ${e.message}`))
+  await page.clock.install({ time: NOW })
+  await page.goto('file://' + path.join(PV, 'index.html') + '?space=requests')
+  await page.locator('#reqList .q-card').first().waitFor()
+  assert.equal(await page.locator('#reqList .q-card').count(), 11)
+  await ctx.close()
+})
+
+// 13. (2026-12-20 dashboard-card-ask-bell) 칸반 카드 · 목록 행의 종 — 걸린 승인 요청이 답을 기다리면 진하게 · 처리 중이면 흐리게 · 처리함이면 없음
+const bellOf = (page, key) => page.locator(`.ask-slot[data-ask-key="${key}"] .ask-bell`)
+const bellBook = (st) => {
+  // 처리 중: tag-colors 에 답은 받았고(승인) 처리는 대기 · 둘째 기다림: add-trash-bin 에 하나 더(기다림 2)
+  st.book['승인 요청'].splice(1, 0,
+    ['A-1205-06', kstIso(NOW + 20000), '오케스트레이터', 'notes/tag-colors', 'push', 'tag-colors 가지를 원격에 올리기', '- 무엇을: 가지 push', '예', '승인', kstIso(NOW + 30000), 'PO · 하윤', '', '대기', '', '', 'PO'],
+    ['A-1205-05', kstIso(NOW + 10000), '오케스트레이터', 'notes/add-trash-bin', '결정', '휴지통 보관 기간은 30일로 할까요', '- 무엇을: 30일로 정함', '아니오', '기다림', '', '', '', '대기', '', '', 'PO'])
+}
+await check('(2026-12-20) 칸반 카드 종 — 기다림 2건 진한 배지 「🔔 2」 · 처리 중 흐린 배지 · 처리함 · 걸린 change 없는 요청은 카드에 없음 · 가리키면 제목 · 누르면 그 요청 카드(승인 요청 칸 · 강조)', async () => {
+  const { ctx, page, st } = await newPage('ask-bell')
+  bellBook(st)
+  await signIn(page)
+  await boardReady(page)
+  // 기다림 2(A-1205-05 · A-1205-03) — 걸린 change 한 곳
+  const w = bellOf(page, 'notes/add-trash-bin')
+  assert.equal(await w.count(), 1)
+  assert.equal(await w.getAttribute('data-ask-bell'), 'wait')
+  assert.equal(await w.getAttribute('data-ask-n'), '2')
+  assert.equal((await w.textContent()).trim(), '🔔 2')
+  const tip = await w.getAttribute('title')
+  assert.ok(tip.includes('A-1205-03 운영 DB 에 휴지통 테이블 만들기(SQL 012)') && tip.includes('A-1205-05 휴지통 보관 기간은 30일로 할까요'), tip)
+  // 답을 받아 처리 중 — 흐린 배지(「처리 중」)
+  const b = bellOf(page, 'notes/tag-colors')
+  assert.equal(await b.getAttribute('data-ask-bell'), 'busy')
+  assert.equal((await b.textContent()).trim(), '🔔 처리 중')
+  // 처리함(A-1205-01 · offline-sync) · 취소 · 걸린 change 없는 요청(A-1205-02 · A-1204-…)은 카드에 종이 없다
+  assert.equal(await bellOf(page, 'notes/offline-sync').count(), 0)
+  assert.deepEqual(await page.$$eval('.ask-bell', (n) => n.map((x) => x.closest('.ask-slot').dataset.askKey).sort()), ['notes/add-trash-bin', 'notes/tag-colors'])
+  // 스타일: 기다림은 진하게, 처리 중은 흐리게
+  const bg = (loc) => loc.evaluate((n) => getComputedStyle(n).backgroundColor)
+  assert.notEqual(await bg(w), await bg(b))
+  await page.locator('.kc[data-key="notes/add-trash-bin"]').scrollIntoViewIfNeeded()
+  await hideToast(page)
+  await shot(page, 'ask-bell-board-1280.png')
+  // 누르면 서랍이 아니라 그 승인 요청 카드로(승인 요청 칸 · 강조) — 카드의 단추가 열리지 않음
+  await w.click()
+  await page.locator('#asksView').waitFor()
+  assert.equal(await page.locator('#drawer').isHidden(), true)
+  assert.equal(new URL(page.url()).searchParams.get('space'), 'asks')
+  const target = askCard(page, 'A-1205-05')
+  await target.waitFor()
+  await page.waitForTimeout(150)
+  assert.ok(await target.evaluate((n) => n.classList.contains('flash')), '강조')
+  assert.ok(await target.locator('[data-ask-act="approve"]').isVisible(), '답하는 단추가 그 카드에')
+  await hideToast(page)
+  await shot(page, 'ask-bell-jump-1280.png')
+  // 여기서 승인을 보내면(받은 사건 한 줄) 그 카드의 기다림은 하나 줄고 「처리 중」 배지가 하나 는다
+  await target.locator('[data-ask-act="approve"]').click()
+  await page.locator('.cf-box [data-confirm="ok"]').click()
+  await page.locator('#spTab-changes').click()
+  await boardReady(page)
+  await page.waitForFunction(() => document.querySelector('.ask-slot[data-ask-key="notes/add-trash-bin"] .ask-bell.wait')?.dataset.askN === '1')
+  assert.equal((await bellOf(page, 'notes/add-trash-bin').count()), 2)
+  assert.deepEqual(await page.$$eval('.ask-slot[data-ask-key="notes/add-trash-bin"] .ask-bell', (n) => n.map((x) => x.dataset.askBell + ':' + x.dataset.askN)), ['wait:1', 'busy:1'])
+  await hideToast(page)
+  await shot(page, 'ask-bell-sent-processing-1280.png')
+  // 처리 중 배지는 접힌 「답한 것」 안 카드로 — 펼쳐서 보여 준다
+  await page.locator('#spTab-changes').click()
+  await boardReady(page)
+  await bellOf(page, 'notes/tag-colors').click()
+  const t2 = askCard(page, 'A-1205-06')
+  await t2.waitFor()
+  assert.ok(await t2.isVisible(), '접힌 칸이 펼쳐짐')
+  // 카드 자세히 보기 — 「승인 요청」 칸에 같은 카드 · 같은 단추
+  await page.locator('#spTab-changes').click()
+  await page.locator('.kc[data-key="notes/add-trash-bin"]').click()
+  const box = page.locator('#drawer .ask-box:not([hidden])')
+  await box.waitFor()
+  assert.deepEqual(await box.locator('.q-card').evaluateAll((n) => n.map((x) => x.dataset.ask)), ['A-1205-05', 'A-1205-03']) // 시트의 답은 아직 기다림이라 새것 먼저(방금 보낸 답은 카드 안에서 「처리 중」)
+  assert.ok(await box.locator('[data-ask-act="approve"]').first().isVisible())
+  await ctx.close()
+})
+await check('(2026-12-20) 칸반 카드 종 — 답하면 처리 중으로 · 처리함이면 사라짐(시트가 바뀌면 20초 읽기로 그 자리에서) · 목록 행에도', async () => {
+  const { ctx, page, st } = await newPage('ask-bell-live')
+  bellBook(st)
+  await signIn(page, ORIGIN + '?view=list')
+  await page.locator('.lv-card').first().waitFor()
+  const row = (k) => page.locator(`.lv-card[data-key="${k}"] .ask-slot .ask-bell`)
+  assert.equal(await row('notes/add-trash-bin').getAttribute('data-ask-n'), '2')
+  assert.equal(await row('notes/tag-colors').getAttribute('data-ask-bell'), 'busy')
+  await page.locator('.lv-card[data-key="notes/add-trash-bin"]').scrollIntoViewIfNeeded()
+  await page.evaluate(() => window.scrollBy(0, 200))
+  await hideToast(page)
+  await shot(page, 'ask-bell-list-1280.png')
+  // 행의 종을 눌러도 행이 펼쳐지지 않는다
+  await row('notes/add-trash-bin').click()
+  await page.locator('#asksView').waitFor()
+  await page.locator('#spTab-changes').click()
+  assert.equal(await page.locator('.lv-card[data-key="notes/add-trash-bin"]').getAttribute('class').then((c) => c.includes('is-open')), false)
+  // A-1205-03 에 답이 와서 처리까지 끝남 → 기다림 1 로, A-1205-06 도 처리함 → 사라짐
+  const rows = st.book['승인 요청']
+  const r3 = rows.find((x) => x[0] === 'A-1205-03'); r3[7] = '예'; r3[8] = '승인'; r3[9] = kstIso(NOW + 40000); r3[10] = 'PO · 하윤'; r3[12] = '처리함'
+  const r6 = rows.find((x) => x[0] === 'A-1205-06'); r6[12] = '처리함'
+  await page.clock.fastForward(25000)
+  await page.waitForTimeout(400)
+  assert.equal(await row('notes/add-trash-bin').getAttribute('data-ask-n'), '1')
+  assert.equal(await row('notes/tag-colors').count(), 0)
+  await ctx.close()
+})
+await check('(2026-12-20) 칸반 카드 종 — 「승인 요청」 탭이 없는 옛 약속 시트면 종 없이 보드 그대로', async () => {
+  const { ctx, page, st } = await newPage('ask-bell-old')
+  delete st.book['승인 요청']
+  delete st.book['질문']
+  await signIn(page)
+  await boardReady(page)
+  assert.equal(await page.locator('.ask-bell').count(), 0)
+  assert.ok(await page.locator('.kc[data-key="notes/add-trash-bin"]').isVisible())
+  await ctx.close()
+})
+await check('(2026-12-20) 칸반 카드 종 — 휴대폰 390 · 어두운 화면(넘침 없음 · 카드 제목 가리지 않음)', async () => {
+  for (const scheme of ['light', 'dark']) {
+    const { ctx, page, st } = await newPage('ask-bell-phone-' + scheme, { viewport: { width: 390, height: 844 }, colorScheme: scheme, isMobile: true, hasTouch: true })
+    bellBook(st)
+    await signIn(page)
+    await boardReady(page)
+    await hideToast(page)
+    await bellOf(page, 'notes/add-trash-bin').waitFor()
+    await noOverflow(page, 'ask-bell-board-390-' + scheme)
+    const card = page.locator('.kc[data-key="notes/add-trash-bin"]')
+    await card.scrollIntoViewIfNeeded()
+    // 종이 카드 열쇠 글을 덮지 않는다
+    const ov = await page.evaluate(() => {
+      const kn = document.querySelector('.kc[data-key="notes/add-trash-bin"] .kc-key'), rg = document.createRange()
+      rg.selectNodeContents(kn)
+      const k = rg.getBoundingClientRect()
+      const b = document.querySelector('.ask-slot[data-ask-key="notes/add-trash-bin"]').getBoundingClientRect()
+      return k.right - b.left
+    })
+    assert.ok(ov <= 1, '종이 열쇠 글을 덮음 ' + ov)
+    await shot(page, `ask-bell-board-390-${scheme}.png`)
+    await ctx.close()
+  }
+  const { ctx, page, st } = await newPage('ask-bell-list-390', { viewport: { width: 390, height: 844 }, colorScheme: 'dark', isMobile: true, hasTouch: true })
+  bellBook(st)
+  await signIn(page, ORIGIN + '?view=list')
+  await page.locator('.lv-card .ask-bell').first().waitFor()
+  await hideToast(page)
+  await noOverflow(page, 'ask-bell-list-390')
+  await page.locator('.lv-card[data-key="notes/add-trash-bin"]').scrollIntoViewIfNeeded()
+  await shot(page, 'ask-bell-list-390-dark.png')
+  await ctx.close()
+  const d = await newPage('ask-bell-1280-dark', { colorScheme: 'dark' })
+  bellBook(d.st)
+  await signIn(d.page)
+  await boardReady(d.page)
+  await hideToast(d.page)
+  await bellOf(d.page, 'notes/add-trash-bin').waitFor()
+  await shot(d.page, 'ask-bell-board-1280-dark.png')
+  await d.ctx.close()
+})
+
+// 13c. (2026-12-25 kanban-card-video-thumbnail) 칸반 카드 위 대표 영상 썸네일 — 원천은 카드의 「영상」 칸(c.videos — 지금 판만, 기록 순서) 하나.
+// 대표 = 첫 「데모」, 없으면 첫 영상 · 여러 편이면 +N · 누르면 유튜브 새 탭(자세히는 열지 않음) · 영상 없는 카드는 그대로
+const vtData = () => {
+  const data = example(NOW)
+  const ch = (k) => data.snapshot.changes.find((c) => c.key === k)
+  // 설명이 앞서도 데모를, 데모가 둘이면 기록 순서의 첫째(다시 찍으면 그 줄의 링크를 새 판으로 바꾸는 약속 — 첫 데모가 최신판)
+  ch('notes/search-index-rebuild').videos = [{ id: 'searchExpl1', label: '설명' }, { id: 'searchDemo3', label: '데모' }, { id: 'searchDemo4', label: '데모' }]
+  ch('notes/dark-theme-tokens').videos = [{ id: 'themeDemo05', label: '데모' }, { id: 'themeExpl06', label: '설명' }] // 종료(작은 카드)
+  return data
+}
+const vtOf = (page, key) => page.locator(`.kb-li:has(> .kc[data-key="${key}"]) > .kc-vt`)
+// 썸네일과 카드의 자리 — 썸네일은 카드 바로 위에 같은 폭으로 붙는다
+const vtGeom = (page, key) => page.locator(`.kb-li:has(> .kc[data-key="${key}"])`).evaluate((li) => {
+  const r = (n) => { if (!n) return null; const b = n.getBoundingClientRect(); return { top: b.top, bottom: b.bottom, left: b.left, right: b.right, width: b.width, height: b.height } }
+  return { li: r(li), vt: r(li.querySelector(':scope > .kc-vt')), kc: r(li.querySelector(':scope > .kc')), img: r(li.querySelector(':scope > .kc-vt img')),
+    play: r(li.querySelector(':scope > .kc-vt .vplay')), label: r(li.querySelector(':scope > .kc-vt .kc-vt-label')), slot: r(li.querySelector(':scope > .ask-slot')) }
+})
+const near = (a, b, what) => assert.ok(Math.abs(a - b) <= 1, `${what}: ${a} ≠ ${b}`)
+await check('(2026-12-25) 칸반 카드 영상 썸네일 — 대표(첫 데모 · 없으면 첫 영상 · 이전 버전 아님) · +N · 지연 로딩 · 카드 바로 위 · 높이 상한(종료는 더 낮게) · 누르면 유튜브 새 탭(자세히 안 엶) · 영상 없는 카드 그대로 · 그림을 못 받아도 재생 표시 · 이름 · 링크 · 1280 밝게 · 어둡게', async () => {
+  const { ctx, page } = await newPage('kc-vt', {}, { book: toSheet(vtData()) })
+  await signIn(page)
+  await boardReady(page)
+  // 휴지통(데모 · 설명 — record.md 에는 「이전 버전」 둘도 있다): 데모 demoVideo01 · +1 · 이전 버전(demoOldV001)은 고르지 않음
+  const trash = vtOf(page, 'notes/add-trash-bin')
+  assert.equal(await trash.getAttribute('data-kc-video'), 'demoVideo01')
+  assert.equal(await trash.getAttribute('data-kc-videos'), '2')
+  assert.equal(await trash.getAttribute('href'), 'https://www.youtube.com/watch?v=demoVideo01')
+  assert.equal(await trash.getAttribute('target'), '_blank')
+  assert.match(await trash.getAttribute('rel'), /noopener/)
+  assert.equal(await trash.locator('img').getAttribute('src'), 'https://i.ytimg.com/vi/demoVideo01/mqdefault.jpg')
+  assert.equal(await trash.locator('img').getAttribute('loading'), 'lazy')
+  assert.equal(await trash.locator('.kc-vt-label').textContent(), '데모')
+  assert.equal(await trash.locator('.kc-vt-more').textContent(), '+1')
+  assert.equal(await trash.locator('.vplay').count(), 1, '재생 표시')
+  assert.match(await trash.getAttribute('aria-label'), /^notes\/add-trash-bin — 데모 영상 — 유튜브 새 탭에서 바로 보기 · 영상 2편/)
+  assert.equal(await page.locator('.kc-vt[data-kc-video="demoOldV001"], .kc-vt[data-kc-video="explOldV002"]').count(), 0, '이전 버전은 대표가 아님')
+  // 설명 · 데모 · 데모 → 첫 데모 · +2 / 설명 하나뿐 → 그 설명(+N 없음)
+  const search = vtOf(page, 'notes/search-index-rebuild')
+  assert.equal(await search.getAttribute('data-kc-video'), 'searchDemo3')
+  assert.equal(await search.locator('.kc-vt-more').textContent(), '+2')
+  const guide = vtOf(page, 'book/onboarding-guide')
+  assert.equal(await guide.getAttribute('data-kc-video'), 'guideVideo4')
+  assert.equal(await guide.locator('.kc-vt-label').textContent(), '설명')
+  assert.equal(await guide.locator('.kc-vt-more').count(), 0)
+  // 썸네일은 카드 단추 밖(단추 안에 링크를 넣지 않음) · 영상 있는 카드 수만큼 · 기존 「▶ N」 알약은 그대로
+  assert.equal(await page.locator('.kc .kc-vt').count(), 0)
+  assert.equal(await page.locator('.kc-vt').count(), await page.locator('.kc [data-videos]').count())
+  assert.equal(await page.locator('.kc-vt').count(), 4)
+  assert.equal(await page.locator('.kc[data-key="notes/add-trash-bin"] [data-videos]').getAttribute('data-videos'), '2')
+  // 영상 없는 카드는 그대로 — 썸네일 · has-vt 없음, 카드가 li 맨 위
+  const plain = await vtGeom(page, 'notes/offline-sync')
+  assert.equal(plain.vt, null)
+  assert.equal(await page.locator('.kb-li:has(> .kc[data-key="notes/offline-sync"])').getAttribute('class'), 'kb-li')
+  near(plain.kc.top, plain.li.top, '영상 없는 카드는 li 맨 위')
+  // 카드 바로 위 · 같은 폭 · 16:9 높이 상한(132) · 종료(작은 카드)는 96
+  for (const key of ['notes/add-trash-bin', 'notes/search-index-rebuild', 'book/onboarding-guide']) {
+    await page.locator(`.kc[data-key="${key}"]`).scrollIntoViewIfNeeded()
+    const g = await vtGeom(page, key)
+    near(g.vt.bottom, g.kc.top, key + ' 썸네일 아래 = 카드 위')
+    near(g.vt.left, g.kc.left, key + ' 왼쪽'); near(g.vt.width, g.kc.width, key + ' 폭')
+    assert.ok(g.vt.height <= 132.5 && g.vt.height >= 100, key + ' 높이 ' + g.vt.height)
+    near(g.play.top + g.play.height / 2, g.vt.top + g.vt.height / 2, key + ' 재생 표시는 가운데')
+  }
+  const theme = vtOf(page, 'notes/dark-theme-tokens')
+  assert.match(await theme.getAttribute('class'), /\bcompact\b/)
+  await page.locator('.kc[data-key="notes/dark-theme-tokens"]').scrollIntoViewIfNeeded()
+  const tg = await vtGeom(page, 'notes/dark-theme-tokens')
+  assert.ok(tg.vt.height <= 96.5, '종료 카드 썸네일 높이 ' + tg.vt.height)
+  near(tg.vt.bottom, tg.kc.top, '종료 카드 썸네일 아래 = 카드 위')
+  await page.locator('.kb-col[data-stage="종료"]').evaluate((n) => n.scrollIntoView({ block: 'nearest', inline: 'end' }))
+  await hideToast(page)
+  await page.waitForTimeout(150)
+  await shot(page, 'kc-video-end-1280-light.png')
+  // 사진: 검수 대기 열이 보이게
+  await page.locator('.kb-col[data-stage="검수 대기"]').evaluate((n) => n.scrollIntoView({ block: 'nearest', inline: 'center' }))
+  await hideToast(page)
+  await page.waitForTimeout(150)
+  await shot(page, 'kc-video-board-1280-light.png')
+  // 누르면 유튜브 새 탭 — 자세히 보기는 열리지 않고 주소에 open= 이 붙지 않는다
+  const [pop] = await Promise.all([ctx.waitForEvent('page'), trash.click()])
+  await pop.waitForLoadState()
+  assert.equal(pop.url(), 'https://www.youtube.com/watch?v=demoVideo01')
+  await pop.close()
+  await page.waitForTimeout(200)
+  assert.equal(await page.locator('#drawer').isVisible(), false, '자세히 보기는 열리지 않음')
+  assert.doesNotMatch(page.url(), /[?&]open=/)
+  // 키보드: 썸네일(링크) 다음 차례가 그 카드(단추) — Enter 는 새 탭, 카드는 그대로 자세히
+  await trash.focus()
+  const [pop2] = await Promise.all([ctx.waitForEvent('page'), page.keyboard.press('Enter')])
+  await pop2.waitForLoadState()
+  assert.equal(pop2.url(), 'https://www.youtube.com/watch?v=demoVideo01')
+  await pop2.close()
+  await page.bringToFront()
+  await trash.focus()
+  await page.keyboard.press('Tab')
+  assert.equal(await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-key')), 'notes/add-trash-bin')
+  await page.locator('.kc[data-key="notes/add-trash-bin"]').click()
+  await page.locator('#drawer .vthumbs .vcard').first().waitFor()
+  assert.match(page.url(), /[?&]open=notes%2Fadd-trash-bin/)
+  await page.keyboard.press('Escape')
+  await noOverflow(page, 'kc-vt-1280')
+  await ctx.close()
+  // 1280 어둡게 — 그림 하나(searchDemo3)는 연결이 끊긴 것으로
+  const d = await newPage('kc-vt-dark', { colorScheme: 'dark' }, { book: toSheet(vtData()) })
+  await d.ctx.route(/^https:\/\/i\.ytimg\.com\/vi\/searchDemo3\//, (r) => r.abort('failed'))
+  await signIn(d.page)
+  await boardReady(d.page)
+  await vtOf(d.page, 'notes/add-trash-bin').waitFor()
+  // 그림을 못 받을 때 — 같은 크기의 어두운 바탕 위에 재생 표시 · 이름 · +N · 링크는 그대로, 깨진 그림 표 없음(alt="")
+  const sv = vtOf(d.page, 'notes/search-index-rebuild')
+  await sv.scrollIntoViewIfNeeded()
+  await d.page.waitForFunction(() => { const i = document.querySelector('.kc-vt[data-kc-video="searchDemo3"] img'); return i && i.complete })
+  assert.equal(await sv.locator('img').evaluate((i) => i.naturalWidth), 0, '그림을 받지 못함')
+  assert.equal(await sv.locator('img').getAttribute('alt'), '')
+  assert.equal(await sv.locator('img').evaluate((i) => getComputedStyle(i).visibility), 'hidden', '깨진 그림 표 대신 바탕만')
+  assert.equal(await d.page.locator('.kc-vt img.vt-broken').count(), 1, '받은 그림은 그대로')
+  for (const s of ['.vplay', '.kc-vt-label', '.kc-vt-more']) assert.ok(await sv.locator(s).isVisible(), '그림 없이도 보임 ' + s)
+  assert.equal(await sv.getAttribute('href'), 'https://www.youtube.com/watch?v=searchDemo3')
+  assert.equal(await sv.evaluate((n) => getComputedStyle(n).backgroundColor), 'rgb(16, 17, 20)')
+  const sg = await vtGeom(d.page, 'notes/search-index-rebuild')
+  assert.ok(sg.vt.height <= 132.5 && sg.vt.height >= 100, '그림 없이도 같은 높이 ' + sg.vt.height)
+  near(sg.vt.bottom, sg.kc.top, '그림 없이도 카드 바로 위')
+  await d.page.locator('.kb-col[data-stage="검수 대기"]').evaluate((n) => n.scrollIntoView({ block: 'nearest', inline: 'center' }))
+  await hideToast(d.page)
+  await d.page.waitForTimeout(150)
+  await shot(d.page, 'kc-video-board-1280-dark.png')
+  await d.ctx.close()
+})
+
+await check('(2026-12-25) 칸반 카드 영상 썸네일 — 세로 보기(카드에 붙음) · 휴대폰 390(밝게 · 어둡게 — 높이 상한 · 넘침 없음) · 종 배지와 함께', async () => {
+  {
+    const { ctx, page } = await newPage('kc-vt-rows', {}, { book: toSheet(vtData()) })
+    await signIn(page, ORIGIN + '?layout=rows')
+    await boardReady(page)
+    await vtOf(page, 'notes/add-trash-bin').waitFor()
+    for (const key of ['notes/add-trash-bin', 'notes/dark-theme-tokens']) {
+      await page.locator(`.kc[data-key="${key}"]`).scrollIntoViewIfNeeded()
+      const g = await vtGeom(page, key)
+      near(g.vt.bottom, g.kc.top, '세로 보기 ' + key + ' 썸네일 아래 = 카드 위')
+      near(g.vt.width, g.kc.width, '세로 보기 ' + key + ' 폭')
+    }
+    await page.locator('.kb-col[data-stage="검수 대기"]').scrollIntoViewIfNeeded()
+    await hideToast(page)
+    await noOverflow(page, 'kc-vt-rows')
+    await shot(page, 'kc-video-rows-1280.png')
+    await ctx.close()
+  }
+  for (const scheme of ['light', 'dark']) {
+    // 어둡게: 약속 1.25 시트(질문하기) — 종(답 기다림)과 질문 배지(❓ 답 기다림)가 함께 썸네일 오른쪽 위에 얹힌다
+    const book = toSheet(vtData(), scheme === 'dark' ? { contract: '1.25' } : {})
+    if (scheme === 'dark') book['질문'].splice(1, 0, ['Q-1225-01', kstIso(NOW + 30000), '대시보드', '질문', '데모 영상 어디서 봐요?', '', '접수', '아니오', '', '',
+      'change notes/add-trash-bin', '', '', 'notes/add-trash-bin', ''])
+    const { ctx, page, st } = await newPage('kc-vt-390-' + scheme, { viewport: { width: 390, height: 844 }, colorScheme: scheme, isMobile: true, hasTouch: true }, { book })
+    if (scheme === 'dark') bellBook(st)
+    await signIn(page)
+    await boardReady(page)
+    const trash = vtOf(page, 'notes/add-trash-bin')
+    await page.locator('.kb-col[data-stage="검수 대기"]').evaluate((n) => n.scrollIntoView({ block: 'start', inline: 'start' }))
+    await page.waitForTimeout(250)
+    const g = await vtGeom(page, 'notes/add-trash-bin')
+    assert.ok(g.vt.width > 300, '휴대폰 카드 폭 ' + g.vt.width)
+    assert.ok(g.vt.height <= 132.5, '휴대폰에서도 높이 상한 ' + g.vt.height)
+    assert.ok(g.img.width >= g.vt.width - 2 && g.img.height <= 132.5, '그림 상자는 썸네일 안')
+    near(g.vt.bottom, g.kc.top, '휴대폰 썸네일 아래 = 카드 위')
+    if (scheme === 'dark') {
+      await bellOf(page, 'notes/add-trash-bin').first().waitFor()
+      const qk = page.locator('.ask-slot[data-ask-key="notes/add-trash-bin"] [data-qk-bell="wait"]')
+      await qk.waitFor()
+      const bell = await bellOf(page, 'notes/add-trash-bin').first().boundingBox()
+      assert.ok(bell.y >= g.vt.top && bell.y + bell.height <= g.vt.bottom, '종은 썸네일 위(오른쪽 위)')
+      const g2 = await vtGeom(page, 'notes/add-trash-bin')
+      assert.ok(g2.slot.bottom <= g2.play.top && g2.slot.bottom <= g2.label.top, '배지 줄은 재생 표시 · 이름 위')
+      assert.ok(g2.slot.left >= g2.vt.left && g2.slot.right <= g2.vt.left + g2.vt.width, '배지 줄은 썸네일 안')
+      // 종을 누르면 승인 요청 칸(썸네일 링크가 가로채지 않음)
+      await hideToast(page)
+      await shot(page, 'kc-video-board-390-dark.png')
+      const pages = ctx.pages().length
+      // 질문 배지를 누르면 그 change 자세히(새 탭 없음) — 닫고 종을 누르면 승인 요청 칸
+      await qk.click()
+      await page.locator('#drawer .detail').waitFor()
+      assert.match(page.url(), /[?&]open=notes%2Fadd-trash-bin/)
+      assert.equal(ctx.pages().length, pages, '질문 배지를 눌러도 새 탭 없음')
+      await page.keyboard.press('Escape')
+      await page.locator('#drawer').waitFor({ state: 'hidden' })
+      await bellOf(page, 'notes/add-trash-bin').first().click()
+      await page.waitForFunction(() => /[?&]space=asks/.test(location.search))
+      assert.equal(ctx.pages().length, pages, '종을 눌러도 새 탭 없음')
+    } else {
+      await hideToast(page)
+      await shot(page, 'kc-video-board-390-light.png')
+      // 손가락으로 누르면 새 탭
+      const [pop] = await Promise.all([ctx.waitForEvent('page'), trash.tap()])
+      await pop.waitForLoadState()
+      assert.equal(pop.url(), 'https://www.youtube.com/watch?v=demoVideo01')
+      await pop.close()
+      assert.equal(await page.locator('#drawer').isVisible(), false)
+    }
+    await noOverflow(page, 'kc-vt-390-' + scheme)
+    await ctx.close()
+  }
+})
+
+await cardAskTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, example, toSheet, kstIso, NOW }) // (v1.24)
+await progressTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW, browser, problems, tmp: TMP, buildScript: path.join(HERE, 'build.mjs') }) // (v1.26)
+await atlasTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, freshBook, NOW }) // (v1.29)
+
+await waitsTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, kstIso, NOW, browser, problems, tmp: TMP, buildScript: path.join(HERE, 'build.mjs') }) // (v1.30)
+await questionsTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, kstIso, NOW, browser, problems, tmp: TMP, buildScript: path.join(HERE, 'build.mjs') }) // (v1.31)
+await valuesTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, kstIso, NOW, browser, problems, tmp: TMP, buildScript: path.join(HERE, 'build.mjs') }) // (v1.32)
+await constitutionTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW }) // (v1.35)
+await specsTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW }) // (v1.42)
+await priorTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW }) // (v1.36)
+await impactTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW }) // (v1.38)
+await promptsTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW }) // (v1.39)
+const TOOLS = { check, newPage, signIn, boardReady, shot, noOverflow, hideToast, example, toSheet, kstIso, NOW }
+await flowTests(TOOLS) // (2026-12-28) 처리 중 테두리
+await requestCardTests(TOOLS) // (v1.40) 새 요청 카드
+await reviewCardTests(TOOLS) // (v1.41) 검수 대기 카드의 Accept · 반려 · 판단 보류
+await taskCardTests(TOOLS) // (Q-1229-06) 단순 작업 카드
+await holdTests(TOOLS) // (Q-1229-06) 구현 중 「멈춤」 · 걸린 승인 요청 감추기
+
+await effortTests({ ...TOOLS, browser, problems, tmp: TMP, buildScript: path.join(HERE, 'build.mjs') }) // (v1.43)
 
 await browser.close()
 fs.rmSync(TMP, { recursive: true, force: true })

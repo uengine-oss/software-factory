@@ -3,6 +3,7 @@
 
   restore-dropped.py --list                 보관본 목록(폴더 · key · 가지 · 남은 날 · 크기)
   restore-dropped.py <key|보관본 폴더>       bundle 로 가지를 되살리고 git worktree add → 커밋 안 한 변경(패치) · 추적 안 된 파일
+                                            (2026-12-19) 아직 지우지 못한 버림(정리 남음 — 보관본 없음)이면 버림 흔적만 푼다
   restore-dropped.py <key|폴더> --dry-run   할 일만
 
 원격 가지는 되살리지 않는다(필요하면 사람이 push). 되살린 작업 트리는 끝난 작업 트리 정리에서 빠진다(cleanup.json pins).

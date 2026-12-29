@@ -99,7 +99,7 @@ sequenceDiagram
 ```markdown
 **인증 로직** (`api/index.php:16-20`):
 ```php
-$apiKey = getenv('MPOWER_API_KEY') ?: (defined('MPOWER_API_KEY') ? MPOWER_API_KEY : '');
+$apiKey = getenv('SERVICE_API_KEY') ?: (defined('SERVICE_API_KEY') ? SERVICE_API_KEY : '');
 if ($apiKey === '' || $requestKey !== $apiKey) {
     http_response_code(401); exit;
 }

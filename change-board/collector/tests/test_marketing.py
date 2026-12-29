@@ -25,6 +25,10 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(events.parse_marketing("items=blog,tv,blog auto=on"), (["blog"], True, "", "tv"))
         self.assertEqual(events.parse_marketing("블로그 써 주세요")[0], [], "약속 낱말이 아니면 고른 것이 없음(뜻은 읽지 않음)")
         self.assertEqual(events.parse_marketing("")[:2], ([], True))
+        # (v1.12) 튜토리얼 반영 — 순서는 블로그 · 메인 카드 · 튜토리얼 · 쇼츠 · 제품
+        self.assertEqual(events.parse_marketing("items=shorts,tutorial,blog"), (["blog", "tutorial", "shorts"], True, "", None))
+        self.assertEqual(queues.marketing_text("board/done", "다크 테마", ["tutorial"], True, "").splitlines()[1],
+                         "- 할 것: 튜토리얼 반영")
 
 
 class MarketingEventTest(ProcessorBase):
@@ -157,7 +161,7 @@ class ToolTest(unittest.TestCase):
 
     def test_marketing_kind_and_links(self):
         self.assertEqual(self.t("qa", "new", "--kind", "마케팅", "--text", "홍보해 줘"), 2, "마케팅은 --change 필요")
-        self.assertEqual(self.t("qa", "new", "--kind", "질문", "--text", "x", "--change", "board/a"), 2)
+        self.assertEqual(self.t("qa", "new", "--kind", "단순작업", "--text", "x", "--change", "board/a"), 2)
         self.assertEqual(self.t("qa", "new", "--kind", "마케팅", "--change", "board/a", "--text", "채팅으로 받은 홍보 요청"), 0)
         self.assertEqual(self.t("qa", "new", "--kind", "마케팅", "--change", "board/a", "--text", "또"), 3, "이미 정함")
         self.assertEqual(self.t("qa", "list"), 0)

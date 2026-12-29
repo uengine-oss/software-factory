@@ -24,7 +24,7 @@ from .github import (ARCHIVE_RE, CHANGES, GhError, GitHub, change_dirs_from_path
 SPECS = "openspec/specs"
 TERMINAL = ("done", "stopped")
 # 코드 없는 change 를 원격 main 에 바로 푸시하는 것은 repos.json 의 "direct_archive": true 저장소만.
-# main 병합 = 운영 배포인 저장소(lite · vue3 · deepagents …)에서 PR 없이 배포 CI 를 부르지 않게.
+# main 병합 = 운영 배포인 저장소(app · web …)에서 PR 없이 배포 CI 를 부르지 않게.
 NO_DIRECT_MAIN = "실패: 코드 없는 change 는 채팅으로 — 이 저장소는 main 에 바로 올리지 않음"
 
 

@@ -3,7 +3,8 @@
 accept 는 상태 기계다. 1분 회차마다 한 걸음: check → archive → ci(→ 병합) → done, 원격 없는 저장소는
 check → archive → merge → done, 코드 없는 change(main 에만)는 check → archive → done(원격 있는 저장소는
 repos.json "direct_archive": true 일 때만 — 아니면 「채팅으로」 멈춤). 멈추면 stopped 이고
-다시 시도하지 않는다(새 accept 사건이 다시 시작한다).
+다시 시도하지 않는다(새 accept 사건이 다시 시작한다). (2026-12-25) 하나만 예외 — 병합 뒤 배포 실행이 성공 말고 끝나 멈춘 것은
+같은 실행을 24시간 다시 보고, 다시 실행해 성공했으면 「post」 걸음으로 다시 연다(deploys.recheck · events.Processor._recheck_deploy).
 
 뜻은 글에서 읽지 않는다 — PR · 브랜치 · 서브모듈 · change 폴더는 git · gh 의 구조로만 판단한다.
 바꾸는 일(git commit · push · merge · gh pr merge/close · openspec archive)은 Ops 를 거치고, dry-run 이면
@@ -13,12 +14,14 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 import urllib.parse
 
-from . import config, gitlocal
-from .github import ARCHIVE_RE, CHANGES, GhError, GitHub, change_dirs_from_paths, ci_state
+from . import config, gitlocal, specmerge
+from .github import (ARCHIVE_RE, CHANGES, GhError, GitHub, change_dirs_from_paths, ci_skip_note, ci_state,
+                     fetch_ci_splits)
 
 SPECS = "openspec/specs"
 TERMINAL = ("done", "stopped")
@@ -37,6 +40,20 @@ class Wait(Exception):
 
 class Planned(Exception):
     """dry-run: 바꾸는 일 앞에서 멈춤(할 일은 Ops.plan 에)."""
+
+
+class Blocked(Exception):
+    """(v1.11) 검수는 끝났는데 PR 이 충돌 · CI 실패 — 멈추지 않고 「blocked」 걸음에서 풀리기를 기다린다.
+    reviewed = 검수가 통한 head(그 뒤 main 합치기 커밋만 더해지면 다시 검수하지 않는다)."""
+
+    def __init__(self, why, reviewed):
+        super().__init__(why)
+        self.why, self.reviewed = why, reviewed
+
+
+BLOCKED_WAIT = "진행 중 — 검수 끝 · %s — 풀리면 이어서 병합"     # % 까닭(충돌 — main 합치기 기다림 · CI 실패 — 고치기 기다림)
+WHY_CONFLICT = "충돌 — main 합치기 기다림"
+WHY_CI = "CI 실패 — 고치기 기다림"
 
 
 def short(sha):
@@ -82,6 +99,27 @@ def archive_abort_reason(out, n=160):
         errs = [x.strip() for x in raw[i:end] if x.strip()] or [lines[-1]]
     detail = " · ".join(dict.fromkeys(errs))
     return ("%s: %s" % (spec, detail) if spec else detail)[:n]
+
+
+SPEC_TOOL = os.path.join(os.path.dirname(config.COLLECTOR_DIR), "tools", "spec.py")
+
+
+def story_caps(root, name):
+    """이 change 가 고치는 스펙 가운데 Spec Kit 꼴(델타나 본 스펙)인 것 — tools/spec.py ours 와 같은 판단."""
+    sdir, out = os.path.join(root, CHANGES, name, "specs"), []
+    for cap in sorted(os.listdir(sdir)) if os.path.isdir(sdir) else []:
+        texts = [read_text(os.path.join(d, cap, "spec.md")) for d in (sdir, os.path.join(root, SPECS))]
+        if texts[0] is not None and any(specmerge.is_story(x or "") for x in texts):
+            out.append(cap)
+    return out
+
+
+def read_text(path):
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            return f.read()
+    except OSError:
+        return None
 
 
 # ---- git · gh · openspec 호출 ---------------------------------------------------------------------
@@ -148,7 +186,9 @@ class Ops:
         try:
             return gitlocal.git(args, cwd, timeout=timeout)
         except gitlocal.GitError as e:
-            raise Stop((fail or ("실패: %s 실패" % what)) + "(%s)" % _last_line(str(e)))
+            # git 은 끝에 「hint: …」 안내를 붙인다 — 까닭은 그 앞 줄(2026-12-19 「hint: Disable this message …」만 남던 것)
+            why = "\n".join(x for x in str(e).splitlines() if not x.strip().startswith("hint:"))
+            raise Stop((fail or ("실패: %s 실패" % what)) + "(%s)" % _last_line(why or str(e)))
 
     def _run_cli(self, args, timeout=None):
         try:
@@ -214,10 +254,13 @@ class Ops:
         exe = self.openspec_bin(cwd, repo_root)
         if not exe:
             raise Stop("실패: openspec CLI 를 찾을 수 없음")
+        cmd = [exe, "archive", name, "--yes"]
+        if story_caps(cwd, name):             # Spec Kit 꼴은 CLI 가 이야기 · 가정을 버린다 — 우리 도구가 합치고 폴더만 CLI 가 옮긴다
+            cmd = [sys.executable, SPEC_TOOL, "archive", name, "--root", cwd]
         try:
-            p = subprocess.run([exe, "archive", name, "--yes"], cwd=cwd, stdin=subprocess.DEVNULL,
+            p = subprocess.run(cmd, cwd=cwd, stdin=subprocess.DEVNULL,
                                stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=config.OPENSPEC_TIMEOUT,
-                               env=dict(os.environ, NO_COLOR="1", CI="1"))
+                               env=dict(os.environ, NO_COLOR="1", CI="1", CHANGEBOARD_OPENSPEC=exe))
         except subprocess.TimeoutExpired:
             raise Stop("실패: openspec archive 시간 초과")
         out = p.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
@@ -269,6 +312,19 @@ def pr_live(ops, repo, number):
             "mergeable": p.get("mergeable"), "branch": p.get("headRefName"), "head": p.get("headRefOid"),
             "base": p.get("baseRefName"), "baseOid": p.get("baseRefOid"),
             "mergeOid": (p.get("mergeCommit") or {}).get("oid"), "ci": ci_state(p)}
+
+
+def commits_beyond_merges(ops, repo, base_oid, reviewed, head):
+    """(v1.11) 검수한 head 뒤로 더해진 「이 가지만의」 커밋 가운데 main 합치기가 아닌 것(부모가 하나) → [sha].
+    가지만의 커밋 = compare(base...x) 의 커밋(main 에서 온 것은 빠진다). 새 head 의 것에서 검수한 head 의 것을 뺀다."""
+    def own(x):
+        d = ops.gh_json(["api", "repos/%s/compare/%s...%s" % (repo, base_oid, x)])
+        return {c["sha"]: len(c.get("parents") or []) for c in (d or {}).get("commits") or []}
+    new, old = own(head), own(reviewed)
+    if not new and not old:
+        raise GhError("compare 를 읽을 수 없음")
+    seen = {k.lower() for k in old}
+    return [sha for sha, n in new.items() if sha.lower() not in seen and n < 2]
 
 
 def pr_paths(ops, repo, number, max_pages=30):
@@ -422,6 +478,13 @@ def status_paths(ops, wt, pathspec=None):
     return gitlocal._parse_status_z(ops.git(args, wt))
 
 
+def ignored_files(ops, wt, pathspec):
+    """무시된(.gitignore · info/exclude · 전역 excludes) 미추적 파일 하나하나 — `git status` 에는 안 나온다.
+    (2026-12-19) web 는 .gitignore 가 openspec/* · openspec/specs/* 를 무시하고 허용 목록만 추적한다."""
+    out = ops.git(["ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--"] + list(pathspec), wt)
+    return [p for p in out.split("\0") if p]
+
+
 def find_worktree(cfg, branch):
     for rp in cfg["paths"]:
         if not os.path.isdir(rp):
@@ -466,11 +529,20 @@ class AcceptMachine:
             if a["mode"] is None:
                 self._decide_mode(a)
             getattr(self, "_%s_%s" % (a["mode"], step))(a)
-            if step == "check" and a["step"] not in ("check",) + TERMINAL:
-                self._deploy_prepare(a)       # (v1.6) deploy.json · 이 맥 설정 확인(바꾸지 않음) — 틀리면 archive 전에 멈춤
+            started = any(it.get("state", "todo") != "todo" for it in ((a.get("deploy") or {}).get("items") or []))
+            if step == "check" and a["step"] not in ("check", "blocked") + TERMINAL and not started:
+                # (v1.6) deploy.json · 이 맥 설정 확인(바꾸지 않음) — 틀리면 archive 전에 멈춤.
+                # (v1.11) blocked 에서 풀려 확인을 다시 할 때 이미 시작한 반영(운영 SQL …)은 다시 고정하지 않는다.
+                self._deploy_prepare(a)
             a["errors"] = 0
         except Wait as w:
             self._set(a, step, str(w))
+            a["errors"] = 0
+        except Blocked as b:                # (v1.11) 검수 끝 · 충돌 · CI 실패 → 멈추지 않고 기다림
+            if step != "blocked":
+                a["reviewedHead"], a["blockedAt"] = b.reviewed, self.now
+                self._cleanup_tmp(a)        # 임시 작업 트리는 풀린 뒤 확인에서 다시 만든다
+            self._set(a, "blocked", BLOCKED_WAIT % b.why)
             a["errors"] = 0
         except Stop as s:
             self._set(a, "stopped", str(s))
@@ -537,9 +609,9 @@ class AcceptMachine:
             raise Stop("실패: head 가 바뀜(확인한 것 %s · 지금 %s)" % (short(expect_head), short(live["head"])))
         return live
 
-    def _wait_mergeable(self, a, live, since):
+    def _wait_mergeable(self, a, live, since, reviewed=None):
         if live["mergeable"] == "CONFLICTING":
-            raise Stop("실패: 충돌")
+            raise Blocked(WHY_CONFLICT, reviewed or live["head"])
         if live["mergeable"] != "MERGEABLE":
             if self.now - since > config.MERGEABLE_WAIT_SEC:
                 raise Stop("실패: 병합 가능 여부를 알 수 없음(%s)" % (live["mergeable"] or "?"))
@@ -548,9 +620,11 @@ class AcceptMachine:
     def _pr_check(self, a):
         live = self._pr_live_checked(a, None)
         a["branch"], a["base"], a["url"] = live["branch"], live["base"], live["url"]
-        self._wait_mergeable(a, live, a["startedAt"])
+        reviewed = a.get("headSeen") or live["head"]
+        self._wait_mergeable(a, live, a["startedAt"], reviewed)
+        self._ci_preexisting(a, live)
         if live["ci"] == "FAILURE":
-            raise Stop("실패: CI 실패")
+            raise Blocked(WHY_CI, reviewed)
         if live["ci"] == "PENDING":
             if self.now - a["startedAt"] > config.ACCEPT_CI_TIMEOUT_SEC:
                 raise Stop("실패: CI 시간 초과(60분)")
@@ -570,12 +644,15 @@ class AcceptMachine:
         # change 폴더가 PR head 에서 어디 있나(PR 안에서 archive 까지 하는 저장소도 있다)
         act, arch = "%s:%s/%s" % (head, CHANGES, a["name"]), "%s:%s/archive" % (head, CHANGES)
         base_ch = "%s:%s" % (live["baseOid"], CHANGES)
-        got = objects(self.ops, a["repo"], [act, arch, base_ch])
+        base_arch = base_ch + "/archive"
+        got = objects(self.ops, a["repo"], [act, arch, base_ch, base_arch])
         on_base = {e["name"] for e in _entries(got.get(base_ch)) if e.get("type") == "tree" and e["name"] != "archive"}
+        ended = {"%s/archive/%s" % (CHANGES, e["name"]) for e in _entries(got.get(base_arch)) if e.get("type") == "tree"}
         # 다른 change = 이 PR 이 열린 change 폴더를 고치거나, main 에 없던 change 를 들여옴(archive 로 들여와도).
-        # main 에 이미 있는 change 를 archive 로 옮기기만 하는 것은 괜찮다.
+        # main 에 이미 있는 change 를 archive 로 옮기기만 하는 것과, main 에서 이미 끝난 change 의 기록(archive 폴더)을
+        # 후속 change 가 고치는 것은 괜찮다 — 새로 함께 병합되는 change 가 아니다(12-29 #347).
         others = sorted(n for n, cd in dirs.items()
-                        if n != a["name"] and (not cd["archived"] or n not in on_base))
+                        if n != a["name"] and (not cd["archived"] or (n not in on_base and cd["dir"] not in ended)))
         if others:
             raise Stop("실패: PR #%s 에 다른 change 도 있음(%s) — 한 PR 의 여러 change 는 채팅으로" % (
                 a["pr"], ", ".join("%s/%s" % (a["short"], n) for n in others)))
@@ -584,7 +661,8 @@ class AcceptMachine:
             if wt:
                 local = self.ops.git(["rev-parse", "HEAD"], wt).strip()
                 if local != head:
-                    raise Stop("실패: 작업 트리가 PR head 와 다름(이 맥 %s · PR %s)" % (short(local), short(head)))
+                    self._no_outside_dirt(a, wt)
+                    self._catch_up(a, wt, local, head, live["branch"])
                 self._no_outside_dirt(a, wt)
             a["worktree"], a["tmp"] = wt, wt is None
             self._set(a, "archive", "진행 중 — 확인 끝 · archive 할 차례")
@@ -597,6 +675,81 @@ class AcceptMachine:
         a["archiveDir"] = "%s/archive/%s" % (CHANGES, dated[-1])
         a["archivedInBranch"] = True
         self._set(a, "ci", "진행 중 — 확인 끝 · PR 안에서 이미 archive · 병합할 차례")
+
+    def _pr_blocked(self, a):
+        """(v1.11) 검수 끝 · 병합 실패 — 충돌이 풀리고(main 합치기) CI 가 통하면 확인부터 다시. 검수한 head 뒤로
+        main 합치기 커밋(부모 둘)만 더해졌으면 다시 검수하지 않는다. 다른 커밋이 더해졌으면 멈춘다(다시 검수)."""
+        live = pr_live(self.ops, a["repo"], a["pr"])
+        if live["state"] == "MERGED":
+            raise Stop("실패: PR 이 이미 병합됨")
+        if live["state"] != "OPEN":
+            raise Stop("실패: PR 이 닫힘")
+        if live["draft"]:
+            raise Stop("실패: PR 이 초안")
+        a["branch"], a["base"], a["url"] = live["branch"], live["base"], live["url"]
+        since = a.get("blockedAt") or a["stepAt"]
+        if self.now - since > config.BLOCKED_WAIT_SEC:
+            raise Stop("실패: 병합 실패가 %d일 동안 풀리지 않음 — 다시 Accept" % (config.BLOCKED_WAIT_SEC // 86400))
+        reviewed = a.get("reviewedHead") or a.get("headSeen") or live["head"]
+        if live["mergeable"] == "CONFLICTING":
+            raise Blocked(WHY_CONFLICT, reviewed)
+        if live["mergeable"] != "MERGEABLE":
+            raise Wait(BLOCKED_WAIT % "GitHub 이 병합 가능 여부를 계산하는 중")
+        self._ci_preexisting(a, live)
+        if live["ci"] == "FAILURE":
+            raise Blocked(WHY_CI, reviewed)
+        if live["ci"] == "PENDING":
+            raise Wait(BLOCKED_WAIT % "main 을 합친 head 의 CI 기다림")
+        head = live["head"] or ""
+        if not head.lower().startswith((reviewed or "").lower()):
+            extra = commits_beyond_merges(self.ops, a["repo"], live["baseOid"], reviewed, head)
+            if extra:
+                raise Stop("실패: 검수 뒤 main 합치기 말고 커밋 %d개가 더해짐(%s) — 다시 검수" % (
+                    len(extra), " · ".join(short(x) for x in extra[:3])))
+        a["headSeen"], a["startedAt"] = head, self.now     # 검수가 통한 head 를 main 합친 head 로 — 확인부터 다시
+        a.pop("head", None)
+        self._set(a, "check", "진행 중 — 병합 실패가 풀림(%s) · 확인부터 다시" % short(head))
+
+    def _ci_preexisting(self, a, live):
+        """(2026-12-18 · 사용자 「병합은 진행 + 보안 change 따로」) CI 실패가 모두 기준 가지에서도 같은 이름으로 실패하는 검사
+        (원래 깨진 검사)면 막지 않는다 — live["ci"] 를 그 검사를 뺀 상태(SUCCESS · PENDING)로 바꾸고 이름을 a["ciSkipped"] 에
+        남긴다(끝 결과 글에 「CI: main 에서도 실패하는 검사 N개(…)는 이 PR 탓이 아니라 건너뜀」). PR 에서만 새로 실패한 검사 ·
+        필수 검사가 있거나 기준 가지 쪽을 모르면(읽기 실패 · 기록 없음) 그대로 둔다(지금처럼 막음)."""
+        if live["ci"] == "SUCCESS":
+            a.pop("ciSkipped", None)
+            a.pop("ciBase", None)
+        if live["ci"] != "FAILURE" or not live.get("head"):
+            return
+        base = live.get("base") or a.get("base") or "main"
+        try:
+            sp = fetch_ci_splits(self.ops.graphql, a["repo"], [(live["number"], live["head"], base)]).get(live["number"])
+        except Exception as e:      # GhError · 뜻밖의 응답 꼴 — 모름이면 막는 쪽(읽기 오류로 세지 않는다)
+            self.log("accept %s: 기준 가지 CI 를 읽지 못함 — CI 실패로 둠(%s)" % (a["key"], str(e)[:160]))
+            return
+        if not sp or not sp["skipped"] or sp["state"] == "FAILURE":
+            return
+        live["ci"] = sp["state"]
+        if a.get("ciSkipped") != sp["skipped"]:
+            self.log("accept %s: %s" % (a["key"], ci_skip_note(sp["skipped"], base, n=10)))
+        a["ciSkipped"], a["ciBase"] = sp["skipped"], base
+
+    def _catch_up(self, a, wt, local, head, branch):
+        """(2026-12-08) 이 맥 작업 트리가 PR head 보다 뒤처지기만 했으면(다른 작업 트리에서 main 합치기를 push 한 경우 —
+        v1.11 병합 실패 풀기) 앞으로 감고 이어 간다. 이 맥에만 있는 커밋이 있으면(갈라짐) 예전처럼 멈춘다 — 그 커밋은
+        검수하지 않은 것이고 지우면 안 된다. change 폴더 안의 미커밋 기록은 그대로 둔다(archive 커밋에 함께 들어감)."""
+        differ = "실패: 작업 트리가 PR head 와 다름(이 맥 %s · PR %s)" % (short(local), short(head))
+        self.ops.planned([
+            "git -C %s fetch origin %s" % (wt, branch),
+            "git -C %s merge --ff-only %s   (작업 트리가 뒤처지기만 했을 때 — 갈라졌으면 멈춤)" % (wt, short(head)),
+        ])
+        self.ops.mut_git(["fetch", "origin", branch], wt, "가져오기", timeout=180)
+        rc, _, _ = self.ops.git_rc(["merge-base", "--is-ancestor", local, head], wt)
+        if rc != 0:
+            raise Stop(differ)
+        self.ops.mut_git(["merge", "--ff-only", head], wt, "앞으로 감기", fail=differ + " — 앞으로 감기 거절")
+        if self.ops.git(["rev-parse", "HEAD"], wt).strip() != head:
+            raise Stop(differ)
+        self.log("accept %s: 작업 트리를 PR head 로 앞으로 감음(%s → %s)" % (a["key"], short(local), short(head)))
 
     def _no_outside_dirt(self, a, wt):
         cdir = "%s/%s/" % (CHANGES, a["name"])
@@ -634,14 +787,18 @@ class AcceptMachine:
             return
         live = self._pr_live_checked(a, a["head"])
         since = a.get("pushedAt") or a["stepAt"]
+        self._ci_preexisting(a, live)
         if live["ci"] == "FAILURE":
-            raise Stop("실패: CI 실패")
+            raise Blocked(WHY_CI, a["head"])
+        # (v1.17 · 2026-12-10) 검수한 head 에 검사가 있었어도 archive 커밋(openspec 만)은 경로 거르기로 검사가 안 붙을 수 있다 —
+        # 검사가 붙기를 CI_APPEAR_SEC 까지만 기다리고, 그때까지 하나도 없으면 「검사 없음」으로 보고 이어 간다.
         if live["ci"] == "PENDING" or (live["ci"] is None and (
-                (a.get("pushedAt") and self.now - a["pushedAt"] < config.PUSH_SETTLE_SEC) or a.get("hadChecks"))):
+                (a.get("pushedAt") and self.now - a["pushedAt"] < config.PUSH_SETTLE_SEC)
+                or (a.get("hadChecks") and self.now - since < config.CI_APPEAR_SEC))):
             if self.now - since > config.ACCEPT_CI_TIMEOUT_SEC:
                 raise Stop("실패: CI 시간 초과(60분)")
             raise Wait("진행 중 — CI 기다림(%s)" % short(a["head"]))
-        self._wait_mergeable(a, live, since)
+        self._wait_mergeable(a, live, since, a["head"])
         if self._deploy_gate(a, "ci"):        # (v1.6) 병합 전 반영(운영 SQL …)이 남았으면 그것부터
             return
         self.ops.planned(["gh pr merge %s -R %s --merge --match-head-commit %s" % (a["pr"], a["repo"], a["head"])])
@@ -789,18 +946,85 @@ class AcceptMachine:
     def _archive_plan(self, a, wt):
         return [
             "openspec archive %s --yes   (%s)" % (a["name"], wt),
-            "git add -A -- openspec/changes/%s · openspec/changes/archive/<날짜>-%s · openspec/specs 의 바뀐 파일만" % (
-                a["name"], a["name"]),
-            "git commit -m \"archive: %s\"" % a["name"],
+            "git add -A -f -- openspec/changes/%s · openspec/changes/archive/<날짜>-%s · openspec/specs 의 바뀐 파일만"
+            "(.gitignore 가 무시하는 archive 폴더 · 새 스펙도)" % (a["name"], a["name"]),
+            "git commit -m \"archive: %s\"   (커밋 앞뒤로 archive 폴더 = 옮기기 전 change 폴더인지 검사)" % a["name"],
         ]
 
+    def _change_files(self, wt, cdir):
+        """archive 가 옮길 change 파일(change 폴더 안 상대 경로) — 추적하는 것 + 무시되지 않은 새 파일. 무시된 미추적 파일
+        (.DS_Store · 영상 같은 것)은 PR 에 없던 것이라 archive 커밋에도 넣지 않는다(예전과 같음)."""
+        out = self.ops.git(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", cdir], wt)
+        return sorted({p[len(cdir):] for p in out.split("\0")
+                       if p.startswith(cdir) and os.path.lexists(os.path.join(wt, p))})
+
+    def _ignored_stat(self, wt, pathspec):
+        """무시된 미추적 파일 → (크기, 수정 시각 ns) — archive 앞뒤를 견줘 openspec 이 새로 쓰거나 바꾼 것만 고른다."""
+        out = {}
+        for p in ignored_files(self.ops, wt, pathspec):
+            try:
+                st = os.lstat(os.path.join(wt, p))
+            except OSError:
+                continue
+            out[p] = (st.st_size, st.st_mtime_ns)
+        return out
+
+    def _archive_mismatch(self, wt, ref, cdir, dated, moving, check):
+        """(2026-12-19) archive 커밋에 들어갈(ref=None 이면 색인) · 들어간(ref 커밋) 것 검사 → 어긋난 까닭 또는 None.
+        archive 폴더 = 옮기기 전 change 폴더(같은 이름 · 같은 수) · change 폴더는 비었음 · check 경로(바뀐 파일 · 새 스펙)는
+        디스크에 있으면 들어 있고 디스크와 같으며, 디스크에 없으면 빠져 있음."""
+        def names(spec):
+            args = (["ls-tree", "-r", "-z", "--name-only", ref, "--"] if ref else ["ls-files", "-z", "--cached", "--"])
+            return {p for p in self.ops.git(args + list(spec), wt).split("\0") if p}
+        got, want = names([dated + "/"]), {"%s/%s" % (dated, r) for r in moving}
+        if got != want:
+            return "archive 폴더 %d개 · 옮기기 전 change 폴더 %d개" % (len(got), len(want))
+        if names([cdir]):
+            return "change 폴더가 남음"
+        on_disk = {p for p in check if os.path.lexists(os.path.join(wt, p))}
+        have = names(sorted(check))
+        if have != on_disk:
+            miss = sorted(on_disk ^ have)
+            return "빠지거나 남은 파일 %d개(%s)" % (len(miss), miss[0])
+        rc, _, _ = self.ops.git_rc(["diff", "--quiet"] + ([ref] if ref else []) + ["--"] + sorted(want | on_disk), wt)
+        if rc != 0:
+            return "디스크와 다른 파일이 있음"
+        return None
+
+    def _specs_fresh(self, a, wt, repo_root):
+        """Spec Kit 꼴의 스펙은 번호로 합친다 — 이 가지의 본 스펙이 기본 가지보다 옛것이면 번호가 겹치거나 남의 고침을 못 본다. 합치기 전에 멈춘다."""
+        caps = story_caps(wt, a["name"])
+        if not caps:
+            return
+        if a.get("repo") and a.get("base"):
+            self.ops.mut_git(["fetch", "origin", a["base"]], wt, "가져오기", timeout=180)
+            tip = self.ops.git(["rev-parse", "FETCH_HEAD"], wt).strip()
+        else:
+            tip = self.ops.git(["rev-parse", "HEAD"], repo_root).strip()
+        old = self.ops.git(["merge-base", "HEAD", tip], wt).strip()
+        moved = self.ops.git(["diff", "--name-only", old, tip, "--"] + ["%s/%s/spec.md" % (SPECS, c) for c in caps], wt).split()
+        if moved:
+            raise Stop("실패: 본 스펙이 그 사이 바뀜(%s) — 기본 가지를 합친 뒤 다시" % ", ".join(p.split("/")[2] for p in moved))
+
     def _archive_in(self, a, wt, repo_root):
-        """openspec archive → change 폴더 · archive 폴더 · openspec/specs 만 커밋. → (archive 폴더, 새 sha)."""
+        """openspec archive → change 폴더 · archive 폴더 · openspec/specs 만 커밋. → (archive 폴더, 새 sha).
+
+        (2026-12-19) .gitignore 가 openspec/* 를 무시하고 change 폴더만 강제로 추적하던 저장소(web): archive 뒤 새 archive
+        폴더 · 새 스펙은 무시돼 `git status` 에 안 나오고, 맨 `git add` 는 무시 경로라 실패했다(실패 안 했으면 change 폴더
+        지우기만 커밋돼 내용을 잃었다). 그래서 허용 접두사(새 archive 폴더 · openspec/specs) 안의 무시된 파일 중 이번
+        archive 가 옮기거나 쓴 것만 골라 `-f` 로 넣는다(그 밖의 무시 파일은 넣지 않음). 커밋 앞(색인) · 뒤(커밋)로
+        _archive_mismatch 를 보고, 어긋나면 커밋 · 푸시 · 병합하지 않고 멈춘다."""
         name = a["name"]
         cdir = "%s/%s/" % (CHANGES, name)
         self._no_outside_dirt(a, wt)
         if not os.path.isdir(os.path.join(wt, CHANGES, name)):
             raise Stop("실패: change 폴더가 없음(%s)" % cdir)
+        moving = self._change_files(wt, cdir)
+        if not moving:
+            raise Stop("실패: change 폴더에 옮길 파일이 없음(%s)" % cdir)
+        self._specs_fresh(a, wt, repo_root)
+        caps = sorted({r.split("/")[1] for r in moving if re.match(r"^specs/[^/]+/spec\.md$", r)})
+        specs0 = self._ignored_stat(wt, [SPECS + "/"])
         adir = os.path.join(wt, CHANGES, "archive")
         before = set(os.listdir(adir)) if os.path.isdir(adir) else set()
         self.ops.mut_openspec_archive(name, wt, repo_root)
@@ -816,11 +1040,24 @@ class AcceptMachine:
         bad = [p for p in paths if not p.startswith(allowed)]
         if bad:
             raise Stop("실패: archive 뒤 예상 밖 파일 %d개 — 커밋하지 않음" % len(bad))
+        moved = set(moving)
+        forced = [p for p in ignored_files(self.ops, wt, [dated + "/"]) if p[len(dated) + 1:] in moved]
+        forced += [p for p, st in self._ignored_stat(wt, [SPECS + "/"]).items() if specs0.get(p) != st]
+        paths = sorted(set(paths) | set(forced))
         if not paths:
             raise Stop("실패: archive 뒤 바뀐 파일이 없음")
-        self.ops.mut_git(["add", "-A", "--"] + paths, wt, "git add")
+        check = set(paths) | {"%s/%s/spec.md" % (SPECS, c) for c in caps}
+        self.ops.mut_git(["add", "-A", "-f", "--"] + paths, wt, "git add")
+        why = self._archive_mismatch(wt, None, cdir, dated, moving, check)
+        if why:
+            self.ops.git_rc(["reset", "-q", "--"] + paths, wt)      # 올려 둔 것만 내림(파일은 그대로)
+            raise Stop("실패: archive 커밋 검사 — %s — 커밋하지 않음" % why)
         self.ops.mut_git(["commit", "-q", "-m", "archive: %s" % name, "--"] + paths, wt, "커밋")
-        return dated, self.ops.git(["rev-parse", "HEAD"], wt).strip()
+        sha = self.ops.git(["rev-parse", "HEAD"], wt).strip()
+        why = self._archive_mismatch(wt, sha, cdir, dated, moving, check)
+        if why:
+            raise Stop("실패: archive 커밋 검사 — %s — 커밋 %s 는 푸시 · 병합하지 않음" % (why, short(sha)))
+        return dated, sha
 
     def _make_tmp(self, a, root, wt, branch, sha):
         """PR 브랜치(또는 main)의 임시 작업 트리 — 우리 것만 만들고 지운다."""
@@ -852,6 +1089,8 @@ class AcceptMachine:
 
     def _finish(self, a, result):
         from . import deploys
+        if a.get("ciSkipped"):      # (2026-12-18) 원래 깨진 검사를 건너뛰고 병합했으면 그 사실을 결과 글에
+            result += " · " + ci_skip_note(a["ciSkipped"], a.get("ciBase"))
         if not deploys.after_merge(self, a, result):   # (v1.6) 반영 항목이 있으면 「post」 걸음 또는 「… · 반영됨 — …」
             self._set(a, "done", result)
         self._cleanup_tmp(a)

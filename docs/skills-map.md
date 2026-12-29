@@ -105,6 +105,7 @@ ADR을 OpenSpec 스키마로 고정하려면 템플릿의 `templates/openspec-sc
 | 수집기 | `change-board/collector/` | 파이썬 표준 라이브러리만 씁니다. `collect.py`(한 회차 — 등록 저장소의 change를 모아 시트에 쓰고 받은 사건을 처리, `link-request`로 대시보드 새 요청을 change에 연결하기) · `schedule.py`(`install` · `status` · `uninstall`, 1분마다 — 맥 launchd · 리눅스 systemd 타이머 또는 crontab · Windows 작업 스케줄러, 옛 이름 `launchd.py` 도 같음) · `auth.py`(구글 연결 `login` · `status`) · `repos.example.json`(등록 저장소 견본) · `tests/` |
 | 대시보드 | `change-board/dashboard/` | 시트를 읽는 정적 페이지(Google 로그인)입니다. `tools/build.mjs`(배포판 · 미리 보기판) · `tools/test.mjs`(구글을 모의 구현해 실행하는 시험) · `tools/shoot.mjs`(미리 보기 사진) |
 | 약속 | `change-board/docs/CONTRACT.md` | 수집기 ↔ 시트 ↔ 대시보드 약속(단계 · 스냅숏 · 시트 탭 · 받은 사건 · 역할 · 검수 요청). 바꿀 때는 이 문서를 먼저 고칩니다 |
+| 코드 · 스펙 그래프(선택) | `change-board/tools/code-graph/` | 코드(Graphify) × OpenSpec 스펙 × DB 테이블 지식 그래프를 이 컴퓨터 안에서만 만듭니다. `code-graph build · update · find · query · gaps · status · schedule`. 설치는 `install/install.sh --with-code-graph`, 쓰는 법은 `software-factory` 스킬의 「코드 · 구조 질문은 그래프 단서로 답한다」 |
 
 설정은 작업 공간 `.env`의 `CHANGEBOARD_*`입니다(상태 · 설정 폴더, 등록 저장소 목록, 주기 실행 라벨, 회사 도메인, 대시보드 OAuth 클라이언트 ID). 자세한 표는 `change-board/README.md`에 있습니다.
 

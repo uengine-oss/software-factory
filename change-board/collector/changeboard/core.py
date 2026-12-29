@@ -4,8 +4,10 @@ import os
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-from . import config, deployplan, gitlocal, textutil
+from . import config, deployplan, gitlocal, impactlevel, preflight, prior, releases, textutil
+from . import prompts   # (v1.39) 프롬프트 · 호출의 흐름
 from .github import ARCHIVE_RE, CHANGES
+from .progress_event import short_text
 
 KST = dt.timezone(dt.timedelta(hours=9))
 # (v1.5) 단계 열 개 — 흐름 순서(보드 열 · 「정보」 단계별 수). v1.4 의 「작업 중」은 「구현 중」, 「계획 검토」는 세 검토 단계로 나뉨.
@@ -72,7 +74,10 @@ def decide_stage(f, now):
       1. proposal 이 거절됨(record.md 「## 승인」의 거절 줄, 그 뒤 승인 없음) → 「버림」(거절한 때부터 30일)
       2. 「버림」(닫힌 PR) · 「병합 실패」는 그대로
       3. 계획 검토 change 가 세 승인을 다 받지 못함 → 승인 안 된 첫 문서의 검토 단계(proposal 이면 요청뿐일 때 「접수」)
+         — (v1.36) 기존 설계 조사가 끝나지 않았으면(prior.holding) spec · design 검토에 올리지 않고 「접수」
       4. 계획 검토가 아닌 change 가 proposal 승인 전이고 구현 흔적이 없음 → 「접수」(요청뿐) · 「proposal 검토」(proposal 을 씀)
+         — (v1.17) 받은 곳이 채팅이면(textutil.from_chat) 이 규칙을 건너뛰고 곧바로 「구현 중」(채팅 요청 = 이미 승인됨)
+         — (v1.18) 요청자가 PO 인 change(textutil.po_requested — PO 요청 줄)도 같다(PO 가 올린 요청 = proposal 승인 필요 없음)
       5. spec · design 거절이 걸려 있으면 「검수 대기」 대신 「구현 중」(다시 승인되면 풀림 — 거절을 두고 Accept 하지 않게)
     구현 흔적(f["impl_started"]) = 열린 PR · 기본 브랜치보다 앞선 커밋 · openspec/ 밖 미커밋 · tasks 체크 · record.md 작업 기록 ·
     검수 요청 줄. 흔적이 있으면 승인 전이라도 「구현 중」에 둔다 — v1.4 까지 승인 없이 일하던 change 가 「접수」로 몰리지 않게(이주)."""
@@ -89,8 +94,8 @@ def decide_stage(f, now):
     if f.get("plan_marked"):
         doc = textutil.turn_of(approvals)
         if doc:
-            return _review_stage(doc, f), None, True
-    elif "proposal" not in approvals and not f.get("impl_started", True) and stage == IMPL:   # 모르면 흔적 있음(옛 호출)
+            return "접수" if doc != "proposal" and f.get("prior_hold") else _review_stage(doc, f), None, True
+    elif "proposal" not in approvals and not f.get("from_chat") and not f.get("po_request") and not f.get("impl_started", True) and stage == IMPL:   # 모르면 흔적 있음(옛 호출)
         return _review_stage("proposal", f), None, True
     if stage == "검수 대기" and any(d in rej for d in ("spec", "design")):
         return IMPL, None, True
@@ -195,9 +200,12 @@ def rejections_out(rej, mtimes):
 def _pr_out(pr):
     if not pr:
         return None
-    return {"number": pr.get("number"), "url": pr.get("url"), "state": pr.get("state"),
-            "draft": bool(pr.get("draft")), "mergeable": pr.get("mergeable"), "ci": pr.get("ci"),
-            "mergedAt": iso_from_any(pr.get("mergedAt")), "head": pr.get("headRefOid")}
+    out = {"number": pr.get("number"), "url": pr.get("url"), "state": pr.get("state"),
+           "draft": bool(pr.get("draft")), "mergeable": pr.get("mergeable"), "ci": pr.get("ci"),
+           "mergedAt": iso_from_any(pr.get("mergedAt")), "head": pr.get("headRefOid")}
+    if pr.get("ciSkipped"):     # (2026-12-18) 원래 깨진 검사(기준 가지에서도 실패)를 빼고 본 ci — 뺀 검사 이름
+        out["ciSkipped"], out["ciBase"] = list(pr["ciSkipped"]), pr.get("ciBase") or "main"
+    return out
 
 
 # ---- 로컬 작업 트리 --------------------------------------------------------------------------------
@@ -216,6 +224,7 @@ class LocalScanner:
         self.wt_cache = cache.setdefault("worktrees", {})
         self.commit_cache = cache.setdefault("commitTimes", {})
         self.base_cache = cache.setdefault("bases", {})      # 저장소 경로 → [기본 ref, sha]
+        self.prompt_memo = cache.setdefault("prompts", {})   # (v1.39) 커밋에서 읽은 프롬프트 글(바뀌지 않는다)
         self.used = set()
         self.used_commits = set()
         self.log = log
@@ -223,6 +232,25 @@ class LocalScanner:
         # (v1.6) 「작업 트리|head|기본 sha|폴더」 → 그 change 가 대시보드 폴더를 바꿨는지(repos.json "dashboard")
         self.dash_cache = cache.setdefault("dashTouch", {})
         self.used_dash = set()
+        # (v1.38) 「작업 트리|head|기본 sha」 → 그 변경의 지문(영향 보고서를 만든 뒤에 바뀌었는지 모델 없이 안다)
+        self.sig_cache = cache.setdefault("levelSigs", {})
+        self.used_sigs = set()
+
+    def level_sig(self, best, base_sha, key):
+        """(v1.38) 커밋된 변경의 지문. 커밋하지 않은 것이 있으면 아직 만드는 중이라 견주지 않는다("")."""
+        if not best or not base_sha or not best.get("head") or best.get("workDirty"):
+            return ""
+        if not (impactlevel.local(key).get("report") or {}).get("sig"):
+            return ""
+        k = "%s|%s|%s" % (best["worktree"], best["head"], base_sha)
+        self.used_sigs.add(k)
+        if k not in self.sig_cache:
+            try:
+                mb = gitlocal.git(["merge-base", base_sha, best["head"]], best["worktree"]).strip()
+                self.sig_cache[k] = impactlevel.signature(gitlocal.git(impactlevel.diff_args(mb, best["head"]), best["worktree"]))
+            except gitlocal.GitError:
+                return ""
+        return self.sig_cache[k]
 
     def dashboard_touched(self, ddir, best, base_sha):
         """(v1.6) 작업 트리 브랜치가 기본 브랜치와 갈라진 뒤 대시보드 폴더를 바꿨는지(커밋한 것 — Accept 는 미커밋을 받지 않는다)."""
@@ -284,6 +312,12 @@ class LocalScanner:
                 self.git_calls += 1
                 owned = gitlocal.scan_ownership(wt, base_sha)
             det = gitlocal.worktree_details(wt, has_remote, base_sha) if owned else None
+            if det is not None:       # (v1.27) 진행의 「마지막 커밋」 — HEAD · 기준이 그대로면 git 을 부르지 않음
+                ck = "%s|%s|@last:%s" % (path, wt["head"], base_sha)
+                self.used_commits.add(ck)
+                if ck not in self.commit_cache:
+                    self.commit_cache[ck] = gitlocal.last_own_commit(wt, base_sha)
+                det["last"] = self.commit_cache[ck]
             times = {}
             for o in owned.values():
                 if not os.path.isdir(os.path.join(path, o["dir"])):
@@ -328,7 +362,7 @@ class LocalScanner:
                 "name": name, "worktree": path, "branch": wt["branch"], "head": wt["head"],
                 "dir": o["dir"], "archivedInBranch": archived, "dirty": o["dirty"],
                 "dirtyAll": det["dirtyAll"], "ahead": det["ahead"], "docs": docs,
-                "commits": det.get("commits"), "workDirty": det.get("workDirty"),   # (v1.5 구현 흔적 — 옛 캐시엔 없음)
+                "commits": det.get("commits"), "workDirty": det.get("workDirty"), "last": det.get("last"),   # (v1.5 구현 흔적 — 옛 캐시엔 없음)
                 "mtime": docs.get("mtime"), "commitTime": times.get(o["dir"]),
             })
         return out
@@ -340,16 +374,22 @@ class LocalScanner:
         for k in list(self.dash_cache):
             if k not in self.used_dash:
                 del self.dash_cache[k]
+        for k in list(self.sig_cache):
+            if k not in self.used_sigs:
+                del self.sig_cache[k]
         for k in list(self.commit_cache):
             if k not in self.used_commits:
                 del self.commit_cache[k]
 
 
 def _best_hit(hs):
-    """여러 작업 트리가 가지면: 미커밋이 있는 active 쪽 → 파일이 가장 늦게 바뀐 곳."""
+    """여러 작업 트리가 가지면: 이 change 이름의 가지(feat/<이름>) → 미커밋이 있는 active 쪽 → 파일이 가장 늦게 바뀐 곳.
+    이름의 가지가 먼저인 까닭(2026-12-27): 다른 change 가 이 가지 위에 쌓이면 그 작업 트리에도 이 change 폴더가 있고 더 늦게 바뀐다 —
+    그쪽을 고르면 Accept 하나가 아직 Accept 하지 않은 change 까지 병합한다(spec-kit-constitution 위의 prior-design-trace)."""
     if not hs:
         return None
-    return max(hs, key=lambda h: (h["archivedInBranch"] is None, h["dirty"] > 0,
+    return max(hs, key=lambda h: ((h["branch"] or "").rsplit("/", 1)[-1] == h["name"],
+                                  h["archivedInBranch"] is None, h["dirty"] > 0,
                                   max(h["mtime"] or 0, to_epoch(h["commitTime"]) or 0)))
 
 
@@ -394,10 +434,24 @@ def collect(repos, cache, store, now=None, log=None, force_gh=False):
         for ch, drows in out:
             changes.append(ch)
             docs_rows[ch["key"]] = drows
+    prior.drop_shown(docs_rows)
     scanner.prune()
     stats["gitScans"] = scanner.git_calls
+    prompts.prune(scanner.prompt_memo)
     changes.sort(key=lambda c: (STAGE_ORDER.get(c["stage"], 99), -(to_epoch(c["updatedAt"]) or 0), c["key"]))
     return changes, docs_rows, stats
+
+
+def _code_of(repo, pl, base_sha, name, memo):
+    """(v1.39) 이 change 의 코드를 읽을 자리 — 작업 트리 > 열린 PR 의 커밋(이 맥에 있을 때) > 합친 커밋."""
+    root = next((p for p in repo["paths"] if os.path.isdir(p)), None)
+    if pl["best"]:
+        return prompts.Source.worktree(pl["best"]["worktree"], base_sha, pl["best"]["head"], memo)
+    if not root:
+        return None
+    if pl["open_pr"] and pl["open_pr"].get("headRefOid"):
+        return prompts.Source.commit(root, base_sha, pl["open_pr"]["headRefOid"], memo)
+    return prompts.Source.merged(root, base_sha, name, "%s/archive/%s" % (CHANGES, pl["arch"][1]) if pl["arch"] else "", memo)
 
 
 def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
@@ -452,7 +506,13 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
     # 이름마다 PR 고르기
     def prs_for(nm, wt_branches, state):
         cands = [p for p in prs if p["state"] == state and (nm in (p.get("changeDirs") or {}) or p.get("headRefName") in wt_branches)]
-        return max(cands, key=lambda p: to_epoch(p.get("updatedAt")) or 0) if cands else None
+        if not cands:
+            return None
+        # (12-25) 이 change 의 제 가지(…/<이름>) PR 이 있으면 그것을 먼저 — 후속 change 가 앞 change 가지를 이어 받아 그 폴더를
+        # 함께 건드리면 더 최근에 바뀐 후속 PR 이 잡혀 「한 PR 에 다른 change 도 있음」으로 Accept 가 막혔다
+        # (notes/android-context-app-links → #315 대신 #299).
+        own = [p for p in cands if (p.get("headRefName") or "").rsplit("/", 1)[-1] == nm]
+        return max(own or cands, key=lambda p: to_epoch(p.get("updatedAt")) or 0)
 
     plan = {}
     remote_oids = []
@@ -463,6 +523,9 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
         # 아직 커밋하지 않은 파일이 있을 때만(올리기 전의 새 change) — main 을 병합해 들어온 남의 change 를 붙이지 않게.
         wt_branches = {h["branch"] for h in hs if h["branch"] and h["dirty"] > 0}
         open_pr = prs_for(nm, wt_branches, "OPEN")
+        # (12-26) 이미 main 에서 archive 된 change 는, 그 옛 폴더를 함께 싣고 있는 남의 열린 PR(후속 change 가 앞 가지를 이어 받음)로 되살리지 않는다
+        if open_pr and arch_by_name.get(nm) and (open_pr.get("headRefName") or "").rsplit("/", 1)[-1] != nm:
+            open_pr = None
         closed_pr = prs_for(nm, wt_branches, "CLOSED")
         if closed_pr and (to_epoch(closed_pr.get("closedAt")) or 0) < cutoff and not hs:
             closed_pr = None
@@ -493,7 +556,7 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
             except gitlocal.GitError:
                 pass
 
-    out, titles = [], {}
+    out, titles, histories = [], {}, prior.Histories()
     for nm in sorted(names):
         pl = plan[nm]
         best = pl["best"]
@@ -514,6 +577,13 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
         has_record = textutil.record_has_work((docs or {}).get("record.md"))   # (v1.3 승인 줄만 있으면 아님)
         prop_md, rec_md = (docs or {}).get("proposal.md"), (docs or {}).get("record.md")
         approvals = textutil.parse_approvals(rec_md)
+        # (v1.18) 요청자가 PO 인 change(proposal 의 PO 요청 줄)는 proposal 승인이 필요 없다 — 수집기가 읽을 때 자동 승인으로 채워
+        # 단계 · 승인 차례(계획 검토 change 는 spec 부터) · 누적 승인 · plan-approved 가 그대로 돌게 한다. record.md 에는 쓰지 않는다
+        # (사람 통계 people.py 는 record.md 를 직접 읽어 이 자동 승인을 검수 실적으로 세지 않는다).
+        if textutil.po_requested(prop_md) and "proposal" not in approvals:
+            approvals["proposal"] = {"at": created_date, "group": "PO", "by": "PO 요청(승인 생략)", "auto": True}
+        elif textutil.from_chat(prop_md) and "proposal" not in approvals:   # (2026-12-29) 채팅 요청도 같다 — 「스펙 · 설계 먼저」면 spec 차례부터
+            approvals["proposal"] = {"at": created_date, "group": "PO", "by": "채팅 요청(승인 생략)", "auto": True}
         rejections = rejections_out(textutil.parse_rejections(rec_md), (docs or {}).get("mtimes") or {})
         review_req = bool(textutil.review_requested(rec_md))
         tasks = textutil.count_tasks((docs or {}).get("tasks.md"))
@@ -533,6 +603,9 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
             # (v1.5) 문서 검토 · 거절 · 구현 흔적
             "plan_marked": textutil.plan_marked(prop_md), "approvals": approvals, "rejections": rejections,
             "proposal_written": textutil.proposal_written(prop_md), "impl_started": impl_started,
+            "from_chat": textutil.from_chat(prop_md),
+            "po_request": textutil.po_requested(prop_md),   # (v1.18)
+            "prior_hold": prior.holding(docs),              # (v1.36) 기존 설계 조사가 아직이거나 하지 못함
         }
         stage, archived_at, visible = decide_stage(facts, now)
         if not visible:
@@ -550,6 +623,7 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
                 times.append(to_epoch(h.get("committedDate")))
         updated = max([t for t in times if t] or [None]) if any(times) else None
 
+        wt_root = best["worktree"] if best and best.get("worktree") else (repo["paths"] or [None])[0]
         created = recv or created_cand or (pr or {}).get("createdAt")
         key = "%s/%s" % (short, nm)
         prop = (docs or {}).get("proposal.md")
@@ -566,6 +640,9 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
         if best:
             where = {"worktree": best["worktree"], "branch": best["branch"], "dirty": best["dirty"],
                      "dirtyAll": best["dirtyAll"], "ahead": best["ahead"]}
+            subj = short_text(best["last"]["subject"], os.path.expanduser("~")) if best.get("last") else None
+            if subj:                  # (v1.27) 이 가지의 마지막 커밋(진행 표시) — 훅의 글과 같은 엄한 가림
+                where["lastCommit"] = {"at": best["last"]["at"], "subject": subj}
         else:
             br = (open_pr or pl["closed_pr"] or {}).get("headRefName") or remote.get("defaultBranch")
             where = {"worktree": None, "branch": br, "dirty": None, "dirtyAll": None, "ahead": None}
@@ -580,6 +657,10 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
             "key": key, "repo": gh_repo, "repoShort": short, "name": nm, "title": title,
             "stage": stage, "createdAt": iso_from_any(created), "updatedAt": iso(updated),
             "request": textutil.parse_request((docs or {}).get("proposal.md"), config.REQUEST_MAX),
+            # (v1.23) 영업 연결 — proposal 「- 고객: CU-… · 이슈: IS-…」 줄의 ID 들(없으면 None). 연결의 원천은 이 줄이다
+            "link": textutil.parse_link((docs or {}).get("proposal.md")),
+            # (CS) 릴리즈 — record.md 의 「- 판: <제품> <버전>」 · 「- 이동 주의: …」 줄(반영된 change 만 「릴리즈」 탭에 비친다)
+            "release": releases.parse_release((docs or {}).get("record.md")),
             "where": where, "pr": _pr_out(pr), "docs": docs_summary(docs),
             "videos": textutil.find_videos((docs or {}).get("record.md"), (docs or {}).get("proposal.md")),
             "archivedAt": archived_at, "sources": sources,
@@ -590,12 +671,20 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
             "rejections": rejections,
             # (v1.8) 추가 연구 — record.md 「## 연구」 절의 마지막 줄(요청됨 · 진행 중 · 가능 · 조건부 가능 · 불가 · 중단), 없으면 None
             "research": textutil.parse_research(rec_md),
+            # (v1.10) 영상 만들기 — record.md 「## 영상 요청」 절의 마지막 줄(요청됨 · 만드는 중 · 못 만듦), 없으면 None
+            "videoReq": textutil.parse_video_request(rec_md),
+            # (v1.35) 구현 전 확인 · 가정 — 스펙이 쓰였으면 스펙의 Assumptions, 아니면 record.md 「## 구현 전 확인」(둘 다 없으면 None)
+            "preflight": preflight.card(docs),
+            # (v1.36) 기존 설계 — 앞선 change 의 그때 설계와 이번 판단(design.md 의 절 > record.md 의 조사 > 스펙 델타에서 센 것, 없으면 None)
+            "prior": prior.card(docs, short, lambda: histories.of(wt_root), nm, hold=facts["prior_hold"] if facts["plan_marked"] else "", log=log),
             # (v1.6) Accept 하면 운영에 나가는 것(deploy.json + 대시보드 폴더를 바꾼 board change) — 없으면 None
             "deploy": deployplan.snapshot(
                 (docs or {}).get("deploy.json"),
                 repo.get("dashboard") if stage not in ("종료", "버림", "스펙 반영 대기")
                 and scanner.dashboard_touched(repo.get("dashboard"), best, base[1]) else None),
         }
+        # (v1.38) 영향 수준 — record.md 에 적힌 줄과, 사람이 요청해 만든 보고서(이 맥). 여기서 판정하지 않는다
+        ch["impactLevel"], level_rows = impactlevel.attach(docs, key, scanner.level_sig(best, base[1], key), ended=stage in ("종료", "버림"), publish=repo.get("atlas", True), log=log, now=now)
         if stage == "종료":
             if pl["arch"]:
                 ch["archivePath"] = "%s/archive/%s" % (CHANGES, pl["arch"][1])
@@ -604,8 +693,14 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
                 ch["archivePath"] = cd.get("dir") if cd.get("archived") else None
         else:
             ch["archivePath"] = None
+        # (v1.13) 사람 · 유형 · 재작업 · 영상 통계에 쓰는 기계 꼴 사실(runner 가 떼어 people 로 넘김 — 스냅숏에 싣지 않음)
+        from . import people
+        ch["_facts"] = people.facts_from_docs(docs)
         titles[key] = (title_src, (pr or {}).get("number"), prop, nm)
-        out.append((ch, doc_rows(key, docs)))
+        # (v1.39) 프롬프트 — 고객 비공개 저장소와 글을 더 싣지 않기로 한 저장소("atlas": false)는 수와 이름만
+        ch["prompts"], prompt_rows = (None, []) if stage == "버림" else prompts.attach(
+            docs, key, lambda: _code_of(repo, pl, base[1], nm, scanner.prompt_memo), private=repo.get("customer_private") or not repo.get("atlas", True), log=log)
+        out.append((ch, doc_rows(key, docs) + (prior.doc_rows(key, ch["prior"], wt_root) if stage not in ("종료", "버림") and repo.get("atlas", True) else []) + level_rows + prompt_rows))   # "atlas": false = 글을 더 싣지 않기로 한 저장소
     # 같은 PR 제목을 여러 change 가 나눠 가지면(한 PR 에 여럿 · main 기록의 PR) 그 change 들은 Why 첫 문장으로
     by_pr = {}
     for key, (src, num, _, _) in titles.items():

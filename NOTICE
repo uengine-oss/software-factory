@@ -19,3 +19,10 @@ except for the third-party material listed below, which keeps its own license.
   (github.min.css), https://highlightjs.org — BSD 3-Clause License.
   The original license headers are kept in each file.
 ----------------------------------------------------------------------------
+change-board/openspec/schemas/spec-driven-stories/
+  A change template based on the "spec-driven" schema of OpenSpec
+  (https://github.com/Fission-AI/OpenSpec) — MIT License, Copyright (c)
+  OpenSpec Contributors — with the user story, edge case and assumption
+  sections of GitHub Spec Kit (https://github.com/github/spec-kit) —
+  MIT License, Copyright GitHub, Inc.
+----------------------------------------------------------------------------

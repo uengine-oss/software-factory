@@ -17,8 +17,9 @@ import urllib.parse
 
 from . import config, gitlocal
 from .actions import CHANGES, Stop, Wait, _last_line, objects, pr_live, pr_paths, short, status_paths
-from .deployplan import (DONE, ConfigError, _home, cdp_port, dashboard_cfg, expand, homepage_cfg, k8s_repos, label,
-                         machine_config, parse_deploy, plan_items, summary, DEFAULT_SQL_RUNNER, PR_RE)
+from . import legacyredirect
+from .deployplan import (DONE, ConfigError, _home, cdp_port, check_ok, dashboard_build_args, dashboard_cfg, dashboard_sheet_id, expand, homepage_cfg,
+                         k8s_repos, label, machine_config, parse_deploy, plan_items, summary, DEFAULT_SQL_RUNNER, PR_RE)
 from .sheet import load_json, save_json
 
 # run_prod_sql.py 가 결과를 찾는 낱말(그 도구의 출력 꼴). SQL 글 안에 있으면 결과를 가릴 수 없다(편집기 글도 화면 글이라).
@@ -161,11 +162,7 @@ def preflight(m, a, items):
         raise Stop("실패: 반영 준비 — 원격 없는 저장소에는 배포 확인(deploy_check)을 쓰지 않음")
 
 
-def _sheet_id(dc):
-    if dc.get("sheet_id"):
-        return dc["sheet_id"]
-    info = load_json(config.SHEET_FILE, None) or {}
-    return info.get("spreadsheetId") or ""
+_sheet_id = dashboard_sheet_id      # (옛 이름 — 대시보드 빌드 인자는 deployplan.dashboard_build_args 하나)
 
 
 # ---- 걸음: 병합 전(pre) · 병합 뒤(post) ------------------------------------------------------------
@@ -467,9 +464,14 @@ def _build_dashboard(m, a, wt, dc):
     if not src or m.ops.git(["rev-parse", "HEAD"], src).strip() != a.get("head"):
         raise Stop("실패: 대시보드 — 작업 트리가 병합할 커밋과 다름")
     out = os.path.join(wt, dc["dir"])
-    m.ops.mut_cmd(["node", os.path.join(src, ddir, "tools", "build.mjs"), out, "--client-id", dc["client_id"],
-                   "--domain", dc["domain"], "--base", dc["base"], "--sheet-id", _sheet_id(dc)], src, "대시보드 빌드")
-    m.ops.mut_git(["add", "-A", "--", dc["dir"]], wt, "git add")
+    cmd = ["node", os.path.join(src, ddir, "tools", "build.mjs"), out] + dashboard_build_args(dc)
+    m.ops.mut_cmd(cmd, src, "대시보드 빌드")
+    paths = [dc["dir"]]
+    for ld in dc["legacy_dirs"]:                  # 옛 주소 폴더는 넘김 페이지 · 마지막 sw.js 로(새 폴더와 같으면 건너뜀)
+        if ld != dc["dir"]:
+            legacyredirect.write(os.path.join(wt, ld), dc["base"])
+            paths.append(ld)
+    m.ops.mut_git(["add", "-A", "--"] + paths, wt, "git add")
     rc, _, _ = m.ops.git_rc(["diff", "--cached", "--quiet"], wt)
     if rc == 1:
         m.ops.mut_git(["commit", "-q", "-m", "change 보드 대시보드 — %s(%s)" % (a["key"], short(a.get("head")))], wt, "대시보드 커밋")
@@ -524,23 +526,112 @@ def deploy_check(m, a, it):
                 raise Stop("실패: 배포 실행이 보이지 않음(%s · %s)" % (wf, short(sha)))
             raise Wait("배포 실행 기다림(%s)" % wf)
         r = runs[0]
-        it["run"] = r.get("url")
+        it["run"], it["runId"] = r.get("url"), r.get("databaseId")
         if r.get("status") != "completed":
             if m.now - it["startedAt"] > config.DEPLOY_RUN_TIMEOUT_SEC:
                 raise Stop("실패: 배포 실행 시간 초과(%s · 60분)" % wf)
             raise Wait("배포 실행 중(%s)" % wf)
         if r.get("conclusion") != "success":
-            raise Stop("실패: 배포 실행 %s(%s)" % (r.get("conclusion") or "?", r.get("url") or wf))
+            it["runFailed"] = r.get("conclusion") or "?"     # (2026-12-25) 이 까닭으로 멈춘 것만 recheck 가 같은 실행을 다시 본다
+            raise Stop(RUN_FAIL % (it["runFailed"], r.get("url") or wf))
         it["runDoneAt"] = m.now
+    ok = check_ok(it)
     if it.get("url") and it.get("text"):
         if not bundle_has(m.ops, it["url"], it["text"]):
             if m.now - it["runDoneAt"] > config.DEPLOY_BUNDLE_WAIT_SEC:
                 raise Stop("실패: 운영 번들에 「%s」 없음(%s)" % (it["text"], it["url"]))
-            raise Wait("배포 성공 · 운영 번들 확인 기다림")
-        it["state"], it["note"] = "done", "배포 성공 · 번들 확인"
+            raise Wait("%s · 운영 번들 확인 기다림" % ok)
+        it["state"], it["note"] = "done", "%s · 번들 확인" % ok
     else:
-        it["state"], it["note"] = "done", "배포 성공"
+        it["state"], it["note"] = "done", ok
     return it["note"]
+
+
+# ---- (2026-12-25) 멈춘 배포 확인 다시 보기 --------------------------------------------------------------
+# 병합 뒤 배포 실행이 성공 말고 끝나 멈춘 accept(12-25 notes/process-board-first-workitem-view — Actions 의 「API rate limit
+# exceeded」 한 번으로 failure)는 사람이 그 실행을 다시 돌릴 수 있다(gh run rerun — 실행 번호 그대로 · 시도만 늘어남). 멈춘 때부터
+# DEPLOY_RECHECK_SEC 동안 같은 실행 하나를 DEPLOY_RECHECK_EVERY_SEC 마다 한 번 읽어, 마지막 시도가 성공으로 끝났으면 그 항목을 이어 가게
+# 하고 「post」 걸음으로 다시 연다(번들 확인 · 남은 k8s PR 은 평소 관문 그대로). 실행이 안 보임 · 시간 초과 · 번들 없음 · 병합 전 멈춤 ·
+# 그 밖의 멈춤은 건드리지 않는다.
+
+RUN_FAIL = "실패: 배포 실행 %s(%s)"          # % (결론, 실행 주소 | 워크플로)
+# GitHub Actions 실행 결론(success 말고) — runFailed 칸이 없는 옛 기록을 RUN_FAIL 꼴 그대로인지로만 알아볼 때
+RUN_CONCLUSIONS = ("failure", "cancelled", "timed_out", "startup_failure", "action_required", "stale", "neutral", "skipped", "?")
+RUN_FIELDS = "{status,conclusion,run_attempt,head_sha,updated_at,html_url}"     # gh api --jq — 답을 작게
+
+
+def run_failed(it):
+    """배포 확인 항목이 「배포 실행이 성공 말고 끝남」으로 실패했으면 그 결론(failure …), 아니면 None. runFailed 칸(12-25~)으로 안다.
+    그 칸 전의 기록은 deploy_check 가 쓴 고정 꼴(RUN_FAIL · 기록한 실행 주소) 그대로인지로만 — 시간 초과 · 실행이 안 보임 · 번들 없음은 꼴이 다르다."""
+    if it.get("kind") != "check" or it.get("phase") != "post" or it.get("state") != "fail":
+        return None
+    if it.get("runFailed"):
+        return it["runFailed"]
+    run = it.get("run")
+    if not run or it.get("runDoneAt"):
+        return None
+    return next((c for c in RUN_CONCLUSIONS if it.get("note") == RUN_FAIL % (c, run)), None)
+
+
+def run_id(a, it):
+    """다시 읽을 실행 번호 — runId 칸(12-25~), 없으면 기록한 실행 주소 https://github.com/<그 저장소>/actions/runs/<번호>. 모르면 None."""
+    if str(it.get("runId") or "").isdigit():
+        return str(it["runId"])
+    parts = [x for x in urllib.parse.urlparse(it.get("run") or "").path.split("/") if x]
+    if (len(parts) >= 5 and "/".join(parts[:2]).lower() == (a.get("repo") or "").lower()
+            and parts[2:4] == ["actions", "runs"] and parts[4].isdigit()):
+        return parts[4]
+    return None
+
+
+def recheck_due(a, now):
+    """이 회차에 다시 볼 배포 확인 항목(아니면 None) — 멈춘 accept · 병합 뒤 · 실행 결론으로 실패한 배포 확인 · 실행 번호를 앎 ·
+    멈춘 지 DEPLOY_RECHECK_SEC 안 · 앞서 읽은 지 DEPLOY_RECHECK_EVERY_SEC 지남. 읽기는 하지 않는다."""
+    if a.get("kind", "accept") != "accept" or a.get("step") != "stopped":
+        return None
+    if not (a.get("deploy") or {}).get("merged") or not a.get("repo") or not a.get("mergeSha"):
+        return None
+    if now - (a.get("stepAt") or 0) > config.DEPLOY_RECHECK_SEC:
+        return None
+    it = next((x for x in _items(a) if run_failed(x)), None)
+    if it is None or not run_id(a, it):
+        return None
+    if now - (it.get("recheckedAt") or 0) < config.DEPLOY_RECHECK_EVERY_SEC:
+        return None
+    return it
+
+
+def recheck(m, a, it):
+    """그 실행을 한 번 읽는다(gh api repos/<저장소>/actions/runs/<번호> — 마지막 시도). → True = 성공으로 끝나 「post」 걸음으로 다시 열었음
+    (부르는 쪽이 이 회차에 한 걸음 민다 — deploy_check 가 「배포 성공(다시 실행 · <때>)」로 끝내고 남은 항목 · 끝 결과로).
+    False = 멈춤 그대로 — 다시 실행 중이면 항목 메모 「배포 다시 실행 중(<N>번째 시도 · <주소>)」, 다시 실패면 RUN_FAIL 꼴 메모.
+    병합 sha 의 실행이 아니면(답이 다른 커밋) 아무것도 바꾸지 않는다. 읽기 오류는 밖으로(부르는 쪽이 로그만 — 간격은 이미 셈)."""
+    rid = run_id(a, it)
+    it["runFailed"], it["runId"] = run_failed(it), int(rid)     # 옛 기록도 칸으로 — 이제 메모를 바꿔도 다시 알아본다
+    it["recheckedAt"] = m.now
+    r = m.ops.gh_json(["api", "repos/%s/actions/runs/%s" % (a["repo"], rid), "--jq", RUN_FIELDS])
+    if not isinstance(r, dict) or (r.get("head_sha") or "").lower() != a["mergeSha"].lower():
+        return False
+    url = r.get("html_url") or it.get("run") or rid
+    if r.get("status") != "completed":
+        it["note"] = "배포 다시 실행 중(%s번째 시도 · %s)" % (r.get("run_attempt") or "?", url)
+        return False
+    if r.get("conclusion") != "success":
+        it["runFailed"] = r.get("conclusion") or "?"
+        it["note"] = RUN_FAIL % (it["runFailed"], url)
+        return False
+    from .core import to_epoch
+    it.pop("runFailed", None)
+    it.update(state="run", runDoneAt=m.now, rerunAt=_kst_short(to_epoch(r.get("updated_at")) or m.now))
+    it["note"] = check_ok(it)
+    m._set(a, "post", "진행 중 — %s · %s" % (a["deploy"]["merged"], it["note"]))
+    return True
+
+
+def _kst_short(t):
+    import datetime as dt
+    from .core import KST
+    return dt.datetime.fromtimestamp(t, KST).strftime("%m-%d %H:%M")
 
 
 def bundle_has(ops, url, text, max_files=30):

@@ -884,7 +884,7 @@
   function askVideo(c) {
     if (videoWhy(c) || S.sending[c.key]) return
     confirmBox({ title: '영상 만들기', ok: '영상 만들기 보내기', input: '덧붙일 말(선택 — 보여 줄 장면 · 휴대폰 화면 등)',
-      body: [el('b', { text: c.key }), ' 의 시험을 돌리며 화면을 찍고, 데모 영상과 구현 설명 영상(안치윤 목소리 · 유튜브 일부 공개)을 만들어 「영상」에 채워요. 보통 한두 시간 걸려요.'] })
+      body: [el('b', { text: c.key }), ' 의 시험을 돌리며 화면을 찍고, 데모 영상과 구현 설명 영상(유튜브 일부 공개)을 만들어 「영상」에 채워요. 보통 한두 시간 걸려요.'] })
       .then((x) => { if (x) send(c, 'video', x.text) })
   }
   function infoKv(c) {

@@ -175,12 +175,13 @@ class ResearchEventTest(ProcessorBase):
 
 class SheetColumnTest(unittest.TestCase):
     def test_change_row_research_column(self):
-        self.assertEqual(HEADERS[TAB_CHANGES][-2], "연구")   # (v1.8.1 뒤에 「정리」)
+        i = HEADERS[TAB_CHANGES].index("연구")
+        self.assertEqual(HEADERS[TAB_CHANGES][i + 1:i + 3], ["정리", "영상 만들기"])   # (v1.8.1 뒤에 「정리」 · v1.10 「영상 만들기」 · v1.13 뒤에 셋)
         c = {"key": "board/p", "name": "p", "stage": "design 검토", "research": {"state": "진행 중", "at": "2026-12-05 21:30", "name": "crdt-sync"}}
         row = change_row(c)
         self.assertEqual(len(row), len(HEADERS[TAB_CHANGES]))
-        self.assertEqual(row[-2], "진행 중 · 2026-12-05 21:30 · crdt-sync")
-        self.assertEqual(change_row({"key": "board/p", "name": "p", "stage": "구현 중"})[-2], "")
+        self.assertEqual(row[i], "진행 중 · 2026-12-05 21:30 · crdt-sync")
+        self.assertEqual(change_row({"key": "board/p", "name": "p", "stage": "구현 중"})[i], "")
 
 
 if __name__ == "__main__":
