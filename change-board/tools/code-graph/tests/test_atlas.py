@@ -154,7 +154,7 @@ def out(tmp_path_factory):
     old = os.environ.get('CODE_GRAPH_HOME')
     os.environ['CODE_GRAPH_HOME'] = str(d / 'home')
     try:
-        commit = subprocess.run(['git', '-C', str(root), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+        commit = subprocess.run(['git', '-C', str(root), 'rev-parse', 'HEAD'], capture_output=True, encoding='utf-8', errors='replace').stdout.strip()
         meta = atlas.export({'repo': 'alpha', 'path': str(root), 'ref': 'main', 'commit': commit}, d / 'out', gh='o/alpha', log=lambda *a: None)
     finally:
         if old is None:
@@ -167,7 +167,7 @@ def out(tmp_path_factory):
 def test_export_links_files_specs_and_tables(out):
     d, meta, commit = out
     assert all(p['ok'] and p['commit'] == commit and p['seconds'] >= 0 for p in meta['parts'].values()), meta
-    core, sy, erd, specs = (json.loads((d / f'{n}.json').read_text()) for n in ('core', 'symbols', 'erd', 'specs'))
+    core, sy, erd, specs = (json.loads((d / f'{n}.json').read_text(encoding='utf-8')) for n in ('core', 'symbols', 'erd', 'specs'))
     assert core['commit'] == sy['commit'] == commit
     paths = [f[0] for f in core['files']]
     ag = paths.index('server/agenda.py')
@@ -178,14 +178,14 @@ def test_export_links_files_specs_and_tables(out):
     assert [items, ag] in [x[:2] for x in core['tableUse']]
     si = next(i for i, p in enumerate(core['specs']) if 'agenda-reminders' in p)
     assert [si, ag, 0] in [x[:3] for x in core['links']]
-    assert 'src' not in erd['sets'][0] and 'ctx' in meta and meta['ctx']['items'] == len(json.loads((d / 'ctx.json').read_text())['items'])
+    assert 'src' not in erd['sets'][0] and 'ctx' in meta and meta['ctx']['items'] == len(json.loads((d / 'ctx.json').read_text(encoding='utf-8'))['items'])
     s = specs['specs'][si]
-    assert s['r'] == 2 and s['at'] and json.loads((d / f"{s['f']}.json").read_text())['body'].startswith('# agenda-reminders')
+    assert s['r'] == 2 and s['at'] and json.loads((d / f"{s['f']}.json").read_text(encoding='utf-8'))['body'].startswith('# agenda-reminders')
 
 @needs_graphify
 def test_no_secret_reaches_the_documents(out):
     d, _, _ = out
-    text = '\n'.join(p.read_text() for p in d.glob('*.json'))
+    text = '\n'.join(p.read_text(encoding='utf-8') for p in d.glob('*.json'))
     for w in ('super-secret-value', 'yaml-secret-value', 'sk-live-AbCdEf', 'kim.owner@example.com', '.env"', 'prod.yaml'):
         assert w not in text, w
 

@@ -36,21 +36,21 @@ def install(every_min=60, dry=False):
         if p.exists():
             subprocess.run(['launchctl', 'bootout', f'{domain}/{LABEL}'], capture_output=True)
         p.write_bytes(plistlib.dumps(spec(every_min)))
-        r = subprocess.run(['launchctl', 'bootstrap', domain, str(p)], capture_output=True, text=True)
+        r = subprocess.run(['launchctl', 'bootstrap', domain, str(p)], capture_output=True, encoding='utf-8', errors='replace')
         return 'launchd 에 올렸어요' if r.returncode == 0 else f'launchctl 실패: {r.stderr.strip()}'
     if os.name == 'nt':
         cmd = ' '.join(f'"{c}"' for c in _cmd())
         args = ['schtasks', '/Create', '/F', '/SC', 'MINUTE', '/MO', str(every_min), '/TN', TASK, '/TR', cmd]
         if dry:
             return ' '.join(args)
-        r = subprocess.run(args, capture_output=True, text=True)
+        r = subprocess.run(args, capture_output=True, encoding='utf-8', errors='replace')
         return '작업 스케줄러에 올렸어요' if r.returncode == 0 else f'schtasks 실패: {r.stderr.strip()}'
     line = f"0 * * * * nice -n 10 {' '.join(_cmd())} >> {home() / 'update.log'} 2>&1 {MARK}"
     if dry:
         return line
-    cur = subprocess.run(['crontab', '-l'], capture_output=True, text=True)
+    cur = subprocess.run(['crontab', '-l'], capture_output=True, encoding='utf-8', errors='replace')
     keep = [l for l in (cur.stdout.splitlines() if cur.returncode == 0 else []) if MARK not in l]
-    r = subprocess.run(['crontab', '-'], input='\n'.join(keep + [line]) + '\n', text=True, capture_output=True)
+    r = subprocess.run(['crontab', '-'], input='\n'.join(keep + [line]) + '\n', encoding='utf-8', errors='replace', capture_output=True)
     return 'cron 에 올렸어요' if r.returncode == 0 else f'crontab 실패: {r.stderr.strip()}'
 
 def uninstall():
@@ -62,19 +62,19 @@ def uninstall():
             pass
         return '내렸어요'
     if os.name == 'nt':
-        r = subprocess.run(['schtasks', '/Delete', '/F', '/TN', TASK], capture_output=True, text=True)
+        r = subprocess.run(['schtasks', '/Delete', '/F', '/TN', TASK], capture_output=True, encoding='utf-8', errors='replace')
         return '내렸어요' if r.returncode == 0 else r.stderr.strip()
-    cur = subprocess.run(['crontab', '-l'], capture_output=True, text=True)
+    cur = subprocess.run(['crontab', '-l'], capture_output=True, encoding='utf-8', errors='replace')
     keep = [l for l in (cur.stdout.splitlines() if cur.returncode == 0 else []) if MARK not in l]
-    subprocess.run(['crontab', '-'], input='\n'.join(keep) + ('\n' if keep else ''), text=True, capture_output=True)
+    subprocess.run(['crontab', '-'], input='\n'.join(keep) + ('\n' if keep else ''), encoding='utf-8', errors='replace', capture_output=True)
     return '내렸어요'
 
 def status():
     if sys.platform == 'darwin':
-        r = subprocess.run(['launchctl', 'print', f'gui/{os.getuid()}/{LABEL}'], capture_output=True, text=True)
+        r = subprocess.run(['launchctl', 'print', f'gui/{os.getuid()}/{LABEL}'], capture_output=True, encoding='utf-8', errors='replace')
         return {'scheduled': r.returncode == 0, 'kind': 'launchd'}
     if os.name == 'nt':
-        r = subprocess.run(['schtasks', '/Query', '/TN', TASK], capture_output=True, text=True)
+        r = subprocess.run(['schtasks', '/Query', '/TN', TASK], capture_output=True, encoding='utf-8', errors='replace')
         return {'scheduled': r.returncode == 0, 'kind': 'schtasks'}
-    cur = subprocess.run(['crontab', '-l'], capture_output=True, text=True)
+    cur = subprocess.run(['crontab', '-l'], capture_output=True, encoding='utf-8', errors='replace')
     return {'scheduled': cur.returncode == 0 and MARK in cur.stdout, 'kind': 'cron'}

@@ -53,7 +53,7 @@ class Graph:
 # ---------------------------------------------------------------- code (Graphify)
 
 def load_graphify(G, repo, src_root, graph_json, include_vendor=False):
-    g = json.load(open(graph_json))
+    g = json.load(open(graph_json, encoding='utf-8'))
     gn = {n['id']: n for n in g['nodes']}
     contains_src = {l['source'] for l in g['links'] if l['relation'] == 'contains'}
     idmap = {}
@@ -414,7 +414,7 @@ def link_git_merges(G, repo, git_dir, ref):
         return 0
     try:
         out = subprocess.run(['git', '-C', git_dir, 'log', '--first-parent', '--merges', ref, '--format=%H%x09%s', '-n', '3000'],
-                             capture_output=True, text=True, timeout=120).stdout
+                             capture_output=True, encoding='utf-8', errors='replace', timeout=120).stdout
     except Exception:
         return 0
     changes = {n['name']: nid for nid, n in G.nodes.items() if n.get('repo') == repo and n['kind'] == 'change'}
@@ -429,7 +429,7 @@ def link_git_merges(G, repo, git_dir, ref):
         chid = changes.get(tail)
         if not chid:
             continue
-        files = subprocess.run(['git', '-C', git_dir, 'diff', '--name-only', f'{sha}^1', sha], capture_output=True, text=True).stdout.split()
+        files = subprocess.run(['git', '-C', git_dir, 'diff', '--name-only', f'{sha}^1', sha], capture_output=True, encoding='utf-8', errors='replace').stdout.split()
         code_files = [f for f in files if f in paths]
         w = 0.8 if len(code_files) <= 25 else 0.5      # very wide merges say less about any one file
         for f in code_files:

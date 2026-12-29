@@ -64,14 +64,14 @@ def out(tmp_path_factory):
     _w(root, 'server/paint.py', 'def paint_note(note, color):\n    note["color_of_the_note"] = color\n    return note\n')
     _w(root, 'web/paint.test.js', "check('메모에 고른 색이 보인다', async () => {\n  const painted_note_color = await page.locator('.color')\n  expect(painted_note_color)\n})\nfunction helper_of_the_paint_test() {\n  return 'some long helper line here'\n}\n")
     _git(root, 'add', '-A'); _git(root, 'commit', '-q', '-m', 'feat: 메모 색')
-    commit = subprocess.run(['git', '-C', str(root), 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+    commit = subprocess.run(['git', '-C', str(root), 'rev-parse', 'HEAD'], capture_output=True, encoding='utf-8', errors='replace').stdout.strip()
     mp = pytest.MonkeyPatch(); mp.setenv('CODE_GRAPH_HOME', str(d / 'home'))
     try:
         meta = atlas.export({'repo': 'memo', 'path': str(root), 'ref': 'main', 'commit': commit}, d / 'out', log=lambda *a: None)
     finally:
         mp.undo()
     assert meta['trace']['ok'], meta
-    return [json.loads((d / 'out' / f'{n}.json').read_text()) for n in ('trace', 'ask')]
+    return [json.loads((d / 'out' / f'{n}.json').read_text(encoding='utf-8')) for n in ('trace', 'ask')]
 
 
 def links(t, name):

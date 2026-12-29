@@ -5,7 +5,7 @@ from pathlib import Path
 from .paths import find_repos_file
 
 def _git(path, *args, timeout=60):
-    return subprocess.run(['git', '-C', str(path), *args], capture_output=True, text=True, timeout=timeout)
+    return subprocess.run(['git', '-C', str(path), *args], capture_output=True, encoding='utf-8', errors='replace', timeout=timeout)
 
 def default_ref(path):
     """The default branch's tip, preferring the remote's: origin/main, main, origin/master, master, then HEAD."""

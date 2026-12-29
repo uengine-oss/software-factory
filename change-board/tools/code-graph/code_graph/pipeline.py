@@ -60,7 +60,7 @@ def run_graphify(src, out, log=print, timeout=3 * 3600):
     if os.name == 'posix':
         kw['preexec_fn'] = lambda: os.nice(10)       # heavy indexing stays out of the way
     r = subprocess.run([sys.executable, '-c', code, 'extract', str(src), '--code-only', '--out', str(out)],
-                       capture_output=True, text=True, env=env, timeout=timeout, **kw)
+                       capture_output=True, encoding='utf-8', errors='replace', env=env, timeout=timeout, **kw)
     g = Path(out) / 'graphify-out' / 'graph.json'
     if r.returncode != 0 or not g.is_file():
         raise RuntimeError(f'graphify failed ({r.returncode}): {(r.stderr or r.stdout)[-300:]}')
@@ -74,7 +74,7 @@ def prepare_repo(r, force=False, log=print):
     d = _repo_dir(r['repo'])
     mark = d / 'COMMIT'
     gj = d / 'gfy' / 'graphify-out' / 'graph.json'
-    cur = mark.read_text().strip() if mark.is_file() else None
+    cur = mark.read_text(encoding='utf-8').strip() if mark.is_file() else None
     if not force and cur == r['commit'] and (d / 'src').is_dir() and gj.is_file():
         return {'repo': r['repo'], 'src': str(d / 'src'), 'graph': str(gj), 'git': r['path'], 'ref': r['commit']}, False
     t = time.time()
@@ -86,7 +86,7 @@ def prepare_repo(r, force=False, log=print):
     log(f"[{r['repo']}] graphify {time.time() - t:.0f}s")
     shutil.rmtree(d / 'src', ignore_errors=True)
     os.replace(new, d / 'src')
-    mark.write_text(r['commit'])
+    mark.write_text(r['commit'], encoding='utf-8')
     return {'repo': r['repo'], 'src': str(d / 'src'), 'graph': str(gj), 'git': r['path'], 'ref': r['commit']}, True
 
 def run(repos, force=False, embed=True, log=print):
@@ -119,7 +119,7 @@ def run(repos, force=False, embed=True, log=print):
         for r in repos:
             if any(e['repo'] == r['repo'] for e in entries):
                 d = _repo_dir(r['repo'])
-                cm = (d / 'COMMIT').read_text().strip() if (d / 'COMMIT').is_file() else r['commit']
+                cm = (d / 'COMMIT').read_text(encoding='utf-8').strip() if (d / 'COMMIT').is_file() else r['commit']
                 repo_meta[r['repo']] = {'commit': cm, 'ref': r['ref'], 'path': r['path']}
         store.save_graph(G)
         from collections import Counter

@@ -68,7 +68,7 @@ def build_lock(max_age_s=4 * 3600):
             break
         except FileExistsError:
             try:
-                info = json.loads(lock.read_text())
+                info = json.loads(lock.read_text(encoding='utf-8'))
             except (OSError, ValueError):
                 info = {}
             if (not _pid_alive(info.get('pid', 0))) or time.time() - info.get('at', 0) > max_age_s:

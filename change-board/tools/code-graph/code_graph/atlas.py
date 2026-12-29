@@ -205,7 +205,7 @@ def last_changed(git, ref, paths):
         return out
     roots = sorted({'/'.join(p.split('/')[:2]) if p.startswith(('openspec/', 'docs/')) else p.split('/')[0] for p in want})
     p = subprocess.Popen(['git', '-C', git, 'log', '--format=%x01%cI', '--name-only', '--no-renames', ref, '--', *roots],
-                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding='utf-8', errors='replace')
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding='utf-8', errors='replace')
     at = None
     for line in p.stdout:
         line = line.rstrip('\n')
@@ -394,12 +394,26 @@ def _alone(folder):
     folder.mkdir(parents=True, exist_ok=True)
     try:
         import fcntl
-    except ImportError:                              # Windows: the caller's own run lock is the only one
-        yield
-        return
-    with open(folder / 'atlas.lock', 'w') as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
-        yield
+    except ImportError:                              # Windows
+        fcntl = None
+        import msvcrt
+    with open(folder / 'atlas.lock', 'a+') as f:
+        if fcntl:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            yield
+            return
+        while True:                                  # the first byte is the lock; freed with the file or the process
+            f.seek(0)
+            try:
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+                break
+            except OSError:
+                time.sleep(0.05)
+        try:
+            yield
+        finally:
+            f.seek(0)
+            msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
 
 def export(r, out, gh=None, log=print):
     with _alone(pipeline._repo_dir(r['repo'])):

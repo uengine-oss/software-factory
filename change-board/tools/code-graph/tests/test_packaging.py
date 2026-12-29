@@ -16,7 +16,7 @@ def test_wheel_has_code_graph_only(tmp_path):
         pytest.skip("uv 가 없음")
     src = tmp_path / "src"
     shutil.copytree(ROOT, src, ignore=shutil.ignore_patterns("build", "*.egg-info", "__pycache__", ".venv", "venv"))
-    r = subprocess.run([uv, "build", "--wheel", "--out-dir", str(tmp_path / "out"), str(src)], capture_output=True, text=True, timeout=120)
+    r = subprocess.run([uv, "build", "--wheel", "--out-dir", str(tmp_path / "out"), str(src)], capture_output=True, encoding='utf-8', errors='replace', timeout=120)
     assert r.returncode == 0, r.stderr[-800:]
     wheel = next((tmp_path / "out").glob("*.whl"))
     tops = {n.split("/")[0] for n in zipfile.ZipFile(wheel).namelist() if ".dist-info" not in n}

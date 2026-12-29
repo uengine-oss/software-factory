@@ -15,7 +15,7 @@ def info_file():
 
 def read_info():
     try:
-        return json.loads(info_file().read_text())
+        return json.loads(info_file().read_text(encoding='utf-8'))
     except (OSError, ValueError):
         return None
 
@@ -87,7 +87,7 @@ def serve(idle=None, dense=True):
     home().mkdir(parents=True, exist_ok=True)
     tmp = info_file().with_suffix('.tmp')
     fd = os.open(tmp, os.O_CREAT | os.O_WRONLY | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, 'w') as f:
+    with os.fdopen(fd, 'w', encoding='utf-8') as f:
         json.dump({'pid': os.getpid(), 'port': srv.server_address[1], 'token': token, 'started': time.time()}, f)
     os.replace(tmp, info_file())
 

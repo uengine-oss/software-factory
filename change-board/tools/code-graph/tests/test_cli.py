@@ -11,7 +11,7 @@ CLI = [sys.executable, str(TOOL / 'bin' / 'code-graph')]
 
 def run(*args, home=None, input=None):
     env = dict(os.environ, CODE_GRAPH_HOME=str(home), CODE_GRAPH_PYTHON=sys.executable, CODE_GRAPH_IDLE_S='60')
-    return subprocess.run([*CLI, *args], capture_output=True, text=True, env=env, input=input, timeout=300)
+    return subprocess.run([*CLI, *args], capture_output=True, encoding='utf-8', errors='replace', env=env, input=input, timeout=300)
 
 def test_no_graph_yet_says_so_with_exit_3(tmp_path):
     r = run('find', 'anything', '--no-server', home=tmp_path / 'empty')
@@ -76,7 +76,7 @@ def test_warm_daemon_round_trip(cli_home):
     try:
         assert r.returncode == 0, r.stderr
         assert json.loads(r.stdout)['candidates'][0]['name'] == 'reminder_text'
-        info = json.loads((cli_home / 'server.json').read_text())
+        info = json.loads((cli_home / 'server.json').read_text(encoding='utf-8'))
         assert oct((cli_home / 'server.json').stat().st_mode & 0o777) == '0o600' or os.name == 'nt'
         # the token is required
         import urllib.request, urllib.error

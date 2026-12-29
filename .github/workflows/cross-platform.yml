@@ -53,6 +53,8 @@ jobs:
           echo "$MEM"
           case "$MEM" in "$HOME/.claude/projects/-home-runner-work-"*/memory) ;; *) echo "자리가 틀림"; exit 1;; esac
           test "$(ls "$MEM"/*.md | wc -l)" -eq "$(ls .claude/memory/*.md | wc -l)"
+      - name: OpenSpec CLI
+        run: npm install -g @fission-ai/openspec
       - name: 점검(doctor --quick) — 결과만
         run: bash install/doctor.sh --quick || true
       - name: 수집기 시험
@@ -62,7 +64,6 @@ jobs:
         run: python3 -m unittest discover -s install/tests
       - name: 초기 설정 안내 — 연습 저장소 · 이 컴퓨터의 대시보드
         run: |
-          npm install -g @fission-ai/openspec
           bash install/setup.sh practice
           python3 change-board/collector/collect.py --no-sheet
           python3 change-board/collector/dashboard.py open --no-browser

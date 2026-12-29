@@ -31,7 +31,7 @@ def ensure_server(wait=240):
         os.unlink(home() / 'server.json')
     except OSError:
         pass
-    subprocess.Popen([sys.executable, '-m', 'code_graph.server'], cwd=str(tool_dir()), stdout=log, stderr=log, stdin=subprocess.DEVNULL, **kw)
+    subprocess.Popen([sys.executable, '-X', 'utf8', '-m', 'code_graph.server'], cwd=str(tool_dir()), stdout=log, stderr=log, stdin=subprocess.DEVNULL, **kw)
     t0 = time.time()
     while time.time() - t0 < wait:
         time.sleep(0.5)
