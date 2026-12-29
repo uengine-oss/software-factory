@@ -74,14 +74,16 @@ class SetupTests(unittest.TestCase):
         self.assertFalse((self.tmp / "repos.json").exists())
 
     def test_first_request_steps_follow_the_card(self):
-        def at(stage=None, events=()):
-            ch = [{"key": "practice/x", "title": "인사", "stage": stage}] if stage else []
+        def at(stage=None, events=(), step=None):
+            ch = [{"key": "practice/x", "title": "인사", "stage": stage, "action": {"step": step} if step else None}] if stage else []
             with patch.object(setup.localdash, "view", return_value={"snapshot": {"changes": ch}, "events": list(events)}):
                 return setup.practice_state()
         self.assertEqual(at()[:2], (False, "아직 보내지 않음"))
         self.assertEqual(at(events=[["", "", "practice", "propose", "", "", ""]])[2]["who"], "Claude")
         self.assertEqual(at("구현 중")[2]["who"], "Claude")
         self.assertEqual(at("검수 대기")[2]["who"], "사람")
+        self.assertEqual(at("검수 대기", step="merge")[2]["who"], "수집기")        # Accept 뒤 병합하는 동안
+        self.assertEqual(at("검수 대기", step="stopped")[2]["who"], "사람")
         self.assertTrue(at("종료")[0])
         self.assertFalse(at("버림")[0])
 

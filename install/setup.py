@@ -143,8 +143,10 @@ def practice_state():
     if live:
         c = next((c for c in live if c.get("stage") in ("검수 대기", "병합 실패")), live[0])
         title = "「%s」" % (c.get("title") or c.get("key"))
+        if (c.get("action") or {}).get("step") not in (None, "stopped", "blocked"):
+            return False, title + " 병합하는 중", {"who": "수집기", "do": "Accept 를 받아 병합하고 있어요. 기다리면 돼요.", "check": "3분쯤 뒤 카드가 「종료」로 옮겨 가요."}
         if c.get("stage") == "검수 대기":
-            return False, title + " 검수 대기", {"who": "사람", "do": "대시보드에서 카드를 열어 바뀐 것을 보고 「Accept」를 눌러요.", "check": "1~2분 뒤 카드가 「종료」로 옮겨 가요."}
+            return False, title + " 검수 대기", {"who": "사람", "do": "대시보드에서 카드를 열어 바뀐 것을 보고 「Accept」를 눌러요.", "check": "3분쯤 뒤 카드가 「종료」로 옮겨 가요."}
         if c.get("stage") == "병합 실패":
             return False, title + " 병합 실패", {"who": "Claude", "do": "main 을 작업 중인 브랜치에 병합하고 테스트를 다시 실행한 뒤 사람에게 Accept 를 눌러 달라고 해요.", "check": "카드가 「종료」로 옮겨 가요."}
         return False, "%s %s" % (title, c.get("stage")), {"who": "Claude", "do": "요청대로 구현하고 테스트한 뒤 bash .claude/tools/change/review-request.sh <change 폴더> 로 검수를 요청해요.",
