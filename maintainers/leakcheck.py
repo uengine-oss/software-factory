@@ -5,7 +5,7 @@
   python3 maintainers/leakcheck.py --range origin/main..HEAD   그 커밋들에서 더한 줄 · 커밋 글 · 작성자까지
   python3 maintainers/leakcheck.py --strict              이름 목록이 없으면 실패(관리자가 올리기 전에 쓰는 꼴)
 
-누구나 볼 수 있는 규칙은 여기에 있다: 메일, 사용자 홈 경로, 구글 문서 · 드라이브 주소, OAuth 클라이언트 ID, 키 꼴.
+누구나 볼 수 있는 규칙은 여기에 있다: 메일, 사용자 홈 경로, 구글 문서 · 드라이브 주소, 유튜브 영상 주소(일부 공개 영상도 주소를 알면 열린다), OAuth 클라이언트 ID, 키 꼴.
 회사 · 고객 · 사람 · 내부 저장소의 이름은 이 파일에 적지 않는다. 비공개 목록(maintainers/private/names.txt 또는 --names)에서 읽고,
 찾으면 이름 대신 「목록의 N번째」로만 알린다. 목록은 한 줄에 하나, # 으로 시작하면 설명, 「낱말:」 로 시작하면 앞뒤가 영문 · 숫자가 아닌 곳만.
 허용할 곳은 maintainers/leak-allow.json 에 까닭과 함께 적는다. 이 검사는 글자만 견준다. 처음 보는 이름은 찾지 못하므로 사람이 한 번 더 읽는다.
@@ -28,6 +28,7 @@ RULES = [
     ("메일", re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")),
     ("홈 경로", re.compile(r"(?:/Users/|/home/|[A-Za-z]:\\+Users\\+)([A-Za-z0-9._-]+)")),
     ("구글 문서 주소", re.compile(r"(?:docs|drive)\.google\.com/[A-Za-z0-9/_?=&.-]*?([A-Za-z0-9_-]{25,})")),
+    ("영상 주소", re.compile(r"(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?v=|embed/|shorts/))[A-Za-z0-9_-]{11}(?![A-Za-z0-9_-])")),
     ("OAuth 클라이언트 ID", re.compile(r"\b\d{6,}-[a-z0-9]{20,}\.apps\.googleusercontent\.com")),
     ("키 꼴", re.compile(r"\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{24,}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AIza[A-Za-z0-9_-]{35}|"
                         r"ya29\.[A-Za-z0-9_-]{20,}|1//[A-Za-z0-9_-]{30,}|GOCSPX-[A-Za-z0-9_-]{20,}|xox[abp]-[A-Za-z0-9-]{20,}|AKIA[A-Z0-9]{16})")),

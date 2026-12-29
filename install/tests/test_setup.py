@@ -74,18 +74,36 @@ class SetupTests(unittest.TestCase):
         self.assertFalse((self.tmp / "repos.json").exists())
 
     def test_first_request_steps_follow_the_card(self):
-        def at(stage=None, events=(), step=None):
+        def at(stage=None, events=(), step=None, watch=True):
             ch = [{"key": "practice/x", "title": "인사", "stage": stage, "action": {"step": step} if step else None}] if stage else []
-            with patch.object(setup.localdash, "view", return_value={"snapshot": {"changes": ch}, "events": list(events)}):
+            with patch.object(setup.localdash, "view", return_value={"snapshot": {"changes": ch}, "events": list(events)}), patch.object(setup, "watching", return_value=watch):
                 return setup.practice_state()
         self.assertEqual(at()[:2], (False, "아직 보내지 않음"))
-        self.assertEqual(at(events=[["", "", "practice", "propose", "", "", ""]])[2]["who"], "Claude")
+        sent = [["", "", "practice", "propose", "", "", ""]]
+        self.assertEqual(at(events=sent)[2]["who"], "Claude")
+        self.assertEqual(at(events=sent, watch=None)[2]["who"], "Claude")
+        off = at(events=sent, watch=False)                                      # Claude 창을 닫음 — 사람이 다시 켠다
+        self.assertEqual(off[2]["who"], "사람")
+        self.assertIn("소프트웨어 공장 실행해", off[2]["do"])
+        self.assertIn("소프트웨어 공장 실행해", at("구현 중")[2]["fail"])
         self.assertEqual(at("구현 중")[2]["who"], "Claude")
         self.assertEqual(at("검수 대기")[2]["who"], "사람")
         self.assertEqual(at("검수 대기", step="merge")[2]["who"], "수집기")        # Accept 뒤 병합하는 동안
         self.assertEqual(at("검수 대기", step="stopped")[2]["who"], "사람")
         self.assertTrue(at("종료")[0])
         self.assertFalse(at("버림")[0])
+
+    @unittest.skipIf(os.name == "nt", "Windows 에서는 감시의 번호를 볼 수 없다")
+    def test_watching_reads_the_marker_of_this_workspace(self):
+        mark = self.tmp / ".watch-pid"
+        with patch.object(setup.config, "STATE_DIR", str(self.tmp)):
+            self.assertIs(setup.watching(), False)
+            mark.write_text("%d\n" % os.getpid())
+            self.assertIs(setup.watching(), True)
+            p = subprocess.Popen([sys.executable, "-c", ""])
+            p.wait()
+            mark.write_text(str(p.pid))
+            self.assertIs(setup.watching(), False)
 
     def test_show_points_at_the_first_open_step(self):
         steps = [{"n": i, "id": "x", "name": "단계%d" % i, "ok": i != 2, "now": "", "why": "까닭", "who": "사람", "do": "일", "check": "본다", "fail": "고친다"} for i in (1, 2, 3)]

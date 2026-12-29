@@ -64,7 +64,7 @@ class VideoEventTest(ProcessorBase):
                         {"key": "board/z", "stage": "종료", "where": {"worktree": None}},
                         {"key": "board/n", "stage": "구현 중", "where": {"worktree": None}},
                         {"key": "board/v", "stage": "검수 대기", "where": {"worktree": self.wt, "branch": "feat/p"},
-                         "videos": [{"id": "zQyz8Sv2NTo", "label": "데모"}]},
+                         "videos": [{"id": "dEmoAAA-0_4", "label": "데모"}]},
                         {"key": "board/b", "stage": "구현 중", "where": {"worktree": self.wt, "branch": "feat/p"},
                          "videoReq": {"state": "만드는 중", "at": "2026-12-08 03:00", "note": ""}}]
 
@@ -128,7 +128,7 @@ class SheetColumnTest(unittest.TestCase):
         self.assertEqual(len(row), len(HEADERS[TAB_CHANGES]))
         self.assertEqual(row[i], "만드는 중 · 2026-12-08 03:35")
         self.assertEqual(change_row(base)[i], "없음")
-        self.assertEqual(change_row(dict(base, videos=[{"id": "zQyz8Sv2NTo", "label": "데모"}]))[i], "있음 · 1편")
+        self.assertEqual(change_row(dict(base, videos=[{"id": "dEmoAAA-0_4", "label": "데모"}]))[i], "있음 · 1편")
 
 
 if __name__ == "__main__":

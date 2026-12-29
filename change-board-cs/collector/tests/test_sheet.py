@@ -22,7 +22,7 @@ def change(key="lite/a", stage="검수 대기", **kw):
          "pr": {"number": 222, "url": "https://github.com/o/r/pull/222", "state": "OPEN", "draft": False,
                 "mergeable": "CONFLICTING", "ci": "SUCCESS", "mergedAt": None},
          "docs": {"proposal": True, "design": True, "specs": ["room-rules", "turn-plan"], "tasks": [20, 23], "record": True},
-         "videos": [{"id": "gU5D-hC0Xis", "label": "데모"}, {"id": "5271srDCxxE", "label": ""}],
+         "videos": [{"id": "dEmoAAA-0_1", "label": "데모"}, {"id": "eXplAAA-0_2", "label": ""}],
          "archivedAt": None, "sources": ["worktree", "pr"]}
     c.update(kw)
     return c
@@ -51,7 +51,7 @@ class RowShapeTest(unittest.TestCase):
         self.assertEqual(row["PR 상태"], "OPEN · 충돌")
         self.assertEqual(row["문서"], "proposal · design · specs(room-rules, turn-plan) · tasks · record")
         self.assertEqual(row["진행"], "20/23")
-        self.assertEqual(row["영상"], "gU5D-hC0Xis 데모\n5271srDCxxE")
+        self.assertEqual(row["영상"], "dEmoAAA-0_1 데모\neXplAAA-0_2")
         self.assertEqual((row["미커밋"], row["안 올린 커밋"], row["미커밋(작업 트리 전체)"]), (2, 1, 7))
         self.assertEqual((row["계획 검토"], row["승인"]), ("", ""))
         r = dict(zip(HEADERS[TAB_CHANGES], sheet.change_row(change(planReview=True, approvals={

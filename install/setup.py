@@ -130,6 +130,21 @@ def st_role():
     return True, "%s — PO · UI/UX · 아키텍트를 모두 맡음%s" % (name or "이 컴퓨터를 쓰는 사람", "" if name else "(기본값)"), {}
 
 
+def watching():
+    """요청을 받는 Claude 의 감시가 켜져 있나 — True · False · None(모름: Windows 의 Git Bash 번호는 여기서 볼 수 없다)."""
+    if WINDOWS:
+        return None
+    try:
+        with open(os.path.join(config.STATE_DIR, ".watch-pid"), encoding="utf-8") as f:
+            os.kill(int(f.read()), 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+RESUME = "Claude 창이 닫혀 요청이 멈췄다면 이 설치 폴더에서 터미널에 claude 를 입력해 열고 「소프트웨어 공장 실행해」라고 말해요. 이미 보낸 요청은 남아 있으니 다시 보내지 않아도 이어서 처리해요."
+
+
 def practice_state():
     """첫 요청이 어디까지 갔나 → (끝남, 상태, 다음 할 일)."""
     try:
@@ -150,11 +165,13 @@ def practice_state():
         if c.get("stage") == "병합 실패":
             return False, title + " 병합 실패", {"who": "Claude", "do": "main 을 작업 중인 브랜치에 병합하고 테스트를 다시 실행한 뒤 사람에게 Accept 를 눌러 달라고 해요.", "check": "카드가 「종료」로 옮겨 가요."}
         return False, "%s %s" % (title, c.get("stage")), {"who": "Claude", "do": "요청대로 구현하고 테스트한 뒤 bash .claude/tools/change/review-request.sh <change 폴더> 로 검수를 요청해요.",
-                                                          "check": "카드가 「검수 대기」로 옮겨 가요."}
+                                                          "check": "카드가 「검수 대기」로 옮겨 가요.", "fail": RESUME}
     sent = [r for r in v.get("events") or [] if r[3] == "propose"]
+    if sent and watching() is False:
+        return False, "요청을 보냄 — 처리할 Claude 가 꺼져 있음", {"who": "사람", "do": RESUME, "check": "대시보드에서 카드가 「접수」 열에서 「구현 중」 열로 옮겨 가요."}
     if sent:
         return False, "요청을 보냄 — Claude 가 change 로 만들 차례", {"who": "Claude", "do": "bash .claude/tools/change/check.sh 로 들어온 요청을 보고 new-change.sh 로 change 를 만들어요.",
-                                                         "check": "대시보드에 카드가 생겨요.", "fail": "감시가 꺼져 있으면 Claude 에게 「소프트웨어 공장 실행해」라고 말해요."}
+                                                         "check": "대시보드에 카드가 생겨요.", "fail": RESUME}
     return False, "아직 보내지 않음", {}
 
 
