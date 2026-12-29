@@ -31,9 +31,7 @@ code-graph build [--repo R ...] [--force] | update [--repo R] | status | stop | 
 
 ## 시험
 ```bash
-~/.cache/change-board/code-graph/venv/bin/python -m pytest tests -q        # 단위(가짜 저장소) + 이 저장소 통합 + (있으면) 스파이크 회귀
-python -m eval.run --pinned --check           # 스파이크 34 사례 회수만 — 기준과 같아야 통과
-bash eval/run_llm.sh                          # 판정 모델(opt-in, PRO_LLM_* 환경 변수를 가진 사람이 직접)
+~/.cache/change-board/code-graph/venv/bin/python -m pytest tests -q        # 단위(가짜 저장소) + 이 저장소 통합
 ```
 
 ## 환경 변수

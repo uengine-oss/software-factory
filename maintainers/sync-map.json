@@ -34,6 +34,7 @@
     "tools/company-*",
     "tools/dashboard-cs-ids.py",
     "tools/code-graph/eval/*",
+    "tools/code-graph/tests/test_regression.py",
     "tools/code-graph/SKILL-snippet.md",
     "collector/changeboard/attachprune.py",
     "collector/tests/test_attachprune.py",
