@@ -215,7 +215,7 @@ LATER = [
     ("CS · 영업", "고객 문의를 처리하거나 사이트를 고치는 일도 공장에 요청해요.", "Claude 에게 「공장돌려」 — 별도 컴퓨터 계정에 CS 판을 설치", "change-board-cs/docs/CS.md 의 점검", None, "change-board-cs/docs/CS.md"),
     ("코드 · 스펙 그래프", "「이 기능 어디 있어」라고 물으면 코드 파일과 기능 명세를 찾아 답해요. 디스크 공간이 수 GB 필요해요.", "bash install/install.sh --with-code-graph", "bash install/doctor.sh --quick 의 「코드 그래프」", None, "docs/tutorial/02-install.md"),
     ("조사 에이전트", "매일 새벽 시장 · 화면 · 기술 소식을 찾아 보드에 올려요. 모델 비용이 들어요(맥만).", "bash change-board/tools/scout/install.sh", PYC + " change-board/tools/scout/run.py status", None, "change-board/docs/CONTRACT.md 의 「조사」"),
-    ("아키텍처 화면", "저장소마다 구조 · 스펙 · 데이터 지도를 만들어 대시보드 「아키텍처」에 보여요. 설명 글에 모델 비용이 들어요(정기 실행은 맥만).", PYC + " change-board/collector/atlas.py setup(도구 받기) → " + PYC + " change-board/collector/atlas.py install",
+    ("아키텍처 화면", "저장소마다 구조 · 스펙 · 데이터 지도를 만들어 대시보드 「아키텍처」 · 「스펙」 칸에 보여요. 설명 글에 모델 비용이 들어요(정기 실행은 맥만).", PYC + " change-board/collector/atlas.py setup(도구 받기) → " + PYC + " change-board/collector/atlas.py install",
      "대시보드 「아키텍처」에 저장소가 보여요.", None, "change-board/docs/CONTRACT.md 의 「아키텍처」"),
     ("자동 채점", "AI 모델이 새 요청의 비즈니스 가치를 점수로 매기고 작업 시간을 예상해요. 모델 사용료가 들어요.", PYC + " install/envset.py CHANGEBOARD_VALUE_AUTO=on CHANGEBOARD_EFFORT_AUTO=on → " + PYC + " change-board/collector/schedule.py install",
      "다음 요청의 카드에 가치 · 예상 시간이 보여요.", "score", "change-board/docs/CONTRACT.md 의 「예상 시간」 · 「비즈니스 가치」"),
