@@ -14,6 +14,10 @@ Standard library only.
 import argparse, os, shutil, subprocess, sys
 from pathlib import Path
 
+for _s in (sys.stdout, sys.stderr):      # Windows 창의 글자 부호와 상관없이 한국어를 찍는다
+    if os.name == "nt" and hasattr(_s, "reconfigure"):
+        _s.reconfigure(encoding="utf-8", errors="replace")
+
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from code_graph.paths import home, venv_dir, find_repos_file   # noqa: E402

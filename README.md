@@ -21,7 +21,7 @@ git clone https://github.com/uengine-oss/software-factory.git && cd software-fac
 ### macOS
 
 ```bash
-brew install git node python gh && npm i -g @fission-ai/openspec && curl -fsSL https://claude.ai/install.sh | bash
+brew install git node python gh && npm i -g @fission-ai/openspec@1.3.1 && curl -fsSL https://claude.ai/install.sh | bash
 ```
 
 그다음 위의 설치 명령을 실행한다. 수집기는 launchd(`~/Library/LaunchAgents/<라벨>.plist`)로 1분마다 돈다.
@@ -31,7 +31,7 @@ brew install git node python gh && npm i -g @fission-ai/openspec && curl -fsSL h
 ```bash
 sudo apt update && sudo apt install -y git python3 curl cron gh
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs   # Node 20 이상(apt 기본판은 18)
-mkdir -p ~/.local && npm config set prefix ~/.local && npm i -g @fission-ai/openspec
+mkdir -p ~/.local && npm config set prefix ~/.local && npm i -g @fission-ai/openspec@1.3.1
 curl -fsSL https://claude.ai/install.sh | bash
 ```
 
@@ -47,7 +47,7 @@ WSL 은 창을 모두 닫으면 잠시 뒤 멈추므로 일하는 동안 창을 
 
 ```powershell
 winget install Git.Git OpenJS.NodeJS.LTS Python.Python.3.12 GitHub.cli     # 새 창을 연다
-npm i -g @fission-ai/openspec
+npm i -g @fission-ai/openspec@1.3.1
 irm https://claude.ai/install.ps1 | iex
 git clone https://github.com/uengine-oss/software-factory.git; cd software-factory
 powershell -ExecutionPolicy Bypass -File install\install.ps1

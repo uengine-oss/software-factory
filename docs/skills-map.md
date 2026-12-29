@@ -91,7 +91,7 @@ Claude Code는 `.claude/skills/<스킬>/SKILL.md`를 자동으로 찾습니다. 
 
 | 스킬 | 만드는 법 | 하는 일 |
 |---|---|---|
-| `openspec-*`(propose · explore · apply-change · sync-specs · archive-change · verify-change) | `software-factory` 3단계가 지켜볼 저장소마다 `openspec init --tools claude`(OpenSpec CLI, `npm install -g @fission-ai/openspec`)를 실행합니다. 버전 · 프로필에 따라 생성되는 스킬 수가 다릅니다 | 변경 제안 · 스펙 반영 · 보관 |
+| `openspec-*`(propose · explore · apply-change · sync-specs · archive-change · verify-change) | `software-factory` 3단계가 지켜볼 저장소마다 `openspec init --tools claude`(OpenSpec CLI, `npm install -g @fission-ai/openspec@1.3.1`)를 실행합니다. 버전 · 프로필에 따라 생성되는 스킬 수가 다릅니다 | 변경 제안 · 스펙 반영 · 보관 |
 | `e2e-tests` | 저장소마다 직접 씁니다. 시험 카탈로그와 증거 형식은 `feature-ship-studio/references/tests-and-regression.md`와 [튜토리얼 8장](tutorial/08-feature-bundle.md)에 있습니다 | 스펙 시나리오를 바탕으로 Playwright 시험을 짜고, 시험 카탈로그와 증거를 남깁니다 |
 
 스펙 규칙은 `openspec/config.yaml`의 `context`에 적습니다. 원래 회사에서 정한 규칙의 요지는 다음과 같습니다. 모든 산출물은 한국어로 쓰되, `### Requirement:` · `#### Scenario:` 제목과 코드 식별자만 원문으로 씁니다.

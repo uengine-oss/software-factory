@@ -31,10 +31,10 @@
 
 | 운영체제 | 권하는 길 | 준비물 설치(예) | 1분마다 |
 |---|---|---|---|
-| macOS | 터미널 | `brew install git node python gh ffmpeg` · `npm i -g @fission-ai/openspec` · `curl -fsSL https://claude.ai/install.sh \| bash` | launchd |
-| Linux(Ubuntu · Debian) | 터미널 | `sudo apt install git python3 curl cron gh` · Node 20 이상은 NodeSource(`curl -fsSL https://deb.nodesource.com/setup_22.x \| sudo -E bash - && sudo apt install nodejs` — apt 기본판은 18) · `npm i -g @fission-ai/openspec` · Claude Code 설치 명령은 맥과 같음 | systemd 사용자 타이머(없으면 crontab) |
+| macOS | 터미널 | `brew install git node python gh ffmpeg` · `npm i -g @fission-ai/openspec@1.3.1` · `curl -fsSL https://claude.ai/install.sh \| bash` | launchd |
+| Linux(Ubuntu · Debian) | 터미널 | `sudo apt install git python3 curl cron gh` · Node 20 이상은 NodeSource(`curl -fsSL https://deb.nodesource.com/setup_22.x \| sudo -E bash - && sudo apt install nodejs` — apt 기본판은 18) · `npm i -g @fission-ai/openspec@1.3.1` · Claude Code 설치 명령은 맥과 같음 | systemd 사용자 타이머(없으면 crontab) |
 | Windows — **WSL2(권장)** | Ubuntu 창 안에서 리눅스와 똑같이 | PowerShell(관리자)에서 `wsl --install -d Ubuntu` 한 번 → Ubuntu 창에서 위 Linux 줄 | systemd 사용자 타이머(WSL 에서 systemd 를 켰을 때) 또는 crontab |
-| Windows — PowerShell 직접 | PowerShell | `winget install Git.Git OpenJS.NodeJS.LTS Python.Python.3.12 GitHub.cli` · `npm i -g @fission-ai/openspec` · `irm https://claude.ai/install.ps1 \| iex` | 작업 스케줄러 |
+| Windows — PowerShell 직접 | PowerShell | `winget install Git.Git OpenJS.NodeJS.LTS Python.Python.3.12 GitHub.cli` · `npm i -g @fission-ai/openspec@1.3.1` · `irm https://claude.ai/install.ps1 \| iex` | 작업 스케줄러 |
 
 - Windows 는 [WSL2 로 설치하기](../windows.md)를 먼저 권합니다. 맥 · 리눅스와 같은 명령 · 같은 셸 스크립트로 돌아서 막히는 곳이 가장 적습니다.
 - PowerShell 로 직접 설치할 때도 **Git for Windows(Git Bash)** 는 꼭 둡니다. change 도구(`.sh`) · 감시 · 세션 시작 훅을 Git Bash 가 돌리고, Claude Code 의 Bash 도구도 Git Bash 를 씁니다.
@@ -54,7 +54,8 @@ Claude는 아무것도 바꾸지 않는 빠른 점검을 실행하고, 그 결�
 bash install/doctor.sh --quick
 ```
 
-없는 것이 있으면 「없는 것 설치해 줘」라고 이어서 말합니다. Claude는 설치 명령을 알려 줍니다. `npm i -g @fission-ai/openspec`처럼 사용자 범위에 설치하는 명령은 먼저 물어본 뒤 실행합니다.
+없는 것이 있으면 「없는 것 설치해 줘」라고 이어서 말합니다. Claude는 설치 명령을 알려 줍니다. `npm i -g @fission-ai/openspec@1.3.1`처럼 사용자 범위에 설치하는 명령은 먼저 물어본 뒤 실행합니다.
+OpenSpec은 보드와 함께 시험한 판(1.3.1)을 적었습니다. 새 판(2.x)은 틀린 스펙을 병합 전에 막는 방식이 달라 아직 맞추지 않았습니다.
 Node · Python · git처럼 운영체제에 설치하는 도구는 사람이 평소 쓰는 방식(패키지 관리자 등)으로 설치합니다.
 
 ## ② 화면 — doctor의 「1. 준비물」
@@ -66,7 +67,7 @@ Node · Python · git처럼 운영체제에 설치하는 도구는 사람이 평
 [통과] node — 대시보드 빌드 · 시험 · 녹화
 [통과] python — python3 3.12.3 — 수집기 · change 도구        (Windows: python 3.12.8)
 [실패] openspec — 없음 — change 만들기 · archive
-        → npm i -g @fission-ai/openspec
+        → npm i -g @fission-ai/openspec@1.3.1
 [통과] gh — PR · CI(원격 저장소를 쓸 때 필수 — 아래 저장소 점검에서 다시 봄)
 [선택] ffmpeg — 없음 — 영상 · 녹화 받아쓰기
 [선택] whisper — 없음 — 녹화 받아쓰기(screen-review-ship)
@@ -102,7 +103,7 @@ doctor는 값을 출력하지 않습니다. `.env` 값 · 토큰 · 비밀번호
 
 1. `gh`가 없을 때 「1. 준비물」에서는 어떤 등급으로 나오나요? 원격 저장소를 쓰면 어디서 다시 확인하나요?
 2. [실패]와 [사람]은 어떻게 다른가요?
-3. Claude가 `npm i -g @fission-ai/openspec`를 묻지 않고 바로 실행하나요?
+3. Claude가 `npm i -g @fission-ai/openspec@1.3.1`를 묻지 않고 바로 실행하나요?
 
 <details><summary>정답</summary>
 

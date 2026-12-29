@@ -25,7 +25,7 @@ WSL 을 쓸 수 없는 회사(보안 정책 등)는 PowerShell 로 직접 설치
    ```bash
    sudo apt update && sudo apt install -y git python3 curl cron gh
    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
-   mkdir -p ~/.local && npm config set prefix ~/.local && npm i -g @fission-ai/openspec
+   mkdir -p ~/.local && npm config set prefix ~/.local && npm i -g @fission-ai/openspec@1.3.1
    curl -fsSL https://claude.ai/install.sh | bash
    ```
    `~/.local/bin` 이 PATH 에 없으면 `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc` 뒤 창을 다시 연다.
@@ -47,7 +47,7 @@ WSL 을 쓸 수 없는 회사(보안 정책 등)는 PowerShell 로 직접 설치
 ```powershell
 winget install Git.Git OpenJS.NodeJS.LTS Python.Python.3.12 GitHub.cli
 # 새 PowerShell 창을 연다(PATH 반영)
-npm i -g @fission-ai/openspec
+npm i -g @fission-ai/openspec@1.3.1
 irm https://claude.ai/install.ps1 | iex
 git clone https://github.com/uengine-oss/software-factory.git
 cd software-factory

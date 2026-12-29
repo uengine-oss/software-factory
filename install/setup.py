@@ -69,7 +69,7 @@ def st_tools():
         missing.append("python 3.9 이상")
     if missing:
         how = {"claude": "https://code.claude.com/docs/en/setup 를 보고 Claude Code 설치", "git": "git 2.38 이상 설치", "node": "Node 20 이상 설치",
-               "openspec": "npm i -g @fission-ai/openspec"}
+               "openspec": "npm i -g @fission-ai/openspec@1.3.1"}
         return False, "없음: " + " · ".join(missing), {"do": " / ".join(how.get(m, m) for m in missing), "who": "사람과 Claude"}
     rc, out = run([exe("claude"), "auth", "status"], timeout=30)
     try:

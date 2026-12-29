@@ -32,7 +32,7 @@ Check 'git'      '저장소 · 작업 트리'                   '필수(2.38 이
 Check 'node'     '시험 · 녹화(Playwright) · 도구'        '필수(20 이상) — winget install OpenJS.NodeJS.LTS'
 if ($Py) { Row 'python' '있음' ("$PyCmd — change 보드 · 영상 · 받아쓰기 도구") }
 else { Row 'python' '없음' '필수(3.9 이상) — winget install Python.Python.3.12 (설치 창에서 「Add python.exe to PATH」)' }
-Check 'openspec' 'change 만들기 · archive'              '필수 — npm i -g @fission-ai/openspec'
+Check 'openspec' 'change 만들기 · archive'              '필수 — npm i -g @fission-ai/openspec@1.3.1'
 Check 'gh'       'PR · CI 확인'                         '원격 저장소를 쓰면 필수 — winget install GitHub.cli'
 Check 'ffmpeg'   '영상 · 녹화 받아쓰기'                 '영상을 만들려면 필요 — winget install Gyan.FFmpeg'
 $gitBash = $null

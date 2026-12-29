@@ -90,7 +90,7 @@ def check_prereqs():
     need = [("claude", "Claude Code", "https://code.claude.com/docs/en/setup 에서 설치(Windows: irm https://claude.ai/install.ps1 | iex)"),
             ("git", "저장소 · 작업 트리", "git 2.38 이상 설치(Windows: winget install Git.Git)"),
             ("node", "대시보드 빌드 · 시험 · 녹화", "Node 20 이상 설치(Ubuntu/Debian: NodeSource · Windows: winget install OpenJS.NodeJS.LTS)"),
-            ("openspec", "change 만들기 · archive", "npm i -g @fission-ai/openspec")]
+            ("openspec", "change 만들기 · archive", "npm i -g @fission-ai/openspec@1.3.1")]
     say("통과", "python", "%s %d.%d.%d — 수집기 · change 도구" % ((PYC,) + tuple(sys.version_info[:3])))
     for cmd, what, fix in need:
         if have(cmd):

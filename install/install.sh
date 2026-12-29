@@ -42,7 +42,7 @@ check git     "저장소 · 작업 트리"                 "필수(2.38 이상)"
 check node    "시험 · 녹화(Playwright) · 도구"      "필수(20 이상)"
 if [ -n "$PY" ]; then row python "있음" "$PY — change 보드 · 영상 · 받아쓰기 도구"
 else row python "없음" "필수(3.9 이상) — macOS: brew install python · Ubuntu/WSL: sudo apt install python3 · Windows: winget install Python.Python.3.12"; fi
-check openspec "change 만들기 · archive"          "필수 — npm i -g @fission-ai/openspec"
+check openspec "change 만들기 · archive"          "필수 — npm i -g @fission-ai/openspec@1.3.1"
 check gh      "PR · CI 확인"                       "원격 저장소를 쓰면 필수 — GitHub CLI"
 check ffmpeg  "영상 · 녹화 받아쓰기"               "영상을 만들려면 필요"
 check whisper "녹화 받아쓰기(로컬)"                "screen-review-ship 를 쓰려면 pip install openai-whisper"

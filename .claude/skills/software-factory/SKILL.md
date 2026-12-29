@@ -115,7 +115,7 @@ bash install/install.sh            # 준비물 점검 · 메모리 씨앗 복사
 ```
 
 - `--user`(사용자 범위 스킬 연결)는 사람이 원할 때만. 다른 프로젝트의 같은 이름 스킬과 섞일 수 있다.
-- 준비물이 없으면(openspec · node 등) 설치 명령을 알려 준다. `npm i -g @fission-ai/openspec` 처럼 사용자 범위 설치는 사람에게 묻고 한다.
+- 준비물이 없으면(openspec · node 등) 설치 명령을 알려 준다. `npm i -g @fission-ai/openspec@1.3.1` 처럼 사용자 범위 설치는 사람에게 묻고 한다.
 
 ## 2. 회사 값 — 사람이 정하고 Claude 가 넣는다
 
