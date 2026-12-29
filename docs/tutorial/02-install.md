@@ -57,6 +57,8 @@ bash install/setup.sh go             # 끝난 단계는 건너뛰고 새로 생�
 
 되돌리려면 `git -c core.fileMode=false checkout <앞 판>`으로 이전 판으로 옮긴 뒤 `python3 change-board/collector/schedule.py install`을 실행합니다. 설정과 기록은 남습니다. 다만 2026-12-21까지의 판에는 초기 설정 안내와 이 컴퓨터의 대시보드가 없어, 해당 판에서는 구글 시트를 연결해야 화면을 볼 수 있습니다.
 
+그만 쓸 때는 `python3 change-board/collector/schedule.py uninstall`로 정기 실행을 내리고 `python3 change-board/collector/dashboard.py stop`으로 대시보드를 끕니다. 설정과 기록은 지워지지 않으며, `bash install/setup.sh go`를 다시 실행하면 이어서 쓸 수 있습니다.
+
 ## ① 말로 시키기
 
 ### 템플릿 받기 — 한 줄로

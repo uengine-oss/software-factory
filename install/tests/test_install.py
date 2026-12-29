@@ -174,9 +174,10 @@ class CodeGraphInstallTests(unittest.TestCase):
             self.assertIn("code-graph/install.py" if text is sh else "code-graph\\install.py", text)
         self.assertIn("--no-build", sh)
         self.assertIn("--no-build", ps)
-        if shutil.which("bash"):
+        bash = doctor.bash_exe()                # Windows 의 PATH 에 있는 bash 는 WSL 이라 Git Bash 를 찾는다
+        if bash:
             import subprocess
-            self.assertEqual(subprocess.run(["bash", "-n", str(root / "install/install.sh")], capture_output=True).returncode, 0)
+            self.assertEqual(subprocess.run([bash, "-n", str(root / "install/install.sh")], capture_output=True).returncode, 0)
 
     def test_env_example_lists_code_graph_settings(self):
         text = (INSTALL / "env.example").read_text(encoding="utf-8")
