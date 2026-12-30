@@ -1,0 +1,59 @@
+{
+  "base": "6556306a506617efbcabf1c2e85e7cef1dc372b7",
+  "paths": [
+    [
+      "collector",
+      "change-board/collector"
+    ],
+    [
+      "dashboard",
+      "change-board/dashboard"
+    ],
+    [
+      "docs",
+      "change-board/docs"
+    ],
+    [
+      "tools",
+      "change-board/tools"
+    ],
+    [
+      "openspec/schemas",
+      "change-board/openspec/schemas"
+    ]
+  ],
+  "exclude": [
+    "collector/repos.json",
+    "collector/prompts/*",
+    "dashboard/shots/*",
+    "dashboard/tools/record-*",
+    "docs/hold/*",
+    "docs/pending-asks/*",
+    "tools/change-tools/*",
+    "tools/orchestrators*",
+    "tools/company-*",
+    "tools/dashboard-cs-ids.py",
+    "tools/code-graph/eval/*",
+    "tools/code-graph/tests/test_regression.py",
+    "tools/code-graph/SKILL-snippet.md",
+    "collector/changeboard/attachprune.py",
+    "collector/tests/test_attachprune.py",
+    "tools/attach-prune.py",
+    "dashboard/local.js",
+    "constitutions/*",
+    "scout/*",
+    "tools/resource-watch.py",
+    "tests/test_company_tools.py",
+    "tools/tests/test_company_tools.py",
+    "docs/effort-guidance.md"
+  ],
+  "identical": [
+    "collector/changeboard/filelock.py",
+    "collector/changeboard/scheduler.py",
+    "collector/changeboard/textio.py",
+    "collector/changeboard/privacy.py",
+    "collector/schedule.py",
+    "collector/launchd.py",
+    "collector/tests/test_scheduler.py"
+  ]
+}

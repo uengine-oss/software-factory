@@ -1,6 +1,6 @@
 # 소프트웨어 공장
 
-요청 1건 = OpenSpec change 1건. 등록한 저장소들의 열린 change(작업 트리의 미커밋 포함 · PR · main)를 1분마다 모아 구글 시트에 비추고,
+요청 1건 = OpenSpec change 1건. 등록한 저장소들의 열린 change(작업 트리의 미커밋 포함 · PR · main)를 1분마다 모아 이 컴퓨터의 대시보드(구글을 연결했으면 시트에도)에 비추고,
 정적 대시보드로 본다. 대시보드에서 누른 일(새 요청 · 문서 승인 · 거절 · Accept · 피드백 · 보류 · 버림)은 시트 「받은 사건」 탭의 한 줄이 되고,
 수집기가 처리한 뒤 오케스트레이터(채팅 세션)에게 `inbox.jsonl` 한 줄로 알린다.
 Accept 를 받으면 수집기가 archive · 병합한다. 운영 반영(선택 — 약속 v1.6)을 켜면 change 폴더 `deploy.json` 에 적힌 운영 SQL · 사이트 가지 ·
@@ -8,7 +8,7 @@ Accept 를 받으면 수집기가 archive · 병합한다. 운영 반영(선택 
 
 | 폴더 | 무엇 |
 |---|---|
-| `collector/` | 수집기(파이썬 표준 라이브러리만) — `collect.py`(한 회차) · `schedule.py`(1분마다 — 맥 launchd · 리눅스 systemd 타이머 또는 crontab · Windows 작업 스케줄러, 옛 이름 `launchd.py`) · `auth.py`(구글 연결) · `repos.example.json` · `tests/` |
+| `collector/` | 수집기(파이썬 표준 라이브러리만) — `collect.py`(한 회차) · `schedule.py`(1분마다 — 맥 launchd · 리눅스 systemd 타이머 또는 crontab · Windows 작업 스케줄러, 옛 이름 `launchd.py`) · `dashboard.py`(이 컴퓨터의 대시보드 — 구글 없이) · `auth.py`(구글 연결) · `repos.example.json` · `tests/` |
 | `dashboard/` | 정적 대시보드 — `tools/build.mjs`(배포판 · 미리 보기판) · `tools/test.mjs`(가짜 구글로 도는 시험) · `tools/shoot.mjs`(미리 보기 사진) |
 | `docs/CONTRACT.md` | 수집기 ↔ 시트 ↔ 대시보드 약속(단계 · 스냅숏 · 시트 탭 · 받은 사건 · 역할 · 검수 요청 · 운영 반영). 바꿀 때는 이 문서를 먼저 고친다 |
 
@@ -38,4 +38,4 @@ node change-board/dashboard/tools/build.mjs <출력 폴더> --base /change-board
 node change-board/dashboard/tools/build.mjs <출력 폴더> --preview <상태 폴더>/snapshot.json   # 로컬 미리 보기판
 ```
 
-절차 전체(구글 연결 · 시트 · 수집기 · 대시보드 배포)는 설치 스킬 `software-factory` 과 튜토리얼 4장에 있다.
+처음에는 `bash install/setup.sh` 가 안내한다. 절차 전체(구글 연결 · 시트 · 수집기 · 대시보드 배포)는 설치 스킬 `software-factory` 과 튜토리얼 4장에 있다.

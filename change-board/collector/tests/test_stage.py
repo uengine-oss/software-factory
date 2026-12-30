@@ -133,6 +133,42 @@ class ReviewStageTest(unittest.TestCase):
         self.assertEqual(st(open_pr=OPEN, approvals=self.appr("proposal"), rejections=rej)[0], "구현 중")
         self.assertEqual(st(open_pr=dict(OPEN, ci="FAILURE"), rejections=rej)[0], "병합 실패")
 
+    def test_chat_request_skips_proposal_review(self):
+        # (v1.17) 받은 곳이 채팅이면 proposal 승인 없이 곧바로 「구현 중」 — 흔적이 없어도
+        self.assertEqual(st(has_worktree=True, impl_started=False, proposal_written=True, from_chat=True)[0], "구현 중")
+        self.assertEqual(st(has_worktree=True, impl_started=False, proposal_written=False, from_chat=True)[0], "구현 중")
+        # 채팅이 아니면 그대로 proposal 검토
+        self.assertEqual(st(has_worktree=True, impl_started=False, proposal_written=True)[0], "proposal 검토")
+        # 계획 검토 표시가 있으면(채팅에서 일부러 --review-plan) 계획 검토 규칙이 먼저
+        self.assertEqual(st(has_worktree=True, impl_started=False, plan_marked=True, from_chat=True)[0], "proposal 검토")
+
+    def test_po_request_skips_proposal_review(self):
+        # (v1.18) 요청자가 PO 인 change 는 proposal 승인 없이 곧바로 「구현 중」 — 계획 검토(체크) change 는 그대로 검토
+        self.assertEqual(st(has_worktree=True, impl_started=False, proposal_written=True, po_request=True)[0], "구현 중")
+        self.assertEqual(st(has_worktree=True, impl_started=False, proposal_written=False, po_request=True)[0], "구현 중")
+        self.assertEqual(st(has_worktree=True, impl_started=False, plan_marked=True, po_request=True)[0], "proposal 검토")
+        self.assertEqual(st(has_worktree=True, impl_started=False, proposal_written=True)[0], "proposal 검토")
+
+    def test_po_request_line(self):
+        from changeboard import textutil
+        self.assertTrue(textutil.po_requested("## 요청\n\n- 받은 때: 2026-12-11 22:00 · 받은 곳: 대시보드 · 검토자\n%s\n" % textutil.PO_REQUEST_LINE))
+        self.assertFalse(textutil.po_requested("## 요청\n\n- 받은 때: 2026-12-11 22:00 · 받은 곳: 대시보드 · 검토자\n"))
+        self.assertFalse(textutil.po_requested("본문에 요청자 역할: PO 라고만 적힘"))
+        # (2026-12-29) 괄호 안 설명이 달라도 칸의 값이 PO 면 PO 요청 · 다른 역할이나 인용은 아님
+        self.assertTrue(textutil.po_requested("- 요청자 역할: PO(proposal 승인은 생략, 구현은 스펙 · 설계 승인 뒤)"))
+        self.assertTrue(textutil.po_requested("- 요청자 역할: PO"))
+        self.assertFalse(textutil.po_requested("- 요청자 역할: PO 아님"))
+        self.assertFalse(textutil.po_requested("- 요청자 역할: 비즈니스"))
+        self.assertFalse(textutil.po_requested("> - 요청자 역할: PO(proposal 승인 없이 곧바로 구현)"))
+        self.assertFalse(textutil.po_requested(None))
+
+    def test_from_chat_line(self):
+        from changeboard import textutil
+        self.assertTrue(textutil.from_chat("## 요청\n\n- 받은 때: 2026-12-10 10:15 · 받은 곳: 채팅\n"))
+        self.assertFalse(textutil.from_chat("## 요청\n\n- 받은 때: 2026-12-10 10:15 · 받은 곳: 대시보드\n"))
+        self.assertFalse(textutil.from_chat("## 요청\n\n본문에 받은 곳: 채팅 이라고 적힘\n"))
+        self.assertFalse(textutil.from_chat(None))
+
 
 if __name__ == "__main__":
     unittest.main()

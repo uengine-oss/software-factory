@@ -136,7 +136,10 @@ def plan_items(spec, dashboard_dir=None):
     """꼴(parse_deploy) + 대시보드 폴더(그 폴더를 바꾼 change 면) → 반영 항목 목록(실행 순서).
 
     병합 전: 운영 SQL → (대시보드가 있으면) 홈페이지 push(가지 + 대시보드 — board 자기 갱신은 대시보드 먼저).
-    병합 뒤: k8s PR → 홈페이지 push(대시보드가 없을 때) → 배포 확인."""
+    병합 뒤: 홈페이지 push(대시보드가 없을 때) → 배포 확인 → k8s PR.
+    (v1.18 · 2026-12-12) k8s PR 은 배포 확인 뒤에 병합한다 — 병합 커밋의 배포 워크플로가 k8s 저장소에 새 이미지 태그를 push 하는데,
+    그 사이 수집기가 k8s PR 을 병합하면 워크플로의 push 가 「rejected — fetch first」로 실패했다(notes/file-share-external-link).
+    배포 확인이 없으면 예전 자리(병합 바로 뒤)."""
     spec = spec or {"prod_sql": [], "homepage": [], "k8s_prs": [], "deploy_check": None}
     items = []
     for i, s in enumerate(spec["prod_sql"]):
@@ -146,15 +149,17 @@ def plan_items(spec, dashboard_dir=None):
         for i, b in enumerate(spec["homepage"]):
             items.append({"id": "homepage:%d" % i, "kind": "homepage", "target": b, "phase": publish})
         items.append({"id": "dashboard", "kind": "dashboard", "target": dashboard_dir.strip("/") + "/", "phase": "pre"})
-    for i, p in enumerate(spec["k8s_prs"]):
-        items.append({"id": "k8s:%d" % i, "kind": "k8s", "target": p, "phase": "post"})
+    k8s = [{"id": "k8s:%d" % i, "kind": "k8s", "target": p, "phase": "post"} for i, p in enumerate(spec["k8s_prs"])]
+    dc = spec.get("deploy_check")
+    if not dc:
+        items += k8s
     if not dashboard_dir:
         for i, b in enumerate(spec["homepage"]):
             items.append({"id": "homepage:%d" % i, "kind": "homepage", "target": b, "phase": publish})
-    dc = spec.get("deploy_check")
     if dc:
         items.append({"id": "check", "kind": "check", "target": dc["workflow"], "url": dc.get("url"), "text": dc.get("text"),
                       "phase": "post"})
+        items += k8s
     for it in items:
         it.setdefault("state", "todo")
         it.setdefault("note", "")
@@ -246,11 +251,16 @@ def summary(items):
                 extra.append("대시보드")
             out.append("홈페이지 %s(%s)" % ((sha or "")[:7] or "바뀐 것 없음", " · ".join(extra)))
         elif k == "check":
-            out.append("배포 성공" + (" · 번들 확인" if it.get("text") else ""))
+            out.append(check_ok(it) + (" · 번들 확인" if it.get("text") else ""))
     return " · ".join(out)
 
 
-# ---- 이 맥의 반영 설정(<설정 폴더>/deploy.json — 저장소에 커밋하지 않음) ---------------------------------------
+def check_ok(it):
+    """배포 확인이 통한 글 — 「배포 성공」, (2026-12-25) 멈춘 뒤 다시 실행해 성공했으면 「배포 성공(다시 실행 · 12-25 13:04)」."""
+    return "배포 성공" + (("(다시 실행 · %s)" % it["rerunAt"]) if it.get("rerunAt") else "")
+
+
+# ---- 이 맥의 반영 설정(<설정 폴더>/deploy.json — 저장소에 커밋하지 않음) -------------------------------
 
 class ConfigError(Exception):
     pass
@@ -259,7 +269,7 @@ class ConfigError(Exception):
 def machine_config():
     """{"prod_sql": {"<약칭>": {"project_ref": …}}, "sql_runner", "sql_python", "cdp",
         "homepage": {"repo", "worktree", "remote", "branch"},
-        "dashboard": {"client_id", "domain", "base", "dir", "sheet_id"}, "k8s_repos": [owner/repo …]}
+        "dashboard": {"client_id", "domain", "base", "dir", "legacy_dirs", "sheet_id"}, "k8s_repos": [owner/repo …]}
     파일이 없으면 {}. JSON 이 틀리면 ConfigError."""
     path = config.deploy_config_file()
     try:
@@ -293,10 +303,34 @@ def homepage_cfg(mc):
 def dashboard_cfg(mc):
     dc = mc.get("dashboard") or {}
     # client_id · domain 이 비면 작업 공간 .env 의 CHANGEBOARD_CLIENT_ID · CHANGEBOARD_DOMAIN(대시보드 빌드와 같은 값)
-    return {"client_id": dc.get("client_id") or os.environ.get("CHANGEBOARD_CLIENT_ID") or "",
-            "domain": dc.get("domain") or config.DOMAIN,
-            "base": dc.get("base") or "/change-board/", "dir": (dc.get("dir") or "change-board").strip("/"),
-            "sheet_id": dc.get("sheet_id") or ""}
+    return {"client_id": dc.get("client_id") or os.environ.get("CHANGEBOARD_CLIENT_ID") or "", "domain": dc.get("domain") or config.DOMAIN,
+            "base": dc.get("base") or "/factory/", "dir": (dc.get("dir") or "factory").strip("/"),
+            "legacy_dirs": [x for x in (str(y).strip("/") for y in dc["legacy_dirs"]) if re.fullmatch(r"[A-Za-z0-9._-]+", x) and x not in (".", "..")]
+            if isinstance(dc.get("legacy_dirs"), list) else ["change-board"],
+            "sheet_id": dc.get("sheet_id") or "",
+            # (CS) 「현장 · CS」 메뉴 — CS 시트 · 위키 폴더 ID. 둘 다 없으면 메뉴 없이 빌드한다(이 맥 deploy.json 의 dashboard 키)
+            "cs_sheet_id": str(dc.get("cs_sheet_id") or "").strip(), "cs_wiki_folder_id": str(dc.get("cs_wiki_folder_id") or "").strip()}
+
+
+def dashboard_sheet_id(dc):
+    """대시보드가 읽을 공장 시트 — deploy.json dashboard.sheet_id 먼저, 없으면 수집기의 sheet.json."""
+    if dc.get("sheet_id"):
+        return dc["sheet_id"]
+    try:
+        with open(config.SHEET_FILE, encoding="utf-8") as f:
+            return (json.load(f) or {}).get("spreadsheetId") or ""
+    except (OSError, ValueError):
+        return ""
+
+
+def dashboard_build_args(dc):
+    """build.mjs 의 출력 폴더 뒤 인자(Accept 때 수집기 · tools/dashboard-cs-ids.py --build 가 함께 씀 — 두 번째 구현 없음)."""
+    args = ["--client-id", dc["client_id"], "--domain", dc["domain"], "--base", dc["base"], "--sheet-id", dashboard_sheet_id(dc)]
+    if dc.get("cs_sheet_id"):       # (CS) 「현장 · CS」 메뉴 — 설정이 없으면 메뉴 없이 지금처럼 빌드
+        args += ["--cs-sheet-id", dc["cs_sheet_id"]]
+        if dc.get("cs_wiki_folder_id"):
+            args += ["--cs-wiki-folder-id", dc["cs_wiki_folder_id"]]
+    return args
 
 
 def cdp_port(mc):

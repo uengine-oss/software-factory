@@ -244,6 +244,7 @@ class ReviewRequestPrecheckTest(unittest.TestCase):
         H.write_change(self.repo, "other", "다른 것")
         H.write(os.path.join(self.repo, "openspec/changes/archive/2026-12-01-old/proposal.md"), "# 옛것\n")
         self.ch = os.path.join(self.repo, "openspec/changes/x")
+        H.write_verify(self.ch)          # 검수 요청 관문(verify.md 통과) — 여기서 보는 것은 그 뒤의 archive 미리 보기
         self.rec = os.path.join(self.ch, "record.md")
         self.tmp = os.path.join(self.root, "tmp")
         os.makedirs(self.tmp)
@@ -301,6 +302,7 @@ class ReviewRequestPrecheckTest(unittest.TestCase):
         H.write(os.path.join(self.repo, "openspec/specs/cap-a/spec.md"), FIXED_MAIN)
         H.write(os.path.join(self.ch, "specs/cap-a/spec.md"), "## ADDED Requirements\n\n### Requirement: 바\n바를 한다.\n\n"
                                                              "#### Scenario: 바\n- **WHEN** 바\n- **THEN** 사\n")
+        H.write_verify(self.ch)          # delta 를 바꿨으니 다시 검증(실제 흐름: spec-check → review-request)
         before = self.tree()
         p = self.run_script(self.ch)
         self.assert_refused(p, before)

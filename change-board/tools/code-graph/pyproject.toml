@@ -1,0 +1,22 @@
+[project]
+name = "code-graph"
+version = "0.1.0"
+description = "코드(Graphify) × OpenSpec 스펙 × DB 테이블 지식 그래프와, 질문에서 노드를 찾는 엔터티 인식 — change 보드 오케스트레이터 · AI CTO 용"
+requires-python = ">=3.10"
+dependencies = [
+  "graphifyy[sql]==0.9.131",
+  "pglast>=7,<9",   # PostgreSQL 문법기(ERD — schema.py)
+  "numpy>=1.26",
+  "networkx>=3",
+]
+
+[project.optional-dependencies]
+dense = ["sentence-transformers>=3"]   # 다국어 임베딩(bge-m3). 없으면 어휘 갈래(이름 · 코드 줄 · BM25)만으로 동작
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["code_graph"]   # eval 은 설치하지 않는다 — 적지 않으면 폴더가 둘이라 설치가 멈춘다
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "tests"]

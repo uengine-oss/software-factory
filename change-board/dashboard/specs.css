@@ -1,0 +1,44 @@
+/* (v1.42) 스펙 칸 — 업무 묶음 → 스펙 → 요구 → 코드. 색은 index.html 의 변수만 쓰고, 이음의 종류는 색과 함께 모양 · 글로도 가른다. */
+.sx-top { display: grid; gap: 8px; padding: 14px 16px; margin: 4px 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.sx-top h3 { margin: 0; font-size: 17px; overflow-wrap: anywhere; } .sx-top h3:focus, .at-now h3:focus { outline: none; }
+.sx-top p { margin: 0; max-width: 90ch; } .sx-top > .btn { justify-self: start; } .sx-top .at-head > :first-child { min-width: 0; flex: 1 1 200px; }
+.sx-groups { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 10px; }
+.sx-groups > li { display: grid; min-width: 0; }
+.sx-group { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; min-width: 0; }
+.sx-group:hover { background: var(--surface-2); } .sx-group.loose { border-style: dashed; border-color: var(--axis); }
+.sx-g-top { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; font-size: 15px; } .sx-g-top b { overflow-wrap: anywhere; min-width: 0; } .sx-g-top .num { flex: none; font-size: 12.5px; color: var(--ink-2); }
+.sx-g-about { font-size: 13px; line-height: 1.5; } .sx-g-specs { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; }
+.sx-group > .sx-bar { margin-top: auto; }
+/* 띠 · 점: 적힘 = 꽉 찬 원, 추정 = 마름모(띠는 빗금), 같은 change 만 = 옅은 점선 네모, 못 찾음 = 빈 원 */
+.sx-bar { display: flex; gap: 2px; height: 7px; border-radius: 4px; overflow: hidden; } .sx-bar i { flex: 1 1 0; min-width: 3px; }
+.sx-bar .fact, .sx-dot.fact { background: var(--green); } .sx-bar .change { background: var(--blue-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 45%, transparent); }
+.sx-bar .ai, .sx-dot.ai { background: repeating-linear-gradient(135deg, var(--orange) 0 3px, var(--orange-soft) 3px 5px); }
+.sx-bar .none { background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--axis); }
+.sx-dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; } .sx-dot.change { border-radius: 2px; border: 1.5px dashed var(--blue); } .sx-dot.ai { border-radius: 1px; background: var(--orange); transform: rotate(45deg) scale(.8); } .sx-dot.none { box-shadow: inset 0 0 0 1.5px var(--ink-3); }
+.sx-counts { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 12px; line-height: 1.6; color: var(--ink-2); font-variant-numeric: tabular-nums; } .sx-cs { display: grid; gap: 2px; } .sx-c { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.pill.sx-lv { flex: none; } .pill.sx-lv.fact { color: var(--good-ink); } .pill.sx-lv.change { background: none; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 45%, transparent); color: var(--blue-ink); } .pill.sx-lv.ai { background: var(--orange-soft); color: var(--orange-ink); } .pill.sx-lv.none { background: none; box-shadow: inset 0 0 0 1px var(--axis); color: var(--ink-2); }
+.sx-spec { gap: 4px; padding: 11px 14px; } .sx-spec .at-i-n { font-size: 14px; } .sx-spec .sx-bar { margin-top: 2px; }
+.sx-req { padding: 10px 14px; gap: 2px; } .sx-r-top { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; min-width: 0; } .sx-r-top .at-i-n { font-size: 13.5px; line-height: 1.5; }
+.sx-id { margin-right: 7px; font-size: 12px; color: var(--blue-ink); }
+.sx-others { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.sx-only { margin-bottom: 8px; } .sx-sec { margin: 0 0 18px; } .sx-sec > h4 { margin: 0 0 6px; font-size: 14px; }
+.sx-two { margin-top: 10px; } .sx-two > * { min-width: 0; } .sx-two > aside { display: grid; gap: 16px; align-content: start; }
+.sx-doc { border-width: 1px; border-color: var(--line); } .sx-doc .md { overflow-wrap: anywhere; } .sx-doc .sx-tags { margin: 6px 0 0; }
+.sx-side h4, .sx-how h4 { margin: 0 0 6px; font-size: 13px; } .sx-how h4 { display: flex; align-items: center; gap: 7px; } .sx-h { margin: 0; font-size: 15px; }
+.sx-side ul, .sx-how ul, .sx-loose, .sx-tests ul, .sx-rule ul { list-style: none; margin: 0; padding: 0; } .sx-side li { display: grid; gap: 1px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.5; } .sx-side ul > li:first-child { border-top: 0; }
+.sx-side .at-link, .sx-side .wt-link { justify-self: start; text-align: left; overflow-wrap: anywhere; min-width: 0; padding: 0; } .sx-side details ul { margin-top: 6px; } .sx-side summary, .sx-rest summary, .sx-rule summary { cursor: pointer; padding: 5px 0; font-size: 13px; color: var(--ink-2); }
+.sx-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; } .sx-tags .sx-id { margin: 0; }
+.sx-how > p { margin: 0 0 6px; } .sx-by { font-size: 13px; overflow-wrap: anywhere; } .sx-by .wt-link, .sx-by .at-link { text-align: left; padding: 0; overflow-wrap: anywhere; }
+.sx-code { display: grid; gap: 1px; padding: 8px 12px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; } .sx-how[data-sx-how="ai"] .sx-code { border-style: dashed; border-color: var(--axis); }
+.sx-code-t { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; min-width: 0; } .sx-name { border: 0; background: none; padding: 0; font: inherit; font-size: 13px; font-weight: 600; text-align: left; color: var(--blue-ink); cursor: pointer; overflow-wrap: anywhere; min-width: 0; } .sx-name.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; } .sx-name:hover { text-decoration: underline; }
+.sx-line { flex: none; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; } a.sx-line { color: var(--blue-ink); }
+.sx-why { font-size: 12.5px; line-height: 1.5; color: var(--ink-2); overflow-wrap: anywhere; } .sx-why .at-ai { margin-right: 5px; }
+.sx-none { padding: 12px 14px; border: 1px dashed var(--axis); border-radius: 10px; } .sx-none p { margin: 4px 0 0; }
+.sx-scns { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; } .sx-scn { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; overflow-wrap: anywhere; } .sx-scn > b { font-size: 13.5px; } .sx-scn .md { font-size: 13.5px; margin: 4px 0 8px; } .sx-tests { display: grid; gap: 6px; } .sx-tests .sx-code { background: var(--surface-2); }
+.sx-doc + .sx-sec, .sx-doc + .sx-steps { margin-top: 18px; }
+.sx-steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 16px; } .sx-word { overflow-wrap: anywhere; font-size: 12.5px; } .sx-rest { margin-top: 6px; }
+.sx-rule { display: grid; margin-top: 8px; } .sx-rule details { border-top: 1px solid var(--line); } .sx-rule summary b { color: var(--ink); } .sx-rule li { display: grid; gap: 1px; padding: 5px 0 5px 14px; font-size: 13px; line-height: 1.5; min-width: 0; } .sx-rule li > button, .sx-rule li > a { justify-self: start; text-align: left; padding: 0; overflow-wrap: anywhere; }
+.ru-back { margin: 0 0 10px; }
+@media (max-width: 640px) { .sx-top { padding: 12px 14px; } .sx-group { padding: 12px 14px; } .sx-doc { padding: 12px 14px; } }
+@media (pointer: coarse) { .sx-name, .sx-line, .sx-side .at-link, .sx-side .wt-link { padding: 6px 0; } .sx-side summary, .sx-rest summary, .sx-rule summary { padding: 10px 0; } }
+.sx-part { display: grid; gap: 12px; min-width: 0; } .sx-part + .sx-part { padding-top: 16px; border-top: 1px solid var(--line); }

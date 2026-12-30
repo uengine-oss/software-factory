@@ -1,7 +1,8 @@
 """GitHub 읽기 — `gh api graphql` 로만. PR 을 바꾸는 호출은 없다.
 
 한 저장소에 5분에 한 번: 목록 질의 1번(main 의 changes/ · archive/ · 열린/닫힌/병합 PR + 바뀐 파일) +
-필요할 때만 PR 파일 다음 쪽 · PR 브랜치의 change 폴더 oid · 폴더 내용(oid 로 영구 캐시) · main 의 폴더 기록.
+필요할 때만 PR 파일 다음 쪽 · PR 브랜치의 change 폴더 oid · 폴더 내용(oid 로 영구 캐시) · main 의 폴더 기록 ·
+(2026-12-18) CI 실패 PR 의 검사와 기준 가지 최근 커밋의 검사(원래 깨진 검사 — 목록을 새로 읽을 때 질의 하나).
 """
 import json
 import re
@@ -13,11 +14,11 @@ from . import config
 
 CHANGES = "openspec/changes"
 ARCHIVE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)$")
-DOC_FILES = ("proposal.md", "design.md", "tasks.md", "record.md", ".openspec.yaml", "deploy.json")   # (v1.6 deploy.json)
+DOC_FILES = ("proposal.md", "design.md", "tasks.md", "record.md", ".openspec.yaml", "deploy.json", "prompts.json", "prompt-run.json")   # (v1.6 deploy.json)
 CHUNK = 20
 
 PR_FIELDS = """
-  number url title state isDraft mergeable headRefName headRefOid createdAt updatedAt mergedAt closedAt
+  number url title state isDraft mergeable headRefName headRefOid baseRefName createdAt updatedAt mergedAt closedAt
   commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }
   files(first: 100) { pageInfo { hasNextPage endCursor } nodes { path } }
 """
@@ -64,6 +65,149 @@ def ci_state(pr_node):
     if s == "SUCCESS":
         return "SUCCESS"
     return None
+
+
+# ---- (2026-12-18) 원래 깨진 검사 ----------------------------------------------------------------------
+# 사용자 12-18 「병합은 진행 + 보안 change 따로」: PR 의 CI 실패가 기준 가지(main)에서도 같은 이름으로 실패하는 검사뿐이면
+# 이 PR 탓이 아니다 — 그 검사를 빼고 본 상태로 판단한다(보드 단계 · accept). 검사 이름 = (워크플로 이름, 검사 이름)
+# — 다른 워크플로의 같은 job 이름은 다른 검사. 모르면(읽기 실패 · 100개 넘음 · 기준 가지에 그 검사 기록 없음) 지금처럼 막는다.
+# 필수 검사(isRequired)는 기준 가지에서도 실패해도 빼지 않는다 — GitHub 이 병합을 받지 않는다.
+CI_OK = ("SUCCESS", "NEUTRAL", "SKIPPED")
+# 기준 가지 쪽에서 「실패」로 칠 결론 — 취소(다음 푸시가 밀어냄) · 조치 필요 · 낡음은 깨졌다는 증거가 아니라 더 옛 커밋을 본다
+CI_BASE_BAD = ("FAILURE", "TIMED_OUT", "STARTUP_FAILURE")
+CTX_FIELDS = ("__typename ... on CheckRun { name status conclusion%s checkSuite { workflowRun { workflow { name } } } }"
+              " ... on StatusContext { context state%s }")
+
+
+def _ctx_sel(pr_number=None):
+    req = " isRequired(pullRequestNumber: %d)" % int(pr_number) if pr_number else ""
+    return "contexts(first: 100) { pageInfo { hasNextPage } nodes { %s } }" % (CTX_FIELDS % (req, req))
+
+
+def _is_status(n):
+    return n.get("__typename") == "StatusContext" or ("context" in n and "name" not in n)
+
+
+def _ctx_key(n):
+    if _is_status(n):
+        return ("", n.get("context")) if n.get("context") else None
+    wf = ((((n.get("checkSuite") or {}).get("workflowRun") or {}).get("workflow") or {}).get("name")) or ""
+    return (wf, n.get("name")) if n.get("name") else None
+
+
+def _pr_ctx_state(n):
+    """PR 쪽: 통과가 아니면 실패(모르는 결론도) — 막는 쪽으로."""
+    if _is_status(n):
+        s = n.get("state")
+        return "SUCCESS" if s == "SUCCESS" else "PENDING" if s in ("PENDING", "EXPECTED") else "FAILURE"
+    if (n.get("status") or "COMPLETED") != "COMPLETED":
+        return "PENDING"
+    return "SUCCESS" if n.get("conclusion") in CI_OK else "FAILURE"
+
+
+def _base_ctx_state(n):
+    """기준 가지 쪽: 확실한 실패 · 통과만 기록(진행 중 · 취소 · 모름은 None — 더 옛 커밋을 본다)."""
+    if _is_status(n):
+        s = n.get("state")
+        return "FAILURE" if s in ("FAILURE", "ERROR") else "SUCCESS" if s == "SUCCESS" else None
+    if (n.get("status") or "COMPLETED") != "COMPLETED":
+        return None
+    c = n.get("conclusion")
+    return "FAILURE" if c in CI_BASE_BAD else "SUCCESS" if c in CI_OK else None
+
+
+def _ctx_nodes(roll):
+    """statusCheckRollup → 검사 목록. 다 읽지 못했으면(100개 넘음 · 없음) None."""
+    c = (roll or {}).get("contexts")
+    if not c or (c.get("pageInfo") or {}).get("hasNextPage"):
+        return None
+    return c.get("nodes") or []
+
+
+def base_ci(history):
+    """기준 가지 최근 커밋들(새것부터, 각 {"statusCheckRollup"}) → {검사 열쇠: "FAILURE"|"SUCCESS"} — 검사마다 결과가 난
+    가장 새 커밋의 것(그 커밋에 그 검사가 여럿이면 하나라도 실패면 실패). 다 읽지 못한 커밋에서 멈춘다(그 뒤는 모름)."""
+    out = {}
+    for c in history or []:
+        nodes = _ctx_nodes((c or {}).get("statusCheckRollup")) if (c or {}).get("statusCheckRollup") else []
+        if nodes is None:
+            break
+        here = {}
+        for n in nodes:
+            k, s = _ctx_key(n), _base_ctx_state(n)
+            if k is None or s is None or k in out:
+                continue
+            here[k] = "FAILURE" if "FAILURE" in (s, here.get(k)) else s
+        out.update(here)
+    return out
+
+
+def split_ci(pr_roll, history):
+    """PR 의 CI 실패(statusCheckRollup FAILURE)를 원래 깨진 검사(기준 가지에서도 같은 이름으로 실패)와 새 실패로 나눈다.
+    pr_roll = PR head 커밋의 statusCheckRollup(검사마다 isRequired), history = 기준 가지 최근 커밋들(base_ci).
+    → {"state": 원래 깨진 검사를 뺀 상태(SUCCESS|PENDING|FAILURE), "skipped": [이름], "new": [이름]} · 모르면 None(막음)."""
+    if (pr_roll or {}).get("state") not in ("FAILURE", "ERROR") or history is None:
+        return None
+    nodes = _ctx_nodes(pr_roll)
+    if not nodes:
+        return None
+    checks = {}
+    for n in nodes:
+        k = _ctx_key(n)
+        if k is None:
+            return None                      # 이름 없는 검사 — 무엇과 견줄지 모름
+        e = checks.setdefault(k, {"states": set(), "required": False})
+        s = _pr_ctx_state(n)
+        e["states"].add(s)
+        if s == "FAILURE" and n.get("isRequired"):
+            e["required"] = True
+    failing = sorted(k for k, e in checks.items() if "FAILURE" in e["states"])
+    if not failing:
+        return None                          # 실패라는데 실패한 검사를 못 찾음 — 모름
+    base = base_ci(history)
+    skipped = [k for k in failing if base.get(k) == "FAILURE" and not checks[k]["required"]]
+    new = [k for k in failing if k not in skipped]
+    rest = [e for k, e in checks.items() if k not in skipped]
+    state = "FAILURE" if new else "PENDING" if any("PENDING" in e["states"] for e in rest) else "SUCCESS"
+    names = lambda ks: list(dict.fromkeys(k[1] for k in ks))
+    return {"state": state, "skipped": names(skipped), "new": names(new)}
+
+
+def ci_skip_note(names, base="main", n=3):
+    """원래 깨진 검사를 건너뛴 결과 글 — 「CI: main 에서도 실패하는 검사 2개(A, B)는 이 PR 탓이 아니라 건너뜀」."""
+    names = list(names or [])
+    shown = ", ".join(names[:n]) + (" 외 %d" % (len(names) - n) if len(names) > n else "")
+    return "CI: %s 에서도 실패하는 검사 %d개(%s)는 이 PR 탓이 아니라 건너뜀" % (base or "main", len(names), shown)
+
+
+def fetch_ci_splits(graphql, repo, items, lookback=None):
+    """items: [(PR 번호, head oid, 기준 가지)] → {번호: split_ci 결과|None}. 별칭 질의 하나(CHUNK 개씩) — 기준 가지마다
+    최근 커밋들의 검사 + PR head 커밋마다 검사(isRequired). 읽기 실패는 GhError 그대로(부르는 쪽이 「모름 → 막음」)."""
+    if not items:
+        return {}
+    owner, name = repo.split("/", 1)
+    lookback = lookback or config.CI_BASE_LOOKBACK
+    branches = list(dict.fromkeys(b for _, _, b in items))
+    hist, out = {}, {}
+    for i in range(0, len(items), CHUNK):
+        part = items[i:i + CHUNK]
+        body = []
+        if i == 0:
+            body += ["b%d: ref(qualifiedName: %s) { target { ... on Commit { history(first: %d) { nodes { oid"
+                     " statusCheckRollup { %s } } } } } }" % (j, _lit("refs/heads/" + b), int(lookback), _ctx_sel())
+                     for j, b in enumerate(branches)]
+        body += ["p%d: object(oid: %s) { ... on Commit { oid statusCheckRollup { state %s } } }"
+                 % (j, _lit(head), _ctx_sel(num)) for j, (num, head, _) in enumerate(part)]
+        q = "# cb:cifail\nquery($owner: String!, $name: String!) { repository(owner: $owner, name: $name) {\n%s\n} }" % "\n".join(body)
+        r = graphql(q, {"owner": owner, "name": name}).get("repository") or {}
+        if i == 0:
+            for j, b in enumerate(branches):
+                ref = r.get("b%d" % j)
+                hist[b] = ((((ref or {}).get("target") or {}).get("history") or {}).get("nodes")) if ref else None
+        for j, (num, head, b) in enumerate(part):
+            obj = r.get("p%d" % j) or {}
+            out[num] = split_ci(obj.get("statusCheckRollup"), hist.get(b)) if obj.get("oid") == head else None
+    return out
 
 
 def change_dirs_from_paths(paths):
@@ -150,6 +294,7 @@ class GitHub:
                     "state": n["state"], "draft": bool(n.get("isDraft")),
                     "mergeable": n.get("mergeable"), "ci": ci_state(n),
                     "headRefName": n.get("headRefName"), "headRefOid": n.get("headRefOid"),
+                    "baseRefName": n.get("baseRefName"),
                     "createdAt": n.get("createdAt"), "updatedAt": n.get("updatedAt"),
                     "mergedAt": n.get("mergedAt"), "closedAt": n.get("closedAt"),
                     "paths": paths,
@@ -228,7 +373,7 @@ query($owner: String!, $name: String!, $number: Int!, $after: String) {
                             for f in ((r.get("object") or {}).get("entries") or []):
                                 if f["type"] == "blob" and f["name"].endswith(".md"):
                                     research[r["name"] + "/" + f["name"]] = f["oid"]
-            out[oid] = {"files": files, "specs": specs, "research": dict(sorted(research.items())[:60])}
+            out[oid] = {"files": files, "specs": specs, "research": dict(sorted(research.items())[:60]), "v": 1}
         return out
 
     def blobs(self, repo, oids):
@@ -331,11 +476,30 @@ class RemoteStore:
                     e = "%s:%s" % (p.get("headRefOid"), cd["dir"])
                     if e in got:
                         cd["oid"] = got[e]
+        self._preexisting_ci(repo, data)
         low = data.get("rateRemaining") is not None and data["rateRemaining"] < 300
         self.cache["gh"][repo] = {"fetchedAt": now, "data": data, "lowRate": low}
         if low:
             self.log("GitHub 남은 호출이 적음(%s) — 주기를 늘림" % data["rateRemaining"])
         return data, True
+
+    def _preexisting_ci(self, repo, data):
+        """(2026-12-18) CI 실패인 열린 PR — 기준 가지에서도 같은 이름으로 실패하는 검사뿐이면 그것을 뺀 상태를 ci 로
+        (보드 단계가 「병합 실패」가 아니게, accept 와 같은 기준). 뺀 검사 이름은 ciSkipped · 기준 가지는 ciBase.
+        목록을 새로 읽을 때만(5분 주기 캐시 그대로) · CI 실패 PR 이 있을 때만 질의 하나. 읽지 못하면 CI 실패 그대로."""
+        fails = [p for p in data["prs"] if p["state"] == "OPEN" and p.get("ci") == "FAILURE" and p.get("headRefOid")]
+        if not fails:
+            return
+        base = lambda p: p.get("baseRefName") or data.get("defaultBranch") or "main"
+        try:
+            got = fetch_ci_splits(self.gh.graphql, repo, [(p["number"], p["headRefOid"], base(p)) for p in fails])
+        except Exception as e:      # GhError · 뜻밖의 응답 꼴 — 이 저장소 목록은 그대로 쓴다
+            self.log("GitHub 기준 가지 CI 읽기 실패(%s): %s — CI 실패로 둠" % (repo, str(e)[:200]))
+            return
+        for p in fails:
+            sp = got.get(p["number"])
+            if sp and sp["skipped"] and sp["state"] != "FAILURE":
+                p["ci"], p["ciSkipped"], p["ciBase"] = sp["state"], sp["skipped"], base(p)
 
     def history(self, repo, items):
         """items: [(경로, tree oid)] — 경로 · oid 가 같으면 캐시."""
@@ -362,7 +526,7 @@ class RemoteStore:
         objs = self.cache["objects"]
         oids = [o for o in dict.fromkeys(oids) if o]
         # (v1.8) 옛 캐시(research 를 몰랐던 때)의 폴더는 다시 읽는다
-        need = [o for o in oids if "t:" + o not in objs or "research" not in objs["t:" + o]]
+        need = [o for o in oids if "t:" + o not in objs or "research" not in objs["t:" + o] or not objs["t:" + o].get("v")]   # (v1.39) v 없음 = 프롬프트 기록을 모르던 때
         if need:
             try:
                 got = self.gh.trees(repo, need)

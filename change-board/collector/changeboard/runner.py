@@ -5,13 +5,28 @@ import os
 import socket
 import time
 
-from . import config, events, filelock, queues, roles, VERSION
+from . import config, events, filelock, issues, people, queues, roles, VERSION
 from .actions import Ops
 from .core import collect, iso
 from .github import GitHub, RemoteStore
-from .sheet import SheetSync, load_json, make_client, save_json
+from .sheet import SheetSync, TAB_REVIEWERS, TAB_STATS, load_json, make_client, save_json
 from .privacy import redact
+from .sheet import TAB_THROUGHPUT   # (v1.21) 처리 현황
+from . import throughput   # (v1.21) 처리 현황 — 일별 · 주별
 from . import discard   # (v1.8.1) 버림 · 끝난 작업 트리 지우기
+from . import scout   # (v1.14) 조사
+from . import localevents   # (v1.22) 로컬 사건 길
+from . import reqledger   # (v1.20) 요청 장부 · 「요청」 탭
+from . import links   # (v1.23) 영업 연결 · 「연결」 탭
+from . import releases   # (CS) 릴리즈 탭
+from . import progress   # (v1.26) 작업 진행 — 훅이 쓴 진행 파일
+from . import atlas   # (v1.29) 아키텍처 현황 — 만드는 일은 collector/atlas.py
+from . import waits   # (v1.30) change 사이의 기다림
+from . import effort   # (v1.43) 예상 시간 · 모델과 생각 깊이 — 장부 · 두 탭 · 걸린 시간 재기 깨우기
+from . import values   # (v1.32) 비즈니스 가치 — 장부 · 「가치」 탭 · 채점기 깨우기
+from . import constitution   # (v1.35) 저장소마다의 원칙 — 「컨스티튜션」 탭
+from . import localdash, prompts   # (v1.39) 프롬프트 · 이 컴퓨터의 대시보드가 읽는 사본
+from . import questions   # (v1.31) 작업자의 물음 — 승인 요청에 올리기 · 추천안으로 자동 진행
 
 
 class Log:
@@ -59,25 +74,96 @@ def data_hash(changes, docs_by_key):
 
 def process_events(repos, changes, client, sheet_info, gh, log, now, ops=None, gate=None):
     """2단계: 「받은 사건」 읽기 → 진행 중인 accept 한 걸음 · 새 줄 처리 → hold · action 표시. → (시트에 쓸 것, 통계)."""
-    rows = None
+    rows, sales_rows = None, None
     sid = (sheet_info or {}).get("spreadsheetId")
     if client is not None and sid:
         try:
             rows = events.read_rows(client, sid)
         except Exception as e:   # 시트를 못 읽어도 진행 중인 accept 는 민다
             log("받은 사건 읽기 실패: %s" % (str(e)[:300]))
-    writes, n_new = [], 0
+        try:        # (v1.23) 「영업 받은 사건」 — 탭이 아직 없거나 못 읽으면 건너뜀(공장 탭 처리는 그대로)
+            sales_rows = events.read_rows(client, sid, events.TAB_SALES_EVENTS)
+        except Exception as e:
+            log("영업 받은 사건 읽기 실패: %s" % (str(e)[:300]))
+    writes, n_new, ok = [], 0, rows is not None or not sid      # 시트를 아직 연결하지 않았으면 로컬 길이 전부다 · ok = 이 회차에 온 답을 모두 처리함(v1.31 자동 진행이 봄)
+    try:       # (v1.22) 로컬 사건 길 — 이 맥 파일의 줄도 시트 줄과 같은 처리기로
+        local = localevents.read(now)
+    except Exception as e:
+        local = []
+        log("로컬 사건 읽기 실패: %s" % (str(e)[:200]))
     with events.ActionsLock():
         proc = events.Processor(repos, changes, ops=ops or Ops(gh=gh, log=log), now=now, log=log, gate=gate)
         before = len(proc.events["processed"])
         try:
-            writes = proc.run(rows)
+            writes = proc.run(rows, local=local, sales_rows=sales_rows)
         except Exception as e:
+            ok = False
             log("사건 처리 실패: %s" % (str(e)[:300]))
+        ok = ok and proc.answers_ok
         n_new = len(proc.events["processed"]) - before
         proc.save()
         proc.annotate(changes)
-    return writes, {"rows": None if rows is None else len(rows), "new": n_new, "writes": len(writes)}
+    try:
+        localevents.prune(now)
+    except Exception as e:
+        log("로컬 사건 정리 실패: %s" % (str(e)[:200]))
+    return writes, {"rows": None if rows is None else len(rows), "new": n_new, "writes": len(writes), "ok": ok}
+
+
+def take_facts(changes, docs_by_key):
+    """(v1.13) core 가 붙인 사실(_facts)을 떼어 {key: 사실} — 흔적 카드(작업 트리가 사라진 버린 change)는 「문서」 행으로 만든다."""
+    out = {}
+    for c in changes:
+        f = c.pop("_facts", None)
+        out[c["key"]] = f if f is not None else people.facts_from_rows(docs_by_key.get(c["key"]))
+    return out
+
+
+def people_step(repos, changes, facts, cache, now, log, sheet_state, type_cells=None, roles_people=None, qa=None):
+    """(v1.13) 유형 · 요청자 · 재작업 · 검수자 평가 · 영상 통계. change 마다 type · typeFrom · requester · rework 를 붙이고
+    → (스냅숏에 더할 것 {"stats", "reviewers"}, 시트 두 탭의 줄 {"통계", "검수자 평가"}).
+    type_cells = 「변경」 「유형」 칸을 읽은 것(시트를 쓰는 회차만 — 없으면 지난번 사람이 고른 값을 그대로 씀)."""
+    overrides = sheet_state.setdefault("typeOverrides", {})
+    if type_cells is not None:
+        changed = people.sheet_type_changes(type_cells, sheet_state.get("typesWritten") or {}, overrides)
+        if changed:
+            log("시트에서 고른 유형: %d건(%s)" % (len(changed), ", ".join(changed[:5])))
+    file_types = people.load_types()
+    for c in changes:
+        f = facts.get(c["key"]) or {}
+        c["type"], c["typeFrom"] = people.resolve_type(c["key"], f.get("typeLine"), overrides, file_types)
+    hist = people.load_history()
+    if people.record_history(hist, changes, facts, now):
+        save_json(people.stages_file(), hist)
+    names = people.Names(roles_people)
+    evs = list(((load_json(config.events_file(), {}) or {}).get("processed") or {}).values())
+    reqs = (load_json(config.requests_file(), {}) or {}).get("requests") or {}
+    commits = people.FolderCommits(cache, repos, log=log)
+    ctx = people.Context(events=evs, inbox=people.load_inbox(), requests=reqs, qa=qa, names=names,
+                         chat=people.chat_accepts(repos, cache, now, log), commits=commits, hist=hist, now=now)
+    entries = [people.change_entry(c, facts.get(c["key"]), ctx) for c in changes]
+    commits.prune()
+    ledger = people.load_ledger()
+    if people.update_ledger(ledger, entries, now):
+        save_json(people.ledger_file(), ledger)
+    # (v1.15) 같은 이슈 장부(follows.json) — 깨졌으면 로그만 남기고 없는 것으로(proposal 의 고치는 change 줄은 그대로 셈)
+    allents = people.all_entries(ledger, names, follows=issues.load_follows(log=log))
+    by = {e["key"]: e for e in allents}
+    for c in changes:
+        e = by.get(c["key"]) or {}
+        c["requester"] = e.get("requester")
+        c["rework"] = len(issues.counted(e.get("rounds")))      # 사슬의 「→ 뿌리」 줄은 뿌리에서 셈
+    reviewers = people.reviewer_stats(allents, now, names)
+    snap = {"stats": allents, "reviewers": reviewers}
+    rows = {TAB_STATS: people.stats_rows(allents), TAB_REVIEWERS: people.reviewer_rows(reviewers)}
+    # (v1.21) 처리 현황 — 일별 · 주별. 못 해도 통계 두 탭은 그대로(그 탭은 건드리지 않음)
+    try:
+        tp = throughput.build(allents, hist, qa, evs, now)
+        snap["throughput"] = tp
+        rows[TAB_THROUGHPUT] = throughput.rows(tp)
+    except Exception as e:
+        log("처리 현황 실패: %r" % (e,))
+    return snap, rows
 
 
 def run_once(repos, gh=None, sheet_client=None, use_sheet=True, force_gh=False, log=None, now=None, ops=None):
@@ -99,53 +185,164 @@ def run_once(repos, gh=None, sheet_client=None, use_sheet=True, force_gh=False, 
         gh = gh or GitHub()
         store = RemoteStore(gh, cache, log)
         changes, docs_by_key, stats = collect(repos, cache, store, now=now, log=log, force_gh=force_gh)
+        try:
+            prompts.save(docs_by_key)              # (v1.39) 이 컴퓨터의 대시보드가 읽는 사본
+            localdash.save_docs(docs_by_key)
+        except OSError as e:
+            log("프롬프트 사본을 쓰지 못함: %s" % e)
         discard.merge(changes, docs_by_key, now)   # (v1.8.1) 버린 change 는 작업 트리가 사라져도 「버림」에 30일
+        facts = take_facts(changes, docs_by_key)   # (v1.13) 사람 · 유형 · 재작업 · 영상 통계의 재료(스냅숏에는 싣지 않음)
+        # (v1.26) 작업 진행 — 훅 색인을 쓰고 진행 파일을 change 마다 요약(시트를 쓰는 보통 회차만 새 사진을 드라이브에 묶어 올림)
+        moves = None                      # (v1.44) 일한 시간의 재료 — 못 읽은 회차는 None
+        try:
+            moves = progress.cycle(changes, repos, now, log, upload=use_sheet, docs=docs_by_key)
+        except Exception as e:     # 진행이 안 돼도 나머지는 그대로
+            log("작업 진행 실패: %r" % (e,))
+            for c in changes:
+                c.setdefault("progress", None)
         t_collect = time.time() - t0
         store.prune()
-        save_json(config.CACHE_FILE, cache)
         collected_at = iso(now)
         client, sheet_info, ev_writes, ev_stats = None, None, [], None
+        people_roles, type_cells = None, None
+        sheet_state = load_json(config.SHEET_STATE_FILE, {})
         if use_sheet:
             sheet_info = load_json(config.SHEET_FILE, None)
-            try:
-                client = sheet_client or make_client()
-            except Exception as e:
-                log("시트 클라이언트 실패: %s" % (str(e)[:300]))
+            linked = bool(sheet_client) or localdash.google_linked() or bool(sheet_info)
+            if linked:        # 구글을 아직 연결하지 않았으면 조용히 이 컴퓨터의 대시보드만 쓴다
+                try:
+                    client = sheet_client or make_client()
+                except Exception as e:
+                    log("시트 클라이언트 실패: %s" % (str(e)[:300]))
             # (v1.3) 「역할」 탭 — 누가 무엇을 할 수 있는지(비었거나 못 읽으면 owners.json)
             owners = events.load_owners()
             gate, parsed = roles.load_gate(client, (sheet_info or {}).get("spreadsheetId"), owners)
-            people = parsed["people"] if parsed is not None else None
+            people_roles = parsed["people"] if parsed is not None else None
+            # (v1.30) 기다림 — 조건이 이뤄진 것을 먼저 풀어, 같은 회차의 Accept 가 풀린 기다림에 막히지 않게
+            try:
+                waits.cycle(changes, now, log)
+            except Exception as e:
+                log("기다림 처리 실패: %r" % (e,))
             # 2단계 — 받은 사건(시트를 쓰는 회차에만: --no-sheet 수동 실행은 PR · 저장소를 건드리지 않는다)
             ev_writes, ev_stats = process_events(repos, changes, client, sheet_info, gh, log, now, ops=ops, gate=gate)
+            # (v1.31) 작업자의 물음 — 이 회차에 온 사람의 답을 먼저 처리한 뒤에(마감 직전 답이 이긴다). 못 읽은 회차에는 진행하지 않는다
+            try:
+                hold_file = load_json(config.holds_file(), {}) or {}
+                questions.cycle(changes, now, log, holds=hold_file.get("holds") or {}, heard=ev_stats["ok"], released=hold_file.get("released") or {})
+            except Exception as e:
+                log("물음 처리 실패: %r" % (e,))
             # (v1.8.1) 14일 넘은 보관본 지우기 · 저장소마다 끝난 작업 트리 최근 N개만(--no-sheet 수동 실행은 건드리지 않음)
             discard.cycle(repos, changes, now, log)
+            # (v1.13) 「변경」 「유형」 칸 — 사람이 고른 값(수집기가 쓴 값과 다르면)
+            sid = (sheet_info or {}).get("spreadsheetId")
+            if client is not None and sid and sheet_state.get("spreadsheetId") == sid:
+                try:
+                    type_cells = SheetSync(client, sheet_state, log).read_type_cells(sid)
+                except Exception as e:
+                    log("유형 칸 읽기 실패: %s" % (str(e)[:300]))
         else:
             events.annotate(changes)
+            questions.link(changes, queues.load(queues.ASKS))
         # (v1.8) 승인 요청 · 질문 — 받은 사건 처리(answer · qa-ack)가 고친 뒤의 것을 이 회차에 시트로
         try:
             qd = queues.read_all()
         except Exception as e:
             log("승인 요청 · 질문 읽기 실패: %s" % (str(e)[:300]))
             qd = None
-        queue_rows = {"승인 요청": queues.ask_rows(qd[queues.ASKS]), "질문": queues.qa_rows(qd[queues.QA])} if qd else None
+        queue_rows = {"승인 요청": queues.ask_rows(qd[queues.ASKS], qd[queues.QA]), "질문": queues.qa_rows(qd[queues.QA])} if qd else None
+        # (v1.13) 유형 · 요청자 · 재작업 · 검수자 평가 · 영상 통계(못 해도 나머지는 그대로)
+        people_snap, people_rows = {}, None
+        try:
+            people_snap, people_rows = people_step(repos, changes, facts, cache, now, log, sheet_state, type_cells=type_cells,
+                                                   roles_people=people_roles, qa=qd[queues.QA] if qd else None)
+        except Exception as e:
+            log("사람 통계 실패: %r" % (e,))
+            for c in changes:
+                c.setdefault("type", None)
+                c.setdefault("typeFrom", None)
+                c.setdefault("requester", None)
+                c.setdefault("rework", None)
+        save_json(config.CACHE_FILE, cache)
         snapshot = {"version": 1, "generatedAt": collected_at, "host": host_name(), "changes": changes}
+        snapshot.update(people_snap)
         if qd:
-            snapshot["asks"] = queues.public(queues.ASKS, qd[queues.ASKS])
+            snapshot["asks"] = queues.public(queues.ASKS, qd[queues.ASKS], qd[queues.QA])
             snapshot["qa"] = queues.public(queues.QA, qd[queues.QA])
+        # (v1.14) 조사 — 채택이 change 로 이어졌는지 고친 뒤 「조사」 탭 · 스냅숏
+        try:
+            sd = scout.cycle(now)
+        except Exception as e:
+            log("조사 읽기 실패: %s" % (str(e)[:300]))
+            sd = None
+        if sd is not None:
+            queue_rows = dict(queue_rows or {}, **{scout.TAB: scout.rows(sd, now)})
+            snapshot["scout"] = scout.public(sd, now)
+        # (v1.20) 요청 장부 — 대시보드 · 채팅 · 음성 요청과 만든 change(「요청」 탭 · 스냅숏). 못 읽은 회차는 탭을 건드리지 않는다
+        try:
+            rq = reqledger.cycle(now, names=people.Names(people_roles))
+        except Exception as e:
+            log("요청 장부 읽기 실패: %s" % (str(e)[:300]))
+            rq = None
+        if rq is not None:
+            queue_rows = dict(queue_rows or {}, **{reqledger.TAB: rq})
+            snapshot["requests"] = reqledger.public(rq)
+        # (v1.23) 영업 연결 — proposal 연결 줄이 있는 change 를 「연결」 탭 · 스냅숏 links 로(영업 비서 폴러가 읽음)
+        try:
+            queue_rows = dict(queue_rows or {}, **{links.TAB: links.rows(changes)})
+            snapshot["links"] = links.public(changes)
+            queue_rows = dict(queue_rows, **{releases.TAB: releases.rows(changes)})     # (CS) 릴리즈 탭
+            snapshot["releases"] = releases.public(changes)
+        except Exception as e:
+            log("영업 연결 만들기 실패: %s" % (str(e)[:300]))
+        # (v1.29) 아키텍처 — 상태 파일 하나를 읽어 비추기만 한다(저장소 · 그래프는 만지지 않음)
+        try:
+            at = atlas.rows(repos, now)
+            queue_rows = dict(queue_rows or {}, **{atlas.TAB: at})
+            snapshot["atlas"] = atlas.public(at)
+        except Exception as e:
+            log("아키텍처 현황 만들기 실패: %s" % (str(e)[:300]))
+        # (v1.35) 컨스티튜션 — 저장소의 파일(없으면 보드의 초안)을 읽어 비추기만 한다
+        try:
+            cr = constitution.rows(repos, before=(load_json(config.SNAPSHOT_FILE, {}) or {}).get("constitutions"))      # git 을 못 읽은 저장소는 앞 회차 값
+            queue_rows = dict(queue_rows or {}, **{constitution.TAB: cr})
+            snapshot["constitutions"] = constitution.public(cr)
+        except Exception as e:
+            log("컨스티튜션 읽기 실패: %s" % (str(e)[:300]))
+        # (v1.32) 비즈니스 가치 — 단계 · 끝난 때 · 참여자를 장부에 맞추고 「가치」 탭으로. 채점은 따로 띄운 도구가 한다(이 회차는 기다리지 않음)
+        if use_sheet:
+            try:
+                vr = values.cycle(changes, people_snap.get("stats") or [], now, log)
+                queue_rows = dict(queue_rows or {}, **{values.TAB: vr})
+                snapshot["values"] = values.public(vr)
+            except Exception as e:
+                log("비즈니스 가치 처리 실패: %s" % (str(e)[:300]))
+            # (v1.43) 예상 시간 — 단계 · 구현 끝을 장부에 맞추고 두 탭으로. 걸린 시간 재기 · 식 다시 맞추기는 따로 띄운 도구가 한다
+            try:
+                er = effort.cycle(people_snap.get("stats") or [], now, log, repos, stages={c["key"]: c.get("stage") for c in changes}, events=moves,
+                                  asks=list(qd[queues.ASKS]["items"].values()) if qd else None, qa=qd[queues.QA] if qd else None)
+                queue_rows = dict(queue_rows or {}, **er)
+                snapshot["effort"] = effort.public(er[effort.TAB], effort.HEADER)
+                snapshot["effortFit"] = effort.public(er[effort.TAB_FIT], effort.FIT_HEADER)
+            except Exception as e:
+                log("예상 시간 처리 실패: %s" % (str(e)[:300]))
         save_json(config.SNAPSHOT_FILE, snapshot, mode=0o644)
+        if use_sheet:
+            if qd and client is None and not linked:
+                questions.shown(qd[queues.ASKS])        # 시트가 없으면 이 컴퓨터의 대시보드에 보인 때
         dh = data_hash(changes, docs_by_key)
         wrote, sheet_url = False, None
         if use_sheet and client is not None:
-            sheet_state = load_json(config.SHEET_STATE_FILE, {})
             try:
                 sync = SheetSync(client, sheet_state, log, owners=owners, domain_edit=roles.domain_edit_on(sheet_info),
                                  domain=(sheet_info or {}).get("domain"))
                 sheet_info, wrote = sync.sync(sheet_info, changes, docs_by_key, host_name(), collected_at, dh, now=now,
-                                              repos=repos, queue_rows=queue_rows)
+                                              repos=repos, queue_rows=queue_rows, people_rows=people_rows)
                 # (v1.3 domain_edit — 꺼져 있으면 넓힌 적이 있을 때만 reader 로 되돌림)
-                sync.domain_edit_sync(sheet_info["spreadsheetId"], people, now=now)
+                sync.domain_edit_sync(sheet_info["spreadsheetId"], people_roles, now=now)
                 save_json(config.SHEET_FILE, sheet_info)
                 sheet_url = sheet_info.get("url")
+                if qd:
+                    questions.shown(qd[queues.ASKS])        # (v1.31) 시트에 실린 물음만 「보인 때」를 적는다
             except Exception as e:   # 시트가 안 돼도 스냅숏은 남긴다
                 log("시트 쓰기 실패: %s" % (str(e)[:300]))
             finally:

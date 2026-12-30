@@ -26,3 +26,5 @@ fi
 unset _cb_envf _cb_line _cb_key _cb_val
 # 수집기(collect.py) — link-request 에 쓴다. 기본은 이 작업 공간의 change-board
 export CHANGEBOARD_COLLECT="${CHANGEBOARD_COLLECT:-$CHANGE_WS_ROOT/change-board/collector/collect.py}"
+# 보드 폴더 — 검수 요청 · 검증이 tools/spec.py · prior.py · impact-level.py · prompts.py 를 여기서 찾는다
+export CHANGEBOARD_ROOT="${CHANGEBOARD_ROOT:-$(dirname "$(dirname "$CHANGEBOARD_COLLECT")")}"

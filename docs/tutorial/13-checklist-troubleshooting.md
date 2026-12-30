@@ -13,6 +13,7 @@
 Claude는 doctor 전체 점검을 돌리고, 남은 [실패]는 직접 고치며, [사람]은 어디서 무엇을 해야 하는지 안내합니다.
 
 ```bash
+bash install/setup.sh             # 다음 할 일 하나만
 bash install/doctor.sh            # 전부(구글 토큰 갱신 · 시트 읽기 · 대시보드 빌드 포함)
 bash install/doctor.sh --quick    # 네트워크 · 빌드는 건너뜀
 ```
@@ -48,9 +49,9 @@ bash install/doctor.sh --quick    # 네트워크 · 빌드는 건너뜀
 
 | 날 | 할 일 | 확인 | 장 |
 |---|---|---|---|
-| 1일 | 준비물, 템플릿 받기, 「초기 설정 해 줘」(0~2단계) | doctor 1~3절에 [실패]가 없음 | 1 · 2 · 3 |
+| 1일 | 준비물, 템플릿 받기, 「소프트웨어 공장 설치해 줘」, 첫 요청 연습 | `bash install/setup.sh` 의 1~7 이 [됨] | 1 · 2 |
 | 1일 | CLAUDE.md · 팀 프로필 다듬기, 윤문 모델 정하기 | 윤문 한 번과 기계 대조 | 3 |
-| 2일 | 저장소 등록 · 구글 연결 · 역할 · 첫 시트 · 1분마다 | `schedule.py status`의 스냅숏이 2분 안 · 시트 주소 | 4 |
+| 2일 | 내 저장소 등록 · (여럿이면) 구글 연결 · 역할 · 첫 시트 | `setup.sh` 8 이 [됨] · `schedule.py status`의 스냅숏이 2분 안 | 4 |
 | 2일 | 대시보드 미리 보기판 · 배포판 | 회사 계정으로 열리고, 회사 밖 계정은 막힘 | 4 |
 | 3일 | 요청 하나로 한 바퀴: change → 구현 → 검수 요청 → Accept | 카드가 「종료」에 있고 archive 폴더가 생김 | 5 · 7 |
 | 3일 | 계획 검토 change 하나: 세 문서 승인, 거절 한 번 | record.md 「## 승인」에 줄들 | 6 |
@@ -96,6 +97,7 @@ bash install/doctor.sh --quick    # 네트워크 · 빌드는 건너뜀
 | 대시보드 로그인 뒤 빈 화면 | 그 사람에게 시트가 공유되지 않았거나, 「승인된 JavaScript 원본」이 페이지 주소와 다릅니다 | 시트 주인이 공유하고, 웹 클라이언트의 원본을 확인합니다 |
 | 단추 옆에 「소유자만」 | 그 사람이 「받은 사건」에 쓸 수 없습니다 | 4장의 `domain_edit` |
 | 다른 컴퓨터로 옮김 | 상태 · 설정 폴더는 컴퓨터마다 다릅니다 | 그 컴퓨터에서 「초기 설정 해 줘」(1 · 3 · 5 · 7단계). `sheet.json`을 옮기면 같은 시트를 씁니다. 옛 컴퓨터의 주기 실행은 `schedule.py uninstall` 로 내립니다(한 시트에 수집기는 하나) |
+| `git pull`이 「Your local changes to the following files would be overwritten」 메시지와 함께 멈춥니다 | 예전 설치 도구가 실행 권한을 바꾼 파일을 git이 수정된 파일로 인식합니다 | `git diff --summary`에 `mode change`만 보이면 `git -c core.fileMode=false pull`로 받습니다. 내용이 바뀐 파일이 있으면 먼저 커밋합니다 |
 
 ### 운영체제(Linux · WSL2 · Windows)
 

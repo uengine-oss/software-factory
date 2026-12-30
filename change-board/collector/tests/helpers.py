@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -35,6 +36,29 @@ def _git_bash():
 
 
 BASH = _git_bash()
+
+if os.name == "nt":
+    # git 이 읽기 전용으로 둔 파일(.git/objects)은 Windows 에서 그대로는 지워지지 않는다 — 쓰기로 바꾸고 다시
+    def _rmtree(path, ignore_errors=False, _orig=shutil.rmtree, **kw):
+        def again(fn, p, _exc):
+            try:
+                os.chmod(p, 0o700)
+                fn(p)
+            except OSError:
+                if not ignore_errors:
+                    raise
+        if "onexc" in kw or "onerror" in kw:      # tempfile 은 제 것을 준다(읽기 전용도 스스로 지운다)
+            return _orig(path, ignore_errors, **kw)
+        _orig(path, onexc=again, **kw)
+    shutil.rmtree = _rmtree
+
+
+def stop_group(p):
+    """start_new_session 으로 띄운 셸과 그 아래를 끝낸다."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(p.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        os.killpg(p.pid, signal.SIGTERM)
 
 
 def write_exe(path, text):
@@ -85,6 +109,10 @@ class TempEnv:
         for k, v in vals.items():
             self.saved[k] = getattr(config, k)
             setattr(config, k, v)
+        # (v1.32) 진짜 모델로 채점기를 띄우지 않게
+        self.saved_auto = os.environ.get("CHANGEBOARD_VALUE_AUTO")
+        os.environ["CHANGEBOARD_VALUE_AUTO"] = "off"
+        os.environ["CHANGEBOARD_EFFORT_AUTO"] = "off"      # (v1.43) 진짜 대화 기록을 읽으러 가지 않게
         # (v1.8.1) 버림 지우기의 안전 확인 — 진짜 lsof · ps · docker 대신 가짜(FakeProcs.users 로 「쓰는 중」을 꾸밈)
         from changeboard import discard, scheduler
         self.saved_scan = (discard.scan_procs, discard.scan_docker)
@@ -99,6 +127,10 @@ class TempEnv:
     def __exit__(self, *a):
         for k, v in self.saved.items():
             setattr(config, k, v)
+        os.environ.pop("CHANGEBOARD_VALUE_AUTO", None)
+        os.environ.pop("CHANGEBOARD_EFFORT_AUTO", None)
+        if self.saved_auto is not None:
+            os.environ["CHANGEBOARD_VALUE_AUTO"] = self.saved_auto
         from changeboard import discard, scheduler
         discard.scan_procs, discard.scan_docker = self.saved_scan
         scheduler.installed_via = self.saved_via
@@ -152,17 +184,50 @@ VALID_DELTA = ("## ADDED Requirements\n\n### Requirement: 가\n시스템은 가�
                "#### Scenario: 가\n- **WHEN** 가\n- **THEN** 나\n")
 
 
-def write_change(root, name, title, request="요청 글", record=None, tasks=None, created="2026-12-01", archive_date=None):
+def write_change(root, name, title, request="요청 글", record=None, tasks=None, created="2026-12-01", archive_date=None, source="채팅"):
     base = os.path.join(root, "openspec", "changes", ("archive/%s-%s" % (archive_date, name)) if archive_date else name)
     write(os.path.join(base, ".openspec.yaml"), "schema: spec-driven\ncreated: %s\n" % created)
-    write(os.path.join(base, "proposal.md"), "# %s\n\n## 요청\n\n> %s\n\n- 받은 때: %s 10:30 · 받은 곳: 채팅\n\n## Why\n\n이유\n"
-          % (title, request, created))
+    write(os.path.join(base, "proposal.md"), "# %s\n\n## 요청\n\n> %s\n\n- 받은 때: %s 10:30 · 받은 곳: %s\n\n## Why\n\n이유\n"
+          % (title, request, created, source))   # (v1.17) 채팅이면 proposal 승인 없이 곧바로 구현 중 — proposal 검토를 보는 시험은 source="대시보드"
     write(os.path.join(base, "specs", "cap-a", "spec.md"), VALID_DELTA)
     if tasks is not None:
         write(os.path.join(base, "tasks.md"), tasks)
     if record is not None:
         write(os.path.join(base, "record.md"), record)
     return base
+
+
+def docs_hash(cdir):
+    """change 문서(proposal · design · specs 델타)의 지문 — ~/.claude/tools/change/spec-check.py docs_hash 와 같은 방법.
+    계획 검토 표시 줄은 빼고 잰다. review-request.sh 검수 요청 관문이 같은 방법으로 다시 재서 verify.md 의 docs= 와 견준다."""
+    import hashlib
+    from changeboard.textutil import PLAN_REVIEW_LINE
+    h = hashlib.sha256()
+    files = [os.path.join(cdir, "proposal.md"), os.path.join(cdir, "design.md")]
+    for d, _, names in os.walk(os.path.join(cdir, "specs")):
+        files += [os.path.join(d, n) for n in names if n.endswith(".md")]
+    for f in sorted(files):
+        if not os.path.isfile(f):
+            continue
+        with open(f, encoding="utf-8") as fh:
+            t = fh.read()
+        t = "\n".join(x for x in t.split("\n") if x.strip() != PLAN_REVIEW_LINE)
+        h.update(os.path.relpath(f, cdir).encode() + b"\0" + t.encode() + b"\0")
+    return h.hexdigest()[:16]
+
+
+def write_verify(cdir, verdict="통과"):
+    """spec-check.py 가 쓰는 꼴의 verify.md — 마지막 줄 「판정: …」 + 꼬리 주석의 docs=<지금 문서의 지문>.
+    (2026-12-09~) review-request.sh 는 이것이 지금 문서를 본 「판정: 통과」여야 검수 요청을 받는다. 실제 흐름처럼 문서를
+    다 쓴 뒤(검증 뒤 문서를 바꾸면 다시) 부른다. record.md 의 「- 검증 · …」 줄은 쓰지 않는다(관문은 verify.md 만 본다)."""
+    name = os.path.basename(cdir.rstrip("/"))
+    path = os.path.join(cdir, "verify.md")
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("# 검증 — %s\n\n| # | 항목 | 근거(파일 · 요구) | 판정 | 조치 제안 |\n|---|---|---|---|---|\n"
+                "| 1 | 기존 스펙 충돌 | specs/cap-a | ✅ | 없음 |\n\n판정: %s\n\n"
+                "<!-- spec-check · 2026-12-05 21:00 · 단계 spec · 모델 시험 · 0초 · docs=%s · 시험 도구 helpers.write_verify 가 씀 -->\n"
+                % (name, verdict, docs_hash(cdir)))
+    return path
 
 
 def make_repo(parent, name="repo"):
@@ -243,6 +308,17 @@ if args[:1] == ["pr"]:
         pr["state"] = "CLOSED"
     _save()
     sys.exit(0)
+
+# (v1.11) REST compare — 가지만의 커밋(부모 포함). GitHub 의 compare A...B 처럼 B 에서 닿고 A 에서 닿지 않는 커밋
+if args[:1] == ["api"] and len(args) > 1 and "/compare/" in args[1]:
+    m = re.match(r"repos/([^/]+/[^/]+)/compare/(.+?)\.\.\.(.+)$", args[1])
+    crepo, ca, cb = m.groups()
+    _log("compare %s...%s" % (ca[:7], cb[:7]))
+    rc, outp = _g(_bare(crepo), "rev-list", "--parents", cb, "^" + ca)
+    if rc != 0:
+        sys.stderr.write("HTTP 404: Not Found\n"); sys.exit(1)
+    cs = [{"sha": ln.split()[0], "parents": [{"sha": x} for x in ln.split()[1:]]} for ln in outp.splitlines() if ln.strip()]
+    print(json.dumps({"status": "ahead" if cs else "identical", "commits": list(reversed(cs))})); sys.exit(0)
 
 body = json.loads(sys.stdin.read() or "{}")
 q = body.get("query", "")
@@ -342,6 +418,29 @@ if tag == "compare":
     else:
         st = "DIVERGED"
     out({"repository": {"ref": {"compare": {"status": st}}}})
+# (2026-12-18) 원래 깨진 검사 — 기준 가지 최근 커밋들(baseChecks: 새것부터 [검사…] · null 은 검사 없음, 키가 없으면 ref 없음)
+# + PR head 커밋의 검사(live PR 의 checks {head|"*": [검사…]} · 목록 시험은 repos[repo].checks {oid: [검사…]}). ciFail 이면 읽기 실패.
+if tag == "cifail":
+    lrepo = (live.get("repos") or {}).get(repo) or {}
+    if lrepo.get("ciFail") or r.get("ciFail"):
+        sys.stderr.write("HTTP 502: bad gateway\n"); sys.exit(1)
+    base = lrepo["baseChecks"] if "baseChecks" in lrepo else r.get("baseChecks")
+    roll = lambda c: {"contexts": {"pageInfo": {"hasNextPage": False}, "nodes": c}} if c is not None else None
+    for a, ref in re.findall(r'(b\d+): ref\(qualifiedName: "refs/heads/([^"]+)"\)', q):
+        res[a] = None if base is None else {"target": {"history": {"nodes": [
+            {"oid": "base%d" % i, "statusCheckRollup": roll(c)} for i, c in enumerate(base)]}}}
+    for a, oid in re.findall(r'(p\d+): object\(oid: "([^"]+)"\)', q):
+        checks, state = (r.get("checks") or {}).get(oid), (r.get("ciState") or {}).get(oid, "FAILURE")
+        for pr in (live.get("prs") or {}).values():
+            if pr.get("checks") is not None and _head(repo, pr) == oid:
+                ch = pr["checks"]
+                checks = ch.get(oid, ch.get("*")) if isinstance(ch, dict) else ch
+                state = _ci(pr, oid)
+        if checks is None:
+            res[a] = {"oid": oid, "statusCheckRollup": None}
+        else:
+            res[a] = {"oid": oid, "statusCheckRollup": dict(roll(checks), state=state)}
+    out({"repository": res})
 sys.stderr.write("unknown query\n"); sys.exit(1)
 '''
 
@@ -394,6 +493,16 @@ def pr_node(number, branch, state="OPEN", draft=False, mergeable="MERGEABLE", ci
         "commits": {"nodes": [{"commit": {"statusCheckRollup": {"state": ci} if ci else None}}]},
         "files": {"pageInfo": {"hasNextPage": False, "endCursor": None}, "nodes": [{"path": p} for p in paths]},
     }
+
+
+def check_run(name, conclusion="FAILURE", workflow="Security Scan", status="COMPLETED", required=False):
+    """(2026-12-18) 가짜 statusCheckRollup 검사 하나(GitHub Actions 의 CheckRun 꼴)."""
+    n = {"__typename": "CheckRun", "name": name, "status": status,
+         "conclusion": conclusion if status == "COMPLETED" else None,
+         "checkSuite": {"workflowRun": {"workflow": {"name": workflow}} if workflow else None}}
+    if required:
+        n["isRequired"] = True
+    return n
 
 
 def tree_node(files, specs=None):
@@ -535,9 +644,38 @@ class FakeSheets:
             out.pop()
         return out
 
-    def append_event(self, *vals):
-        """대시보드처럼 「받은 사건」 A~E 한 줄 덧붙이기."""
-        cells = self.sheets["받은 사건"]["cells"]
+    def values_batch_get(self, sid, ranges):
+        """(v1.13) 여러 범위(칸 글자 그대로 — 「'변경'!AF2:AF」)를 한 번에. 읽기는 reads 에."""
+        def coln(letters):
+            n = 0
+            for ch in letters:
+                n = n * 26 + ord(ch) - 64
+            return n
+        out = []
+        for rng in ranges:
+            self.reads.append(rng)
+            m = re.match(r"^'(.+)'!([A-Z]+)(\d+)(?::([A-Z]+)(\d+)?)?$", rng)
+            tab, c1, r1 = m.group(1).replace("''", "'"), coln(m.group(2)), int(m.group(3))
+            c2 = coln(m.group(4) or m.group(2))
+            cells = self.sheets.get(tab, {}).get("cells", {})
+            if not cells:
+                out.append([])
+                continue
+            nr = int(m.group(5)) if m.group(5) else max(r for r, _ in cells)
+            rows = []
+            for r in range(r1, nr + 1):
+                row = [cells.get((r, c), "") for c in range(c1, c2 + 1)]
+                while row and row[-1] == "":
+                    row.pop()
+                rows.append(row)
+            while rows and not rows[-1]:
+                rows.pop()
+            out.append(rows)
+        return out
+
+    def append_event(self, *vals, tab="받은 사건"):
+        """대시보드처럼 「받은 사건」(또는 (v1.22) tab="영업 받은 사건") A~E 한 줄 덧붙이기."""
+        cells = self.sheets[tab]["cells"]
         r = max([k[0] for k in cells] + [1]) + 1
         for j, v in enumerate(vals):
             cells[(r, j + 1)] = v
@@ -582,6 +720,9 @@ date = os.environ.get("FAKE_OPENSPEC_DATE") or datetime.date.today().isoformat()
 dst = os.path.join("openspec", "changes", "archive", "%s-%s" % (date, name))
 os.makedirs(os.path.dirname(dst), exist_ok=True)
 shutil.move(src, dst)
+drop = os.environ.get("FAKE_OPENSPEC_DROP")   # 옮긴 뒤 archive 폴더에서 이 파일(상대 경로)을 잃은 것처럼 — 커밋 검사 시험
+if drop:
+    os.remove(os.path.join(dst, drop))
 specs = os.path.join(dst, "specs")
 if os.path.isdir(specs):
     for cap in sorted(os.listdir(specs)):

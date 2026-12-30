@@ -1,0 +1,13 @@
+# 비밀값 검사 — 기본 규칙 그대로. 아래는 「비밀값을 가리는지」를 보는 시험에 일부러 넣은 가짜 값이다(글자 그대로 같은 것만 넘긴다).
+[extend]
+useDefault = true
+
+[allowlist]
+description = "가림 시험의 가짜 값"
+regexTarget = "line"
+regexes = [
+  '''AIzaSyA1234567890abcdefghijklmnopqrstuv''',
+  '''sk-proj-Abc123Def456Ghi789''',
+  '''sk-live-AbCdEf0123456789ZzYyXx''',
+  '''password = Abc123def456ghi789''',
+]

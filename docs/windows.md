@@ -25,7 +25,7 @@ WSL 을 쓸 수 없는 회사(보안 정책 등)는 PowerShell 로 직접 설치
    ```bash
    sudo apt update && sudo apt install -y git python3 curl cron gh
    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - && sudo apt install -y nodejs
-   mkdir -p ~/.local && npm config set prefix ~/.local && npm i -g @fission-ai/openspec
+   mkdir -p ~/.local && npm config set prefix ~/.local && npm i -g @fission-ai/openspec@1.3.1
    curl -fsSL https://claude.ai/install.sh | bash
    ```
    `~/.local/bin` 이 PATH 에 없으면 `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc` 뒤 창을 다시 연다.
@@ -47,7 +47,7 @@ WSL 을 쓸 수 없는 회사(보안 정책 등)는 PowerShell 로 직접 설치
 ```powershell
 winget install Git.Git OpenJS.NodeJS.LTS Python.Python.3.12 GitHub.cli
 # 새 PowerShell 창을 연다(PATH 반영)
-npm i -g @fission-ai/openspec
+npm i -g @fission-ai/openspec@1.3.1
 irm https://claude.ai/install.ps1 | iex
 git clone https://github.com/uengine-oss/software-factory.git
 cd software-factory
@@ -56,6 +56,7 @@ claude "소프트웨어 공장 설치해 줘"
 ```
 
 - 파이썬은 `python`(또는 `py -3`)으로 부른다. Windows 에는 `python3` 가 없거나 Microsoft Store 안내만 띄우는 별칭이 있다 — 설정 → 앱 → 「앱 실행 별칭」에서 끈다.
+- 초기 설정 안내는 `python install\setup.py`(다음 할 일) · `python install\setup.py go`(할 수 있는 단계를 끝까지) · `later`(나중에 켤 것)다. 대시보드는 `python change-board\collector\dashboard.py open`.
 - 점검은 `powershell -ExecutionPolicy Bypass -File install\doctor.ps1 --quick`(Git Bash 가 있으면 `bash install/doctor.sh --quick` 도 같다).
 - 한국어가 깨지면 `setx PYTHONUTF8 1` 뒤 창을 다시 연다(install.ps1 · doctor.ps1 · 작업 스케줄러 작업은 알아서 UTF-8 로 돈다).
 - 1분마다: `python change-board\collector\schedule.py install` 이 작업 스케줄러에 작업(이름 = `CHANGEBOARD_LABEL`)을 올린다.
@@ -70,6 +71,7 @@ claude "소프트웨어 공장 설치해 줘"
 | change 도구(`new-change.sh` · `review-request.sh` · `ask.sh` · `qa.sh`) | **안 됨** | 됨(python3 대신 python 을 알아서 씀) | 됨 |
 | 감시(`watch.sh` — Claude Code 의 Monitor 도구) | **안 됨**(Monitor 도구는 Git Bash 가 있어야 켜진다) | 됨 | 됨 |
 | 세션 시작 훅(`load-env.sh` — `.env` 설정값을 명령에 넘김) | **안 됨**(훅이 PowerShell 로 돈다) | 됨 | 됨 |
+| 코드 · 스펙 그래프(선택 — `install.ps1 -WithCodeGraph` · `change-board\tools\code-graph\install.py`) | 됨(가상 환경은 `%LOCALAPPDATA%\change-board\code-graph`, 한 시간마다 갱신은 작업 스케줄러) | 됨 | 됨 |
 | 버림 change 의 작업 트리 자동 정리 | **안 됨** — 쓰는 중인 프로세스를 볼 수 없어 안전하게 지우지 않는다(「지우지 못함(프로세스를 확인하지 못함)」) | 안 됨(같은 까닭) | 됨(`/proc`) |
 | 영상 도구(Playwright · ffmpeg) · 받아쓰기(whisper) | 이 판에서 확인하지 않음 | 확인하지 않음 | 리눅스와 같음 |
 | 조사 스킬의 셸 스크립트(tech-spike 등) | 안 됨 | 됨 | 됨 |

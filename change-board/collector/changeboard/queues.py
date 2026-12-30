@@ -37,11 +37,13 @@ ASK_KINDS = ("push", "merge", "deploy", "sql", "delete", "decide", "other")
 ASK_KIND_KO = {"push": "push", "merge": "병합", "deploy": "배포", "sql": "운영 SQL", "delete": "지우기", "decide": "결정", "other": "기타"}
 WAIT, CANCELLED = "기다림", "취소"
 DECISIONS = {"approve": "승인", "reject": "거절", "comment": "의견"}          # answer 사건 글 첫 줄 `decision=<낱말>`
-DECISION_KO = tuple(DECISIONS.values())
+PICKED = "고름"                                                              # (v1.31) 안을 골라 답함(decision=choose · 자동 진행)
+DECISION_KO = tuple(DECISIONS.values()) + (PICKED,)
 HANDLE_WAIT, HANDLE_DONE, HANDLE_FAIL, HANDLE_NONE = "대기", "처리함", "못 함", "—"
 DEFAULT_FROM = "오케스트레이터"
 ASK_HEADER = ["번호", "올린 때", "올린 쪽", "change", "종류", "제목", "내용", "답함", "답", "답한 때", "답한 사람", "답 글",
-              "처리", "처리 결과", "처리한 때", "답할 역할"]
+              "처리", "처리 결과", "처리한 때", "답할 역할",
+              "고른 것", "자동 진행", "물음 자료"]        # (v1.31 뒤에 덧붙임) 작업자의 물음 — questions.py
 # 본문 견본(도움말 · CONTRACT) — 네 줄
 ASK_TEMPLATE = "- 무엇을: …\n- 왜: …\n- 영향(어디가 바뀌나): …\n- 되돌리는 법: …"
 ROLE_ALIASES = {"po": "po", "pO": "po", "PO": "po", "uiux": "uiux", "UI/UX": "uiux", "ui/ux": "uiux", "UIUX": "uiux",
@@ -50,6 +52,7 @@ ROLE_ALIASES = {"po": "po", "pO": "po", "PO": "po", "uiux": "uiux", "UI/UX": "ui
 # ---- 질문 ---------------------------------------------------------------------------------------------
 QA_CLASSES = {"질문": "질문", "단순작업": "단순 작업", "단순 작업": "단순 작업", "마케팅": "마케팅"}   # (v1.9 마케팅)
 MK_CLASS = "마케팅"
+TASK_CLASS = "단순 작업"
 QA_SOURCES = ("대시보드", "채팅")
 QS_NEW, QS_WORK, QS_ANSWERED, QS_ACKED, QS_MOVED = "접수", "답하는 중", "답함", "확인함", "change 로 옮김"
 QS_SKIPPED, QS_FAILED = "안 함", "못 함"          # (v1.9) 홍보 안 함(사람이 고름) · 못 함(qa.py fail — 작업자가 까닭을 남김)
@@ -57,8 +60,9 @@ QA_OPEN = (QS_NEW, QS_WORK)
 QA_HEADER = ["번호", "받은 때", "받은 곳", "분류", "요청", "해석", "상태", "답함", "답", "답한 때", "관련", "이어진 번호", "확인한 때",
              "change", "승인 요청"]               # (v1.9 뒤에 덧붙임) 걸린 change(마케팅 · 옮긴 change) · 걸린 승인 요청 번호(ask.py new --qa)
 # (v1.9) 마케팅 · 홍보 — 대시보드 확인 창에서 고르는 것(marketing 사건 글 첫 줄 `items=blog,card auto=on|off`)
-MK_ITEMS = (("blog", "블로그 글(한 · 영)"), ("card", "메인 페이지 최근 소식 카드"), ("shorts", "쇼츠 영상(세로)"),
-            ("product", "제품 페이지 강조"))
+# (v1.12) tutorial — 그 기능을 다루는 튜토리얼 장(따라 하기 · 화면 그림 · 장 영상)
+MK_ITEMS = (("blog", "블로그 글(한 · 영)"), ("card", "메인 페이지 최근 소식 카드"), ("tutorial", "튜토리얼 반영"),
+            ("shorts", "쇼츠 영상(세로)"), ("product", "제품 페이지 강조"))
 MK_ITEM_KO = dict(MK_ITEMS)
 MK_AUTO_KO = {True: "다 되면 홈페이지에 바로 올림", False: "올리기 전에 미리 보기로 승인 요청"}
 
@@ -126,9 +130,10 @@ def short_time(v):
 
 def kickstart(run=None):
     """수집기를 한 번 바로 깨운다 — `launchctl kickstart gui/<uid>/<config.LAUNCHD_LABEL>`(-k 없이: 도는 회차가 있으면
-    그대로 두고, 없으면 지금 돈다). 수집기가 올라 있지 않아도 도구는 실패하지 않는다(1분 안에 저절로 돈다). → (참/거짓, 글)."""
+    그대로 두고, 없으면 지금 돈다). 수집기가 올라 있지 않아도 도구는 실패하지 않는다(1분 안에 저절로 돈다). → (참/거짓, 글).
+    Linux 는 systemd 사용자 타이머면 `systemctl --user start --no-block`, Windows 는 `schtasks /Run`, crontab 은 깨우지 않는다(scheduler.kick_cmd)."""
     from . import scheduler
-    cmd = scheduler.kick_cmd(config.LAUNCHD_LABEL)     # Linux systemd · Windows schtasks · crontab 은 None(scheduler.kick_cmd)
+    cmd = scheduler.kick_cmd(config.LAUNCHD_LABEL)
     if run is None:
         if os.environ.get("CHANGEBOARD_NO_KICK") == "1":
             return False, "수집기 깨우기 건너뜀(CHANGEBOARD_NO_KICK)"
@@ -150,10 +155,11 @@ def append_inbox(lines):
         return
     path = config.inbox_file()
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-    with os.fdopen(fd, "a", encoding="utf-8") as f:
-        for line in lines:
-            f.write(json.dumps(line, ensure_ascii=False) + "\n")
+    with filelock.appending(path):
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
+        with os.fdopen(fd, "a", encoding="utf-8") as f:
+            for line in lines:
+                f.write(json.dumps(line, ensure_ascii=False) + "\n")
 
 
 def refuse_sensitive(*texts):
@@ -171,7 +177,7 @@ def refuse_sensitive(*texts):
 def role_key(v):
     """--role 값(PO · UI/UX · 아키텍트 · po · uiux · architect) → 역할 키, 모르면 None."""
     v = str(v or "").strip()
-    return ROLE_ALIASES.get(v) or ROLE_ALIASES.get(v.lower()) or (v.lower() if v.lower() in roles.ROLES else None)
+    return ROLE_ALIASES.get(v) or ROLE_ALIASES.get(v.lower()) or (v.lower() if v.lower() in roles.STAFF_ROLES else None)
 
 
 def one_line(text, limit=200):
@@ -199,6 +205,39 @@ def new_ask(data, title, body, change=None, kind="other", role="po", source=DEFA
     return item
 
 
+def ask_change(item, qa=None):
+    """승인 요청이 걸린 change — 자기 change 칸, 없으면 걸린 질문(Q-)의 change(질문이 나중에 change 로 이어졌을 때)."""
+    if item.get("change") or not item.get("qa"):
+        return item.get("change") or ""
+    return ((qa or {}).get("items", {}).get(item["qa"]) or {}).get("change") or ""
+
+
+def held_by(item, holds, qa=None):
+    """이 요청을 감추고 있는 보류 중인 change(없으면 ""). 걸린 change 와 걸린 질문(Q-)의 change 를 모두 본다."""
+    keys = [item.get("change"), ((qa or {}).get("items", {}).get(item.get("qa")) or {}).get("change")]
+    return next((k for k in keys if k and k in holds), "")
+
+
+def load_holds():
+    """holds.json → {key: {...}}. 없거나 못 읽으면 빈 것."""
+    try:
+        with open(config.holds_file(), encoding="utf-8") as f:
+            return json.load(f).get("holds") or {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def to_handle(item):
+    """답은 받았고 작업자가 아직 처리하지 않은 것."""
+    return item.get("answer") in DECISION_KO and item.get("handled") == HANDLE_WAIT
+
+
+def asks_of(change):
+    """그 change 에 걸린 승인 요청(질문 Q- 에 걸린 것 포함), 번호 순."""
+    qa = load(QA)
+    return sorted((a for a in load(ASKS)["items"].values() if held_by(a, {change: 1}, qa)), key=lambda a: a["id"])
+
+
 def answer_refusal(item):
     """답을 받을 수 없는 까닭(먼저 온 답이 이긴다) — 받을 수 있으면 None."""
     if item.get("answer") == CANCELLED:
@@ -221,6 +260,10 @@ def answer_inbox(item, now, via, **kw):
     line = {"at": iso(now), "kind": "answer", "key": item["id"], "status": item["answer"], "result": answer_result(item),
             "decision": item["answer"], "text": item.get("answerText") or "", "title": item.get("title"),
             "change": item.get("change") or None, "askKind": item.get("kind"), "by": item.get("answeredBy"), "via": via}
+    if item.get("answer") == PICKED:                        # (v1.31) 고른 것을 글로 — 오케스트레이터가 이 줄만 읽고 이어 간다
+        from . import questions
+        line["text"] = "\n".join(questions.picked_lines(item) + ([line["text"]] if line["text"] else []))
+        line["picks"] = item.get("picks")
     if item.get("qa"):                                      # (v1.9) 마케팅 미리 보기 승인 — 걸린 질문 큐 항목
         line["qa"] = item["qa"]
     line.update(kw)
@@ -228,17 +271,25 @@ def answer_inbox(item, now, via, **kw):
 
 
 def ask_record_line(item):
-    """그 change 의 record.md 「## 승인 요청」 한 줄: `- <시각> · <번호> · <답> · <답한 사람> · <제목>[ · 글: <첫 줄>]`."""
+    """그 change 의 record.md 「## 승인 요청」 한 줄: `- <시각> · <번호> · <답> · <답한 사람> · <제목>[ · 글: <첫 줄>]`.
+    「비공개」 물음(ask.py new --private — 공개 저장소의 보안 물음 등)은 번호만: 제목 · 고른 안 · 답 글은 저장소에 남기지 않는다."""
+    if item.get("private"):
+        return "- %s · %s · 답을 받음(글은 보드에만)" % (item.get("answeredAt") or "", item["id"])
     parts = [item.get("answeredAt") or "", item["id"], item.get("answer") or "", item.get("answeredBy") or "?",
              one_line(item.get("title"), 120).replace(" · ", " ")]
     t = textutil.mask(first_line(item.get("answerText")))    # (저장소에 남는 글 — 가림)
     if t:
         parts.append("글: " + t)
-    return "- " + " · ".join(parts)
+    out = "- " + " · ".join(parts)
+    if item.get("answer") == PICKED:                         # (v1.31) 고른 것은 아래 줄마다 하나
+        from . import questions
+        out += "".join("\n  - " + textutil.mask(x) for x in questions.picked_lines(item))
+    return out
 
 
-def write_record_line(worktree, change_key, line):
-    """작업 트리가 있을 때만 그 change record.md 「## 승인 요청」에 한 줄(커밋하지 않음) → 쓴 경로 또는 None."""
+def write_record_line(worktree, change_key, line, once=False):
+    """작업 트리가 있을 때만 그 change record.md 「## 승인 요청」에 한 줄(커밋하지 않음) → 쓴 경로 또는 None.
+    once: 같은 줄이 이미 있으면 다시 쓰지 않는다(다시 보내는 알림)."""
     from .events import record_path
     from .github import CHANGES
     name = (change_key or "").partition("/")[2]
@@ -253,13 +304,15 @@ def write_record_line(worktree, change_key, line):
     if os.path.isfile(path):
         with open(path, encoding="utf-8") as f:
             body = f.read()
+    if once and body and line in body:
+        return path
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write(textutil.add_to_section(body, textutil.ASK_RECORD_HEAD, line))
     return path
 
 
-def snapshot_worktree(change_key):
-    """수집기 스냅숏에서 그 change 의 작업 트리(도구가 채팅 답을 record.md 에 남길 때)."""
+def snapshot_change(change_key):
+    """수집기 스냅숏의 그 change(없으면 None)."""
     try:
         with open(config.SNAPSHOT_FILE, encoding="utf-8") as f:
             snap = json.load(f)
@@ -267,8 +320,13 @@ def snapshot_worktree(change_key):
         return None
     for c in snap.get("changes") or []:
         if c.get("key") == change_key:
-            return (c.get("where") or {}).get("worktree")
+            return c
     return None
+
+
+def snapshot_worktree(change_key):
+    """수집기 스냅숏에서 그 change 의 작업 트리(도구가 채팅 답을 record.md 에 남길 때)."""
+    return ((snapshot_change(change_key) or {}).get("where") or {}).get("worktree")
 
 
 # ---- 질문: 바꾸기 -------------------------------------------------------------------------------------
@@ -294,6 +352,8 @@ def qa_refusal(kind, item):
         return "거절: 이미 change 로 옮김(%s)" % (item.get("change") or "?")
     if item.get("class") == MK_CLASS and kind != "qa-ack":   # (v1.9) 홍보 항목은 확인함만 — 다시 하려면 그 change 에서
         return "거절: 마케팅 항목은 확인함만 받음"
+    if st == QS_FAILED and item.get("class") == TASK_CLASS and kind in ("qa-ack", "qa-followup"):
+        return None                                          # 못 한 단순 작업 — 까닭을 확인하거나 다시 요청한다
     if kind == "qa-ack":
         if st == QS_ACKED:
             return "거절: 이미 확인함(%s)" % short_time(item.get("ackAt"))
@@ -351,22 +411,24 @@ def _newest(items):
     return sorted(items, key=lambda x: (x.get("at") or "", x.get("id") or ""), reverse=True)
 
 
-def ask_row(a):
+def ask_row(a, qa=None):
+    from . import questions
     answered = a.get("answer") in DECISION_KO
-    return [a["id"], a.get("at") or "", a.get("from") or DEFAULT_FROM, a.get("change") or "",
+    return [a["id"], a.get("at") or "", a.get("from") or DEFAULT_FROM, ask_change(a, qa),
             ASK_KIND_KO.get(a.get("kind"), a.get("kind") or ""), a.get("title") or "",
             textutil.truncate_cell(a.get("body") or "", CELL_MAX), "예" if answered else "아니오", a.get("answer") or WAIT,
             a.get("answeredAt") or "", a.get("answeredBy") or "", textutil.truncate_cell(a.get("answerText") or "", CELL_MAX),
             a.get("handled") or HANDLE_WAIT, textutil.truncate_cell(a.get("result") or "", CELL_MAX), a.get("handledAt") or "",
-            roles.ROLE_KO.get(a.get("role"), a.get("role") or "")]
+            roles.ROLE_KO.get(a.get("role"), a.get("role") or ""),
+            questions.picked_cell(a), questions.auto_cell(a), questions.data_cell(a)]
 
 
-def ask_rows(data):
+def ask_rows(data, qa=None):
     """「승인 요청」 탭: 답 기다림(새것 먼저) → 나머지(새것 먼저)."""
     items = list((data or {}).get("items", {}).values())
     wait = [a for a in items if a.get("answer") == WAIT]
     rest = [a for a in items if a.get("answer") != WAIT]
-    return [ask_row(a) for a in _newest(wait) + _newest(rest)]
+    return [ask_row(a, qa) for a in _newest(wait) + _newest(rest)]
 
 
 def qa_related(q):
@@ -393,9 +455,9 @@ def qa_rows(data):
     return [qa_row(q) for q in _newest(wait) + _newest(rest)]
 
 
-def public(name, data):
+def public(name, data, qa=None):
     """스냅숏(미리 보기)에 싣는 목록 — 시트 줄과 같은 칸(머리 이름 → 값)."""
-    head, rows = (ASK_HEADER, ask_rows(data)) if name == ASKS else (QA_HEADER, qa_rows(data))
+    head, rows = (ASK_HEADER, ask_rows(data, qa)) if name == ASKS else (QA_HEADER, qa_rows(data))
     return [dict(zip(head, r)) for r in rows]
 
 

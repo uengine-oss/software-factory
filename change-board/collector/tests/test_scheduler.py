@@ -67,6 +67,7 @@ class ShapesTest(unittest.TestCase):
     def test_systemd_units(self):
         svc, tmr = scheduler.systemd_units()
         self.assertIn("Type=oneshot", svc)
+        self.assertIn("\nKillMode=process\n", svc)               # 회차가 끝나도 따로 띄운 채점기는 남는다
         self.assertIn(scheduler._sd_quote(scheduler.COLLECT, True), svc)
         self.assertIn('Environment="CHANGEBOARD_LABEL=%s"' % config.LAUNCHD_LABEL, svc)
         self.assertIn('Environment="PYTHONUTF8=1"', svc)

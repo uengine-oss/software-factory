@@ -113,7 +113,7 @@ class AutoProposeTest(Base):
         [line] = self.inbox()
         self.assertEqual(line, {
             "at": "2026-12-05T21:00:00+09:00", "kind": "propose", "key": "auto", "status": "received",
-            "result": "접수 — 저장소 배분 대기", "fp": fp, "who": "po@example.invalid", "source": "대시보드 · po",
+            "result": "접수 — 저장소 배분 대기", "fp": fp, "who": "po@example.invalid", "po": True, "source": "대시보드 · po",
             "review": False, "text": "",
             "attachments": [{"name": "음성 요청 2026-12-06 13-05.webm", "url": VOICE_URL, "kind": "audio",
                              "mime": "audio/webm", "seconds": 83}],
@@ -256,7 +256,7 @@ class RoundTripTest(Base):
             try:
                 run_once(repos, sheet_client=client, log=self.logs.append, now=T0)
                 info = dict((r[0], r[1]) for r in client.grid(TAB_INFO)[1:])
-                self.assertEqual((info["약속 판"], info["등록 저장소"]), ("1.9", "board"))
+                self.assertEqual((info["약속 판"], info["등록 저장소"]), ("1.44", "board"))
                 client.append_event("2026-12-06T13:05:00+09:00", "po@example.invalid", "auto", "propose", voice_only())
                 run_once(repos, sheet_client=client, log=self.logs.append, now=T0 + 60)
                 self.assertEqual(client.grid(TAB_EVENTS)[1][6], "접수 — 저장소 배분 대기")

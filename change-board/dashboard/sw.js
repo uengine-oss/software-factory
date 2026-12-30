@@ -5,7 +5,7 @@
 /* eslint-env serviceworker */
 'use strict'
 const VERSION = '__CB_VERSION__'
-const PREFIX = 'change-board-'
+const PREFIX = 'software-factory-'
 const CACHE = PREFIX + VERSION
 const SHELL = __CB_SHELL__
 const BASE = new URL('./', self.location).pathname

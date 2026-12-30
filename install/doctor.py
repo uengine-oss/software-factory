@@ -90,7 +90,7 @@ def check_prereqs():
     need = [("claude", "Claude Code", "https://code.claude.com/docs/en/setup 에서 설치(Windows: irm https://claude.ai/install.ps1 | iex)"),
             ("git", "저장소 · 작업 트리", "git 2.38 이상 설치(Windows: winget install Git.Git)"),
             ("node", "대시보드 빌드 · 시험 · 녹화", "Node 20 이상 설치(Ubuntu/Debian: NodeSource · Windows: winget install OpenJS.NodeJS.LTS)"),
-            ("openspec", "change 만들기 · archive", "npm i -g @fission-ai/openspec")]
+            ("openspec", "change 만들기 · archive", "npm i -g @fission-ai/openspec@1.3.1")]
     say("통과", "python", "%s %d.%d.%d — 수집기 · change 도구" % ((PYC,) + tuple(sys.version_info[:3])))
     for cmd, what, fix in need:
         if have(cmd):
@@ -259,7 +259,7 @@ def check_tools():
     head("4. change 도구")
     tools = os.path.join(ROOT, ".claude", "tools", "change")
     bad = []
-    for f in ("_env.sh", "new-change.sh", "review-request.sh", "watch.sh", "ask.sh", "qa.sh"):
+    for f in ("_env.sh", "new-change.sh", "review-request.sh", "watch.sh", "check.sh", "ask.sh", "qa.sh", "spec-check.sh", "video.sh"):
         p = os.path.join(tools, f)
         if not os.path.exists(p):
             bad.append(f + " 없음")
@@ -270,7 +270,7 @@ def check_tools():
         with open(p, "rb") as fh:
             if b"\r\n" in fh.read():
                 bad.append(f + " 줄바꿈이 CRLF(git 의 autocrlf — docs/tutorial/13)")
-    for f in ("attach.py", "transcribe.py"):
+    for f in ("attach.py", "transcribe.py", "spec-check.py"):
         p = os.path.join(tools, f)
         if not os.path.exists(p):
             bad.append(f + " 없음")
@@ -280,7 +280,7 @@ def check_tools():
             bad.append(f + " 문법 오류")
     # (보드 v1.8 · v1.8.1) 승인 요청 · 질문 큐와 버림 정리 도구 — 몸통은 change-board/tools/, ask.sh · qa.sh 가 부른다
     btools = os.path.join(ROOT, "change-board", "tools")
-    for f in ("ask.py", "qa.py", "sweep-dropped.py", "restore-dropped.py"):
+    for f in ("ask.py", "qa.py", "sweep-dropped.py", "restore-dropped.py", "preflight.py", "same-issue.py", "constitution.py", "impact-level.py", "wait.py", "prior.py", "prompts.py", "spec.py"):
         p = os.path.join(btools, f)
         if not os.path.exists(p):
             bad.append("change-board/tools/" + f + " 없음")
@@ -296,7 +296,7 @@ def check_tools():
     if bad:
         say("실패", "change 도구", " · ".join(bad))
     else:
-        say("통과", "change 도구", "new-change · review-request · watch · ask · qa · attach · transcribe")
+        say("통과", "change 도구", "new-change · review-request · watch · check · spec-check · ask · qa · attach · transcribe")
     skills = os.path.join(ROOT, ".claude", "skills")
     lack = [s for s in ("change-board", "software-factory", "tech-spike") if not os.path.isfile(os.path.join(skills, s, "SKILL.md"))]
     if lack:
@@ -345,8 +345,8 @@ def check_board(env):
         except (OSError, ValueError):
             continue
     if not tok:
-        say("사람", "구글 연결", "토큰이 없음",
-            "사람: Google Cloud 콘솔에서 Sheets · Drive API 켜기 → OAuth 클라이언트(데스크톱 앱) JSON 내려받기 → "
+        say("선택", "구글 연결", "연결하지 않음 — 이 컴퓨터의 대시보드(dashboard.py open)로 요청 · 검수를 모두 할 수 있음",
+            "여럿이 보거나 파일 · 음성을 첨부하려면 사람: Google Cloud 콘솔에서 Sheets · Drive API 켜기 → OAuth 클라이언트(데스크톱 앱) JSON 내려받기 → "
             + PYC + " change-board/collector/auth.py login --client-json <JSON> 을 돌리면 열리는 브라우저에서 「허용」")
         return config
     say("통과", "구글 연결", "토큰 있음(%s)" % ("이 작업 공간" if tok == config.TOKEN_FILE else "원본 폴더에서 읽기만 — 첫 사용 때 사본"))
@@ -454,8 +454,7 @@ def check_repos(config):
     if not config:
         return []
     if not os.path.exists(config.REPOS_FILE):
-        say("실패", "repos.json", "없음(%s)" % config.REPOS_FILE,
-            "cp change-board/collector/repos.example.json change-board/collector/repos.json 뒤 고치기(또는 CHANGEBOARD_REPOS)")
+        say("실패", "저장소", "등록한 저장소가 없음(%s)" % config.REPOS_FILE, "bash install/setup.sh go (연습용) 또는 bash install/setup.sh repo <경로>")
         return []
     raw = open(config.REPOS_FILE, encoding="utf-8").read()
     if PH_ANY.search(raw.split('"repos"', 1)[-1]):
@@ -570,6 +569,9 @@ def check_dashboard(config):
     head("8. 대시보드")
     if not config:
         return
+    rc, out = run([sys.executable, os.path.join(ROOT, "change-board", "collector", "dashboard.py"), "status"])
+    say("통과" if rc == 0 else "선택", "이 컴퓨터의 대시보드", out.strip().splitlines()[0] if out.strip() else "꺼져 있음",
+        "" if rc == 0 else PYC + " change-board/collector/dashboard.py open")
     build = os.path.join(ROOT, "change-board", "dashboard", "tools", "build.mjs")
     if QUICK or not have("node"):
         say("선택", "대시보드 빌드", "건너뜀(--quick)" if QUICK else "node 가 없음")
@@ -585,7 +587,7 @@ def check_dashboard(config):
             say("경고", "미리 보기판", "스냅숏이 없어 건너뜀")
         cid = os.environ.get("CHANGEBOARD_CLIENT_ID")
         if not cid:
-            say("사람", "배포판", "CHANGEBOARD_CLIENT_ID 가 없음 — 회사 로그인으로 여는 대시보드를 쓰려면 필요",
+            say("선택", "배포판", "CHANGEBOARD_CLIENT_ID 가 없음 — 여럿이 로그인해 여는 대시보드를 쓸 때만 필요",
                 "사람: Google Cloud 에서 OAuth 클라이언트(웹 애플리케이션 · 승인된 JavaScript 원본 = 대시보드 주소)를 만들어 ID 를 알려 줌 → "
                 + PYC +" install/envset.py CHANGEBOARD_CLIENT_ID=<ID>")
         else:
@@ -597,6 +599,25 @@ def check_dashboard(config):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# ---------------------------------------------------------------- 7b. 코드 · 스펙 그래프(선택)
+def check_code_graph():
+    head("7b. 코드 · 스펙 그래프(선택)")
+    cg = os.path.join(ROOT, "change-board", "tools", "code-graph", "bin", "code-graph")
+    if not os.path.isfile(cg):
+        say("선택", "코드 그래프", "도구가 없음(change-board/tools/code-graph) — 안 써도 됨")
+        return
+    install = PYC + " change-board/tools/code-graph/install.py  (또는 bash install/install.sh --with-code-graph)"
+    env = dict(os.environ)
+    env.setdefault("PYTHONIOENCODING", "utf-8")
+    rc, out = run([sys.executable, cg, "status"], timeout=60, env=env)
+    if rc == 0:
+        say("통과", "코드 그래프", "code-graph status 가 돎")
+    elif rc == 3:
+        say("경고", "코드 그래프", "설치는 됐지만 아직 그래프가 없음", PYC + " change-board/tools/code-graph/bin/code-graph build")
+    else:
+        say("경고", "코드 그래프", "설치되지 않았거나 status 가 안 돎(안 써도 됨)", install)
+
+
 def main():
     check_prereqs()
     env = check_env()
@@ -606,6 +627,7 @@ def main():
     check_deploy(config)
     repos = check_repos(config)
     check_runtime(config, repos)
+    check_code_graph()
     check_dashboard(config)
     n = {k: sum(1 for r in RESULTS if r["level"] == k) for k in ("통과", "경고", "실패", "사람", "선택")}
     if AS_JSON:
@@ -613,7 +635,7 @@ def main():
     else:
         print("\n합계: 통과 %(통과)d · 경고 %(경고)d · 실패 %(실패)d · 사람 %(사람)d · 선택 %(선택)d" % n)
         if n["실패"] or n["사람"]:
-            print("남은 일: [실패] 는 Claude 가 고칠 수 있는 것, [사람] 은 사람만 할 수 있는 것(설치 스킬 software-factory 이 차례로 안내)")
+            print("남은 일: [실패] 는 Claude 가 고칠 수 있는 것, [사람] 은 사람만 할 수 있는 것(설치 스킬 software-factory 이 차례로 안내) · 다음 할 일 하나만: bash install/setup.sh")
     return 1 if (n["실패"] or n["사람"]) else 0
 
 

@@ -15,14 +15,14 @@ CONTRACT_V1 = ["key", "저장소", "이름", "제목", "단계", "만든 때", "
 
 
 def change(key="lite/a", stage="검수 대기", **kw):
-    c = {"key": key, "repo": "example-org/process-gpt-lite", "repoShort": key.split("/")[0], "name": key.split("/")[1],
+    c = {"key": key, "repo": "example-org/shop-app", "repoShort": key.split("/")[0], "name": key.split("/")[1],
          "title": "제목 " + key, "stage": stage, "createdAt": "2026-12-05T20:33:00+09:00",
          "updatedAt": "2026-12-05T21:00:00+09:00", "request": "> 요청",
          "where": {"worktree": os.path.join(config.HOME, "wt", key), "branch": "feat/x", "dirty": 2, "dirtyAll": 7, "ahead": 1},
          "pr": {"number": 222, "url": "https://github.com/o/r/pull/222", "state": "OPEN", "draft": False,
                 "mergeable": "CONFLICTING", "ci": "SUCCESS", "mergedAt": None},
          "docs": {"proposal": True, "design": True, "specs": ["room-rules", "turn-plan"], "tasks": [20, 23], "record": True},
-         "videos": [{"id": "gU5D-hC0Xis", "label": "데모"}, {"id": "5271srDCxxE", "label": ""}],
+         "videos": [{"id": "dEmoAAA-0_1", "label": "데모"}, {"id": "eXplAAA-0_2", "label": ""}],
          "archivedAt": None, "sources": ["worktree", "pr"]}
     c.update(kw)
     return c
@@ -51,7 +51,7 @@ class RowShapeTest(unittest.TestCase):
         self.assertEqual(row["PR 상태"], "OPEN · 충돌")
         self.assertEqual(row["문서"], "proposal · design · specs(room-rules, turn-plan) · tasks · record")
         self.assertEqual(row["진행"], "20/23")
-        self.assertEqual(row["영상"], "gU5D-hC0Xis 데모\n5271srDCxxE")
+        self.assertEqual(row["영상"], "dEmoAAA-0_1 데모\neXplAAA-0_2")
         self.assertEqual((row["미커밋"], row["안 올린 커밋"], row["미커밋(작업 트리 전체)"]), (2, 1, 7))
         self.assertEqual((row["계획 검토"], row["승인"]), ("", ""))
         r = dict(zip(HEADERS[TAB_CHANGES], sheet.change_row(change(planReview=True, approvals={
@@ -70,10 +70,10 @@ class RowShapeTest(unittest.TestCase):
         self.assertEqual(rows["단계별 수"], "구현 중 1 · 검수 대기 1")          # (v1.5) 흐름 순서
         self.assertEqual(rows["약속 판"], "1.25")
         self.assertEqual(rows["등록 저장소"], "")
-        repos = [{"short": "lite", "repo": "example-org/process-gpt-lite"}, {"short": "board", "repo": None},
-                 {"short": "pgpt", "repo": "example-org/process-gpt"}]
+        repos = [{"short": "lite", "repo": "example-org/shop-app"}, {"short": "board", "repo": None},
+                 {"short": "shop", "repo": "example-org/shop"}]
         rows = sheet.info_rows([change()], "mac", "T1", "T0", repos)
-        self.assertEqual(rows[-1], ["등록 저장소", "lite=example-org/process-gpt-lite · board · pgpt=example-org/process-gpt"])
+        self.assertEqual(rows[-1], ["등록 저장소", "lite=example-org/shop-app · board · shop=example-org/shop"])
         self.assertEqual([r[0] for r in rows], ["마지막 수집 시각", "마지막 반영 시각", "수집한 맥", "수집기 판", "change 수", "단계별 수",
                                                 "약속 판", "등록 저장소"])
 

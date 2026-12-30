@@ -1,0 +1,71 @@
+/* (v1.43 · effort-estimate-ui-first) 예상 시간 · 모델과 생각 깊이 · 화면 시안. 늘림 = 주황 · 줄임 = 파랑(글자로도 몇 배인지 늘 함께) */
+.pill.ef-pill { font-variant-numeric: tabular-nums; }
+.ef-pick { border: 1px solid var(--line); border-radius: 12px; padding: 0 12px; }
+.ef-pick summary { padding: 11px 0; cursor: pointer; font-size: 13.5px; font-weight: 600; }
+.ef-pick summary .ef-sum { font-weight: 400; color: var(--ink-2); margin-left: 4px; }
+.ef-pick > p { margin: 8px 0 12px; }
+.ef-sels { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.ef-sels select { width: 100%; min-width: 0; }
+.ef-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
+.ef-box > .btn { justify-self: start; }
+.ef-top { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.ef-top > p { flex: 1 0 100%; }
+.ef-stat { display: grid; gap: 2px; }
+.ef-l { font-size: 12px; color: var(--ink-2); }
+.ef-big { font-size: 22px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; }
+.ef-s { font-size: 12.5px; color: var(--ink-2); }
+.ef-sim { list-style: none; margin: 0; padding: 0; display: grid; }
+.ef-sim li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.ef-simt { min-width: 0; overflow-wrap: anywhere; }
+.ef-simt .wt-link { text-align: left; font-size: 13px; }
+.ef-simw { grid-column: 1 / -1; color: var(--ink-2); font-size: 12.5px; overflow-wrap: anywhere; }
+.ef-kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 13px; }
+.ef-kv dt { color: var(--ink-2); }
+.ef-kv dd { margin: 0; overflow-wrap: anywhere; }
+.ef-h { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.ef-pics { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0 6px; }
+.ef-pic { flex: 0 1 auto; display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); text-decoration: none; max-width: 300px; min-width: 120px; }
+.ef-pic img { height: 170px; width: 100%; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
+.ef-pic span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ef-pic:focus-visible, .ef-dot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
+.va-tile.ef-tile { cursor: default; }
+.va-tile.ef-tile:hover { background: transparent; }
+#efBody .va-kpi { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 18px; }
+.ef-parts thead th:nth-child(3) { text-align: right; }
+.ef-parts thead th:nth-child(4) { padding-left: 10px; }
+.ef-band { fill: var(--blue); opacity: .08; }
+.ef-diag { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.ef-mark { fill: var(--blue); stroke: var(--surface); stroke-width: 1.5; }
+.ef-hit { fill: transparent; }
+.ef-dot { cursor: pointer; }
+.ef-dot:hover .ef-mark, .ef-dot:focus .ef-mark { r: 6; }
+.ef-parts { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ef-parts th { text-align: left; font-weight: 400; padding: 5px 6px 5px 0; }
+.ef-parts thead th { font-size: 11.5px; color: var(--ink-2); border-bottom: 1px solid var(--line); }
+.ef-parts td { padding: 5px 0 5px 10px; white-space: nowrap; }
+.ef-parts td.num { text-align: right; }
+.ef-parts td.ef-bar { position: relative; width: 34%; padding: 0; background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat; }
+.ef-bar i { position: absolute; top: 50%; height: 10px; margin-top: -5px; min-width: 2px; }
+.ef-bar .is-up { background: var(--orange); border-radius: 0 4px 4px 0; }
+.ef-bar .is-down { background: var(--blue); border-radius: 4px 0 0 4px; }
+.ef-help { font-size: 12px; color: var(--ink-2); }
+.ef-left { margin: 10px 0 0; padding-left: 18px; font-size: 12.5px; line-height: 1.6; color: var(--ink-2); }
+@media (max-width: 480px) { .ef-parts td.ef-bar { width: 22%; } .ef-big { font-size: 20px; } }
+/* (v1.44 · effort-remaining-ring) 남은 시간과 링 — 남은 만큼 찬 파란 고리 · 멈춤 = 회색 고리와 두 막대 · 넘김 = 넘친 만큼 굵은 붉은 띠와 느낌표 */
+.ef-pill { height: auto; min-height: 20px; white-space: normal; text-align: left; }
+.ef-pill:not(.is-before) { min-height: 26px; border-radius: 13px; }
+.pill .ef-ring { width: 22px; height: 22px; flex: none; margin-left: -5px; }
+.ef-now { flex: 1 0 100%; display: flex; align-items: center; gap: 14px; min-width: 0; }
+.ef-now > .ef-ring { flex: none; }
+.ef-now[hidden], .ef-pill[hidden], .is-before .ef-ring { display: none; }
+.ef-ring { fill: none; stroke-width: 5; color: var(--blue); }
+.ef-pill .ef-ring { stroke-width: 6; }
+.ef-rt { stroke: var(--gray-bar); opacity: .35; }
+.ef-ra { stroke: currentColor; transition: stroke-dasharray .6s ease; }
+.ef-rp, .ef-rx { stroke: currentColor; stroke-width: 3.6; display: none; }
+.is-stop .ef-ring { color: var(--ink-2); }
+.is-over .ef-ring { color: var(--crit); }
+.is-over .ef-ra { stroke-width: 8; }
+.ef-w { white-space: nowrap; }
+.is-stop .ef-rp, .is-over:not(.is-stop) .ef-rx { display: inline; }
+.ef-pill.is-over { background: var(--crit-soft); color: var(--ink); }

@@ -1,0 +1,48 @@
+/* (v1.39) 프롬프트와 호출 흐름 — 색은 index.html 의 변수만 쓴다. */
+.pm-box { margin: 14px 0 4px; padding: 2px 14px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.pm-box > .sec-title { margin-top: 10px; flex-wrap: wrap; }
+.pm-feat + .pm-feat, .pm-run { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pm-h { margin: 0 0 4px; font-size: 14px; } .pm-h .small { font-weight: 400; }
+.pm-note { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+.pm-hint { margin: 6px 0 0; }
+.pm-lacks .doc-msg { padding: 8px 0 0; }
+.pm-lacks ul { margin: 4px 0 10px; padding-left: 20px; font-size: 12.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.pm-names { margin: 6px 0 0; padding-left: 22px; font-size: 13.5px; line-height: 1.7; }
+.pm-flow { overflow-x: auto; padding: 14px; border-radius: 10px; background: var(--surface-2); }
+.pm-grid { position: relative; display: grid; gap: 34px; min-width: min-content; }
+.pm-wires { position: absolute; inset: 0; pointer-events: none; overflow: visible; } .pm-wires path { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-linejoin: round; }
+.pm-row { position: relative; display: flex; justify-content: center; align-items: stretch; gap: 12px; }
+.pm-node { flex: 0 1 230px; min-width: 124px; display: grid; align-content: start; gap: 4px; padding: 10px 12px; border: 1px solid var(--axis); border-radius: 10px; background: var(--surface); color: var(--ink); text-align: left; font: inherit; font-size: 12.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.pm-node.call { cursor: pointer; } .pm-node.call:hover { border-color: var(--blue); }
+.pm-node[aria-expanded="true"] { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+.pm-node.person { border-style: dashed; border-radius: 20px; background: transparent; }
+.pm-n-top { display: flex; min-height: 20px; } .pm-n-name { font-size: 13.5px; }
+.pm-n-when { color: var(--ink-2); } .pm-n-retry { color: var(--ink-2); font-size: 11.5px; }
+.pm-panel { margin-top: 10px; padding: 12px 14px 14px; border: 1px solid var(--blue); border-radius: 10px; } .pm-panel[hidden] { display: none; }
+.pm-h5 { margin: 0 0 6px; font-size: 14px; } .pm-box h6 { margin: 0 0 4px; font-size: 12.5px; color: var(--ink-2); font-weight: 600; } .pm-box .pm-h6 { margin-top: 14px; }
+.pm-kv { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 3px 12px; margin: 0; font-size: 13px; line-height: 1.55; } .pm-kv dt { color: var(--ink-2); } .pm-kv dd { margin: 0; overflow-wrap: anywhere; }
+.pm-io { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; } .pm-io > div { min-width: 0; padding: 10px 12px; border-radius: 9px; background: var(--surface-2); font-size: 13px; line-height: 1.55; }
+.pm-io ul { margin: 0; padding-left: 18px; } .pm-io li + li { margin-top: 4px; } .pm-io p { margin: 0 0 4px; }
+.pm-limit { display: block; margin: 0; font-size: 12.5px; color: var(--ink-2); }
+.pm-path { font-size: 12px; overflow-wrap: anywhere; }
+.pm-t-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 8px 0 6px; }
+.pm-seg button { height: 26px; font-size: 12.5px; } .pm-seg { margin: 2px 0 6px; }
+.pm-text { margin: 0; max-height: 420px; overflow: auto; overscroll-behavior: contain; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); color: var(--ink); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pm-text.diff > span { display: block; padding: 0 4px; } .pm-ins { background: color-mix(in srgb, var(--green) 14%, transparent); } .pm-del { background: var(--crit-soft); } .pm-gap { color: var(--ink-3); }
+.pm-fold { margin-top: 6px; } .pm-fold > summary { cursor: pointer; padding: 4px 0; color: var(--blue-ink); }
+.pm-panel > .btn { margin-top: 10px; }
+.pm-run-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 8px; font-size: 13px; }
+.pm-run-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; } .pm-run-list > li + li { border-top: 1px solid var(--line); } .pm-run-list > li.hit { box-shadow: inset 3px 0 0 var(--blue); }
+.pm-run-list summary { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(80px, 1fr) 150px; align-items: center; gap: 12px; padding: 8px 12px; cursor: pointer; font-size: 12.5px; list-style: none; } .pm-run-list summary::-webkit-details-marker { display: none; } .pm-run-list summary:hover { background: var(--surface-2); }
+.pm-s-name { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 6px; min-width: 0; overflow-wrap: anywhere; } .pm-s-name b { font-weight: 600; min-width: 0; }
+.pm-bar { position: relative; height: 10px; border-radius: 5px; background: var(--surface-3); } .pm-bar i { position: absolute; top: 0; bottom: 0; border-radius: 5px; background: var(--blue); } .pm-bar i.cut { background: var(--warn); } .pm-bar i.error { background: var(--crit); }
+.pm-s-num { display: grid; justify-items: end; font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.pm-s-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 4px 12px 14px; } .pm-s-body p { margin: 0; } .pm-s-why { font-size: 13px; color: var(--crit); }
+li[data-status="cut"] .pm-s-why { color: var(--warn-ink); }
+.pm-msgs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; } .pm-role { display: block; margin-bottom: 3px; font-size: 11.5px; color: var(--ink-2); }
+@media (max-width: 640px) {
+  .pm-box { padding: 2px 10px 10px; } .pm-flow { padding: 10px; } .pm-row { gap: 8px; } .pm-node { padding: 9px 10px; min-width: 116px; }
+  .pm-io { grid-template-columns: minmax(0, 1fr); } .pm-panel { padding: 10px 10px 12px; } .pm-text { max-height: 60vh; }
+  .pm-run-list summary { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; } .pm-bar { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (pointer: coarse) { .pm-seg button { height: 36px; } .pm-fold > summary { padding: 10px 0; } .pm-panel > .btn { min-height: 36px; } }

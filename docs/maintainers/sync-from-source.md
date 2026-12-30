@@ -13,7 +13,7 @@
 | `~/.claude/skills/tech-spike/`(보드 v1.8 「추가 연구」) | `.claude/skills/tech-spike/` | 복사 → 「tech-spike — 일반화한 곳」 다시 적용 |
 | (원본에 없음) | `.claude/tools/change/_env.sh` · `watch.sh` | 템플릿에서 새로 씀 — 원본 감시 스크립트(작업 보드 시절)를 change 보드 `inbox.jsonl` · `collector.log` 용으로 |
 | 원본 오케스트레이터가 따르는 절차(메모리 · 대화로 굳어진 것) | `.claude/skills/change-board/` | 템플릿에서 새로 씀 — 원본 메모리 change-first-requests · change-review-roles · merge-on-review 를 절차로 |
-| (원본에 없음) | `.claude/skills/software-factory/` · `install/doctor.py` · `doctor.sh` · `envset.py` | 템플릿에서 새로 씀 |
+| (원본에 없음) | `.claude/skills/software-factory/` · `install/setup.py` · `install/doctor.py` · `doctor.sh` · `envset.py` | 템플릿에서 새로 씀 |
 | `~/.claude/skills/feature-ship-studio` · `screen-review-ship` · `worktree-cleanup` · 그 밖의 스킬 | `.claude/skills/<같은 이름>/` | 본문을 견주어 바뀐 절만 옮긴다(회사 값 → `<YOUR_…>`, 작업 보드 · 시트 흐름 → change 흐름) |
 | 원본 자동 메모리(`~/.claude/projects/<원본 작업 공간>/memory/*.md`) | `.claude/memory/` | 일하는 규칙만 골라 일반화 — 날짜 · 회사 · 제품 · 사람 이름을 빼고 사용자 말은 「사람이 정한 규칙」 꼴로, 그 회사의 사건 · 결정 번호 · 유튜브 ID 는 빼고 `MEMORY.md` 색인을 고친다 |
 | 공개 교재 「일하는 방식」(https://www.uengine.org/docs/ai-dev-pipeline/) | `docs/tutorial/` | 복사하지 않는다 — 이식 튜토리얼은 따로 쓰고, 자세한 설명은 링크로 |
@@ -64,7 +64,7 @@
 | `collector/changeboard/filelock.py` | 파일 잠금 — POSIX `fcntl.flock` · Windows `msvcrt.locking`(첫 1바이트), 잠금 파일은 `a+` 로 연다 |
 | `collector/changeboard/scheduler.py` | 1분마다 — macOS launchd · Linux systemd 사용자 타이머(없으면 crontab) · Windows 작업 스케줄러(XML · pythonw · `run`), 깨우기 명령(`kick_cmd`), `describe()`(doctor 가 씀) |
 | `collector/changeboard/privacy.py` | 화면 · 로그의 구글 문서 주소 가림(원본에도 넣음 — `status` 가 시트 주소를 찍지 않게) |
-| `collector/changeboard/textio.py` | Windows 에서 stdout · stderr 를 UTF-8 로 · 하위 파이썬에 `PYTHONUTF8`(`changeboard/__init__.py` 가 한 번 부름 — 맥 · 리눅스는 그대로) |
+| `collector/changeboard/textio.py` | Windows 에서 stdout · stderr 를 UTF-8 로 · 하위 파이썬에 `PYTHONUTF8` · 읽는 중인 파일 바꾸기를 잠깐 되풀이(`changeboard/__init__.py` 가 한 번 부름 — 맥 · 리눅스는 그대로) |
 | `collector/schedule.py` | 명령 `install [--via …] [--print] · uninstall · status · run [--env …] · loop` |
 | `collector/launchd.py` | 옛 이름 — 같은 명령(`plist_dict` 도 그대로) |
 | `collector/tests/test_scheduler.py` | 위 넷의 시험(가짜 crontab · 가짜 msvcrt · 다른 프로세스 잠금) |
@@ -77,6 +77,7 @@
 - `discard.Procs`: `ps` · `lsof` 가 없는 리눅스는 `/proc`(명령줄 · cwd · 열린 파일)로. Windows 는 볼 수 없어 지우지 않는다(그대로).
 - `gitlocal.list_worktrees` · `discard` 작업 트리 목록: 경로를 `os.path.normpath`(Windows 의 `C:/…` → `C:\…`). `sheet.short_path` · `deployplan._home`: `os.sep` 도.
 - `discard` 되살리기 안내 · doctor 안내 글: `scheduler.py_cmd()`(Windows `python`).
+- (2026-12-29 Windows CI) 모델을 부르는 도구: 환경 만들기를 `judge.clean_env` 하나로(조사 `tools/scout/run.py` · 아키텍처 `atlas.py` 가 `pwd` 를 쓰지 않게), 명령 글 나누기를 `judge.split_cmd` 로(역슬래시 경로), `tools/constitution.py` 의 change 폴더 찾기에 `os.sep`. 시험은 `helpers.stop_group` · `helpers.BASH` 를 쓰고, 권한 비트와 진행 훅은 Windows 에서 보지 않는다(훅을 설치하지 않으므로). `textio.patient_replace()` 가 `os.replace` 를 잠깐 되풀이한다 — 대시보드가 읽는 동안 수집기가 같은 파일을 바꿔 쓰는 경우. 진행 보고와 inbox 의 줄 덧붙이기는 `filelock.appending()` 으로 차례를 세운다(Windows 의 `O_APPEND` 는 나뉘어 돌아 함께 쓰면 줄이 사라진다).
 - (Windows CI 가 찾은 것 — 공개 저장소 PR #1) `changeboard/__init__.py` 가 `textio.utf8_stdio()` 를 부름 · `gh` 는 `shutil.which("gh")`(actions · github) ·
   `gitlocal.read_text` 가 CRLF 를 LF 로 · record.md 경로는 `os.path.normpath`(events · queues) · record.md · 승인 요청 줄은 `newline="\n"` · 운영 SQL 사본은 `newline=""` ·
   openspec 출력의 CRLF 를 LF 로 · `discard.fkey`(긴 경로 머리) · `PathIndex` · 명령줄 경로는 `os.path.isabs` · `discard.tilde` · `sheet.short_path` 는 `/` 로 보임.
@@ -130,26 +131,36 @@ done
 
 ## 다시 맞추는 법(change 보드)
 
-템플릿 `change-board/` = 원본 보드의 지난 기준 커밋 + 위 일반화다. 그래서 파일마다 3-way 병합하면 일반화는 남고 원본의 새 변경만 들어온다:
+`maintainers/sync.py` 가 파일마다 3-way 로 합친다. 템플릿 `change-board/` = 원본의 지난 기준 커밋 + 일반화이므로, 기준과 새 판에 **같은 글자 바꾸기**를 먼저 한 뒤 합치면 일반화는 남고 원본의 새 변경만 들어온다.
 
 ```bash
-SRC=<원본 보드 저장소>; TPL=change-board; BASE=<지난 기준 커밋>; TO=<원본 main>
-cd "$SRC" && git diff --name-status "$BASE" "$TO" | grep -v dashboard/shots/      # 바뀐 파일 · 새 파일
-#   바뀐 파일(M): git show $BASE:<f> > base; git show $TO:<f> > theirs; git merge-file -L template -L base -L source <템플릿 f> base theirs
-#   새 파일(A): 그대로 복사 → 위 표의 일반화(경로 · 라벨 · 도메인 · 원본 저장소 약칭)
-grep -rnE '<원본 회사 이름>|/Users/|<원본 라벨>|<원본 도메인>' "$TPL"           # 남은 원본 값
+python3 maintainers/sync.py --src <원본 보드 저장소> plan    # 바뀐 파일 · 새 파일 · 빼는 파일(아무것도 바꾸지 않음)
+python3 maintainers/sync.py --src <원본 보드 저장소> apply   # 합치기 — 충돌은 파일 안에 표시로 남음
+python3 maintainers/sync.py check                            # 남은 충돌 표시 찾기
+python3 maintainers/sync.py --src <원본 보드 저장소> mark    # 끝났으면 기준 커밋을 옮김(maintainers/sync-map.json)
+python3 maintainers/leakcheck.py --strict                    # 새는 값 — 회사 · 고객 · 사람 이름, 메일, 시트 · 드라이브 주소, 이 컴퓨터 경로, 키 꼴
+gitleaks dir . -c .gitleaks.toml --redact                    # 비밀값 — 가림 시험의 가짜 값만 넘긴다
 ```
+
+- `maintainers/sync-map.json`: 기준 커밋 · 짝 폴더 · 빼는 파일 · 글자까지 같아야 하는 파일. 원본에 새로 생긴 회사 전용 파일은 `exclude` 에 더한다.
+- `maintainers/private/`(비공개 사본에만 — 공개 저장소의 `.gitignore` 에 있음): `replace.json`(원본 글자 → 일반화한 글자)과 `names.txt`(새면 안 되는 이름). **실제 이름 목록은 공개 저장소에 두지 않는다** — 목록 자체가 새는 값이다.
+  이 폴더가 없으면 `leakcheck.py` 는 누구나 볼 수 있는 규칙만 보고, `--strict` 는 멈춘다.
+- 허용한 것은 `maintainers/leak-allow.json` 에 까닭과 함께.
 
 충돌은 대개 일반화한 줄과 원본이 함께 고친 줄이다 — 원본의 새 내용을 받고 그 줄에 일반화를 다시 적용한다.
 
-## 다시 맞출 것(이 판을 만든 뒤 원본에서 바뀐 것)
+## 지금 판의 기준
 
-이 판은 원본 보드 main `de17c80`(약속 v1.9 — v1.7 누적 승인 · v1.8 승인 요청 · 질문 큐 · 추가 연구 · v1.8.1 버림 = 지우기 · 끝난 작업 트리는 저장소마다 최근 5개 · v1.9 종료 change 의 「마케팅 · 홍보」)를 기준으로 했다.
-그 앞 판의 기준은 `052bb26`(v1.6), 중간 기준은 `2a22afc`(v1.8.1)였다. 그 위에 2026-12-19 운영체제별 실행 고침(위 「운영체제별 실행」)만 더했다.
-원본 보드 main 은 그 뒤로 더 나갔다(약속 v1.10 ~ v1.18 — 같은 이슈 · 마일스톤 · 계획 검토 생략 · 조사 에이전트 · 아키텍처 점검 등). 아직 다시 맞추지 않았다 — 「다시 맞추는 법」대로 3-way 로 맞춘다.
+원본 보드 약속 v1.44(기준 커밋은 `maintainers/sync-map.json` 의 `base`). 이 판에서 템플릿만의 것으로 더한 것:
 
-- v1.9 홍보 항목(블로그 · 메인 카드 · 쇼츠 · 제품 페이지)은 원본 회사 사이트 구성을 따른 약속 낱말이라 코드는 그대로 두고, CONTRACT 「마케팅 · 홍보」 머리와 `change-board` 스킬에 「선택 단계 — 쓰지 않는 작업 공간은 홍보 안 함 · qa.sh fail」을 적었다.
-원본 보드 main 이 이 커밋보다 앞서거나, 원본 스킬 · 메모리의 수정 시각이 이 문서 커밋보다 늦으면 위 표에 따라 다시 비교하고 여기에 적는다.
+| 곳 | 원본 | 템플릿 |
+|---|---|---|
+| 이 컴퓨터의 대시보드 | 다른 앱에 끼워 쓰는 출처(`dashboard/local.js`) | `collector/dashboard.py` · `collector/changeboard/localdash.py` · `dashboard/localhost.js` — 구글 없이 요청 · 검수 |
+| 로컬 사건 길 | PO 의 단추 여덟 가지 | 이 컴퓨터의 주인이 세 역할을 모두 맡음(`roles.LocalGate`), 새 요청 · 문서 승인까지 |
+| 초기 설정 안내 | 없음 | `install/setup.py` · `setup.sh` |
+| 저절로 모델을 부르는 일 | 켜져 있음 | 가치 · 예상 시간 · 질문 동기화는 `.env` 에서 켰을 때만 |
+| 조사 · 점검의 제품 목록과 원칙 | 코드 안 | `<설정 폴더>/products.md` · `scout/arch-rules/example.md` · `constitutions/example.md` |
+| 요청 첨부의 저절로 지우기 | 있음(다른 도구의 드라이브 연결) | 없음 — 작업 공간 밖의 연결을 쓰지 않는다 |
 
 ### 가져오지 않은 것
 

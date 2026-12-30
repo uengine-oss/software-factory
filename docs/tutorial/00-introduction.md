@@ -12,7 +12,7 @@
 |---|---|---|
 | 요청 1건 = change 1건 | 요청 번호를 따로 두지 않습니다. `openspec/changes/<이름>/` 폴더가 곧 요청입니다. 그 안에 proposal(원문 + 해석) · 스펙 델타 · design · tasks · record가 쌓이고, Accept 뒤에는 archive 폴더째 기본 브랜치에 남습니다 | 제품 저장소 |
 | 오케스트레이터 | 채팅 세션 하나가 요청을 change로 만들고, 작업 트리에서 구현한 뒤 「검수 대기」에 올립니다. 병합은 하지 않습니다 | 스킬 `change-board` |
-| 소프트웨어 공장 | 수집기가 1분마다 저장소의 change 폴더를 읽어 구글 시트에 쓰고, 대시보드가 그 시트를 보여 줍니다. 사람이 대시보드에서 누른 것(승인 · Accept · 피드백)은 사건이 되어 오케스트레이터에게 전달됩니다 | `change-board/` |
+| 소프트웨어 공장 | 수집기가 1분마다 저장소의 change 폴더를 읽고 대시보드가 보여 줍니다. 혼자면 이 컴퓨터의 대시보드, 여럿이면 구글 시트를 연결한 대시보드를 씁니다. 사람이 대시보드에서 누른 것(승인 · Accept · 피드백)은 사건이 되어 오케스트레이터에게 전달됩니다 | `change-board/` |
 | 스킬 | 설치(`software-factory`), 기능 묶음(`feature-ship-studio`), 녹화 검토(`screen-review-ship`), 튜토리얼 · 영상(`tutorial-video-studio`), 운영 반영(`service-deploy`), 작업 트리 정리(`worktree-cleanup`) 등 | `.claude/skills/` |
 | 메모리 | 사람이 정한 규칙을 씨앗으로 담아 두고, 설치할 때 자동 메모리 폴더로 복사합니다 | `.claude/memory/` |
 | 도구 | change 도구(`new-change.sh` · `review-request.sh` · `watch.sh` · `attach.py` · `transcribe.py`), 공용 잠금 `reclock.sh`, 운영 확인 `prodcheck.sh` 등 | `.claude/tools/` |
@@ -79,7 +79,7 @@
 │   │   ├── memory/                 메모리 씨앗
 │   │   └── tools/                  change/ · reclock.sh · prodcheck.sh · …
 │   ├── change-board/               collector/ · dashboard/ · docs/CONTRACT.md
-│   ├── install/                    install.sh · doctor.sh · envset.py · checklist.md · …
+│   ├── install/                    setup.sh · install.sh · doctor.sh · envset.py · checklist.md · …
 │   └── docs/                       how-we-work.md · skills-map.md · tutorial/
 ├── notes-app/                      제품 저장소(기본 체크아웃 — 여기서 직접 커밋하지 않음)
 └── notes-app-add-dark-mode-toggle/ change마다 생기는 작업 트리(브랜치 feat/add-dark-mode-toggle)

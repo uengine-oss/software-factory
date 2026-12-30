@@ -15,12 +15,28 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
-from . import config, deployplan, queues, roles, textutil, VERSION, CONTRACT_VERSION
+from . import config, deployplan, people, queues, roles, textutil, VERSION, CONTRACT_VERSION
+from . import scout   # (v1.14) 조사
+from . import reqledger   # (v1.20) 요청 장부
+from . import links   # (v1.23) 영업 연결
+from . import releases   # (CS) 릴리즈 탭
+from . import throughput   # (v1.21) 처리 현황
+from . import progress   # (v1.26) 작업 진행
+from . import atlas   # (v1.29) 아키텍처 현황
+from . import waits   # (v1.30) 기다림
+from . import values   # (v1.32) 비즈니스 가치
+from . import effort   # (v1.43) 예상 시간
+from . import constitution, impactlevel, preflight, prior   # (v1.35) 컨스티튜션 · 구현 전 확인 · (v1.36) 기존 설계 · (v1.38) 영향 수준
+from . import prompts   # (v1.39) 프롬프트
 from .core import STAGES
 
 TAB_CHANGES, TAB_DOCS, TAB_EVENTS, TAB_INFO = "변경", "문서", "받은 사건", "정보"
+TAB_SALES_EVENTS = "영업 받은 사건"   # (v1.23) 영업 담당 · 영업 에이전트가 덧붙이는 탭 — 수집기는 영업 권한(propose · feedback)으로만 처리
 TAB_ROLES = roles.TAB_ROLES     # (v1.3) 사람이 고치는 탭 — 수집기는 처음 한 번 채운 뒤 읽기만
 TAB_ASKS, TAB_QA = "승인 요청", "질문"   # (v1.8) asks.json · qa.json 을 비춤(사람이 고치는 칸 없음 — 답은 받은 사건으로만)
+# (v1.13) 사람 · 유형 · 재작업 · 영상 통계(change 마다 — 보드에서 빠진 것도 365일) · 역할별 검수자 평가(수집기만 씀)
+TAB_STATS, TAB_REVIEWERS = "통계", "검수자 평가"
+TAB_SCOUT = scout.TAB                   # (v1.14) scout.json 을 비춤(고르기는 받은 사건으로만)
 HEADERS = {
     TAB_CHANGES: ["key", "저장소", "이름", "제목", "단계", "만든 때", "바뀐 때", "작업 트리", "브랜치", "미커밋",
                   "안 올린 커밋", "PR", "PR 상태", "CI", "문서", "진행", "영상", "요청",
@@ -30,15 +46,57 @@ HEADERS = {
                   "거절",                                            # v1.5 뒤에 덧붙임
                   "반영",                                            # v1.6 뒤에 덧붙임
                   "연구",                                            # v1.8 뒤에 덧붙임
-                  "정리"],                                           # v1.8.1 뒤에 덧붙임
+                  "정리",                                            # v1.8.1 뒤에 덧붙임
+                  "영상 만들기",                                     # v1.10 뒤에 덧붙임
+                  "유형", "요청자", "재작업",                         # v1.13 뒤에 덧붙임(「유형」은 시트 주인이 고를 수 있음)
+                  "작업 진행",                                       # v1.26 뒤에 덧붙임(진행 훅 — progress.progress_text)
+                  "기다림",                                          # v1.30 뒤에 덧붙임(waits.cell)
+                  preflight.COL,                                     # v1.35 뒤에 덧붙임(preflight.cell)
+                  prior.COL,                                         # v1.36 뒤에 덧붙임(prior.cell)
+                  impactlevel.COL],                                  # v1.38 뒤에 덧붙임(impactlevel.cell)
     TAB_DOCS: ["key", "문서", "본문"],
     TAB_EVENTS: ["시각", "누가", "key", "종류", "글", "처리 시각", "처리 결과"],
+    TAB_SALES_EVENTS: ["시각", "누가", "key", "종류", "글", "처리 시각", "처리 결과"],
     TAB_INFO: ["항목", "값"],
     TAB_ROLES: roles.HEADER,
     TAB_ASKS: queues.ASK_HEADER,
     TAB_QA: queues.QA_HEADER,
+    TAB_STATS: people.STATS_HEADER,
+    TAB_REVIEWERS: people.REVIEWER_HEADER,
 }
-TABS = [TAB_CHANGES, TAB_DOCS, TAB_EVENTS, TAB_INFO, TAB_ROLES, TAB_ASKS, TAB_QA]
+TABS = [TAB_CHANGES, TAB_DOCS, TAB_EVENTS, TAB_SALES_EVENTS, TAB_INFO, TAB_ROLES, TAB_ASKS, TAB_QA, TAB_STATS, TAB_REVIEWERS]
+HEADERS[TAB_CHANGES].append(prompts.COL)                 # v1.39 뒤에 덧붙임(prompts.cell) — 늘 맨 끝, change_row 도 같은 차례
+TYPE_COL = HEADERS[TAB_CHANGES].index("유형") + 1       # (v1.13) 「변경」 「유형」 칸 번호(사람이 고른 값을 읽는 곳)
+HEADERS[TAB_SCOUT] = scout.HEADER       # (v1.14)
+TABS.append(TAB_SCOUT)                  # (v1.14)
+TAB_REQUESTS = reqledger.TAB            # (v1.20) 요청 장부 — 대시보드 · 채팅 · 음성 요청과 만든 change(수집기만 씀)
+HEADERS[TAB_REQUESTS] = reqledger.HEADER
+TABS.append(TAB_REQUESTS)
+TAB_LINKS = links.TAB                   # (v1.23) 영업 연결 — 영업 이슈 ID ↔ change(수집기만 씀 · 영업 비서가 읽음)
+HEADERS[TAB_LINKS] = links.HEADER
+TABS.append(TAB_LINKS)
+TAB_RELEASES = releases.TAB             # (CS) 릴리즈 — 반영된 change 의 판 · 이동 주의(수집기만 씀 · CS 오케스트레이터가 읽음)
+HEADERS[TAB_RELEASES] = releases.HEADER
+TABS.append(TAB_RELEASES)
+TAB_ATLAS = atlas.TAB                   # (v1.29) 아키텍처 — 저장소마다 지도 · ERD · 스펙의 현황(자료는 만드는 작업이 「아키텍처 <약칭>」 탭에)
+HEADERS[TAB_ATLAS] = atlas.HEADER
+TABS.append(TAB_ATLAS)
+TAB_VALUES = values.TAB                 # (v1.32) 비즈니스 가치 — change 마다 세 항목 점수 · 참여자(고치기는 받은 사건으로만)
+HEADERS[TAB_VALUES] = values.HEADER
+TABS.append(TAB_VALUES)
+TAB_CONSTITUTION = constitution.TAB     # (v1.35) 컨스티튜션 — 저장소마다 원칙(원천은 저장소의 파일, 고치기는 change 로)
+HEADERS[TAB_CONSTITUTION] = constitution.HEADER
+TABS.append(TAB_CONSTITUTION)
+for _tab, _head in ((effort.TAB, effort.HEADER), (effort.TAB_FIT, effort.FIT_HEADER)):   # (v1.43) 예상 시간 · 예상 식
+    HEADERS[_tab] = _head
+    TABS.append(_tab)
+QUEUE_TABS = (TAB_ASKS, TAB_QA, TAB_SCOUT, TAB_REQUESTS, TAB_LINKS, TAB_RELEASES, TAB_ATLAS, TAB_VALUES,
+              TAB_CONSTITUTION, effort.TAB, effort.TAB_FIT)   # 큐 탭 — 바뀔 때만 따로 쓴다(자체 지문 queuesHash)
+# (v1.21) 처리 현황 — 일별 · 주별 숫자(수집기만 씀 · 보호). 「통계」는 change 마다 한 줄(칸이 여러 줄이라 행이 높다)이라 옆 탭에 둔다.
+TAB_THROUGHPUT = "처리 현황"
+HEADERS[TAB_THROUGHPUT] = throughput.HEADER
+TABS.append(TAB_THROUGHPUT)
+PEOPLE_TABS = (TAB_STATS, TAB_REVIEWERS, TAB_THROUGHPUT)   # people_rows 로 함께 쓰는 탭(지문 peopleHash)
 PROTECT_DESC = "change 보드 수집기만 씀(사람은 고치지 않음)"
 PROTECT_DESC_ROLES = "시트 주인만 고침(역할 데이터베이스)"
 SCOPES = "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets"
@@ -84,7 +142,21 @@ def pr_state_text(pr):
     return s
 
 
+def ci_text(pr):
+    """「CI」 칸: SUCCESS · FAILURE · PENDING(없으면 빈칸). (2026-12-18) 원래 깨진 검사(기준 가지에서도 실패)를 빼고 본 상태면
+    뒤에 「 · main 에서도 깨진 검사 N개 건너뜀」 — 대시보드는 앞 낱말로 상태를 읽는다(뒤 글에 실패 · FAIL 낱말을 넣지 않는다)."""
+    pr = pr or {}
+    s = pr.get("ci") or ""
+    if s and pr.get("ciSkipped"):
+        s += " · %s 에서도 깨진 검사 %d개 건너뜀" % (pr.get("ciBase") or "main", len(pr["ciSkipped"]))
+    return s
+
+
 def change_row(c):
+    return _change_row(c) + [prompts.cell(c.get("prompts"))]                      # (v1.39) 프롬프트 — 수와 바뀐 수
+
+
+def _change_row(c):
     w = c.get("where") or {}
     pr = c.get("pr") or {}
     d = c.get("docs") or {}
@@ -92,7 +164,7 @@ def change_row(c):
     return [
         c["key"], c.get("repo") or c.get("repoShort"), c["name"], c.get("title") or "", c["stage"],
         c.get("createdAt") or "", c.get("updatedAt") or "", short_path(w.get("worktree")), w.get("branch") or "",
-        _num(w.get("dirty")), _num(w.get("ahead")), pr.get("url") or "", pr_state_text(c.get("pr")), pr.get("ci") or "",
+        _num(w.get("dirty")), _num(w.get("ahead")), pr.get("url") or "", pr_state_text(c.get("pr")), ci_text(pr),
         docs_text(d), ("%d/%d" % (tasks[0], tasks[1])) if tasks else "",
         "\n".join(("%s %s" % (v["id"], v["label"])).strip() for v in c.get("videos") or []),
         c.get("request") or "", _num(w.get("dirtyAll")), c.get("archivedAt") or "",
@@ -103,11 +175,19 @@ def change_row(c):
         deployplan.deploy_text(c.get("deploy")),
         textutil.research_text(c.get("research")),
         cleanup_text(c.get("cleanup")),
+        textutil.video_state_text(c.get("videos"), c.get("videoReq")),
+        c.get("type") or "", c.get("requester") or "", _num(c.get("rework")),     # (v1.13)
+        progress.progress_text(c.get("progress")),                                # (v1.26) 작업 진행
+        waits.cell(c),                                                            # (v1.30) 기다림 · 영향 알림
+        preflight.cell(c.get("preflight")),                                       # (v1.35) 구현 전 확인 · 가정
+        prior.cell(c.get("prior")),                                               # (v1.36) 기존 설계 — 앞선 change 와 이번 판단
+        impactlevel.cell(c.get("impactLevel")),                                   # (v1.38) 영향 수준
     ]
 
 
 def cleanup_text(info):
-    """(v1.8.1) 「정리」 칸: 버린 change 「지움 · 보관본 14일」 · 「지우지 못함(<까닭>)」, 끝난 change 「작업 트리 정리됨 · 보관본 14일」
+    """(v1.8.1) 「정리」 칸: 버린 change 「지움 · 보관본 14일」 · 「정리 남음(<까닭>)」(2026-12-19 전에는 「지우지 못함(…)」 — 단계는 버림,
+    회차마다 다시 지워 봄), 끝난 change 「작업 트리 정리됨 · 보관본 14일」
     (보관본이 지워졌으면 「… · 보관본 지남」). 없으면 빈칸."""
     return (info or {}).get("text") or ""
 
@@ -263,17 +343,21 @@ class SheetSync:
         return {tab: sheets[tab]["properties"] for tab in TABS}
 
     def seed_roles(self, sid, props):
-        """(v1.3) 「역할」 탭: 머리글 · 체크박스(C~E) · 처음 한 번 owners.json 계정마다 세 역할. 사람이 넣은 줄이 있으면
-        건드리지 않는다. 한 번 한 뒤로는(sheet_state) 읽지도 않는다."""
+        """(v1.3) 「역할」 탭: 머리글 · 체크박스(C~F) · 처음 한 번 owners.json 계정마다 세 역할. 사람이 넣은 줄이 있으면
+        건드리지 않는다. 한 번 한 뒤로는(sheet_state) 읽지도 않는다. (v1.23) F 열(sales)이 없는 옛 시트는 머리글 한 칸과 체크박스만 더한다."""
         t = self.state.setdefault("tabs", {}).setdefault(TAB_ROLES, {})
         if t.get("seeded"):
+            if not t.get("salesCol"):
+                self._ensure_sales_col(sid, props, t)
+            if not t.get("csCol"):
+                self._ensure_cs_col(sid, props, t)
             return
-        vals = self.client.values_get(sid, "%s!A1:E" % _q(TAB_ROLES)) or []
+        vals = self.client.values_get(sid, "%s!A1:G" % _q(TAB_ROLES)) or []
         has_header = bool(vals and any(str(x).strip() for x in vals[0]))
         has_rows = any(any(str(x).strip() for x in r) for r in vals[1:])
         data = []
         if not has_header:
-            data.append(("%s!A1:E1" % _q(TAB_ROLES), [roles.HEADER]))
+            data.append(("%s!A1:G1" % _q(TAB_ROLES), [roles.HEADER]))
         seeded = 0
         if not has_rows and self.owners:
             rows = roles.seed_rows(self.owners)
@@ -282,14 +366,39 @@ class SheetSync:
         self.client.batch_update(sid, [{"setDataValidation": {
             "range": {"sheetId": props["sheetId"], "startRowIndex": 1,
                       "endRowIndex": (props.get("gridProperties") or {}).get("rowCount", 1000),
-                      "startColumnIndex": 2, "endColumnIndex": 5},
+                      "startColumnIndex": 2, "endColumnIndex": 7},
             "rule": {"condition": {"type": "BOOLEAN"}, "strict": True, "showCustomUi": True}}}])
         if data:
             self.client.values_batch_update(sid, data)
             self.writes += 1
         t["seeded"] = True
+        t["salesCol"] = True
+        t["csCol"] = True
         if seeded:
             self.log("「역할」 탭을 처음 채움: %d명 · 세 역할" % seeded)
+
+    def _ensure_role_col(self, sid, props, col, letter):
+        """(v1.23 sales · v1.24 cs) 「역할」 탭에 역할 열 머리글 · 체크박스를 더한다(사람이 넣은 줄 · 값은 건드리지 않음)."""
+        vals = self.client.values_get(sid, "%s!A1:G1" % _q(TAB_ROLES)) or []
+        head = list(vals[0]) if vals else []
+        if len(head) <= col or not str(head[col] or "").strip():
+            self.client.values_batch_update(sid, [("%s!%s1" % (_q(TAB_ROLES), letter), [[roles.HEADER[col]]])])
+            self.writes += 1
+        self.client.batch_update(sid, [{"setDataValidation": {
+            "range": {"sheetId": props["sheetId"], "startRowIndex": 1,
+                      "endRowIndex": (props.get("gridProperties") or {}).get("rowCount", 1000),
+                      "startColumnIndex": col, "endColumnIndex": col + 1},
+            "rule": {"condition": {"type": "BOOLEAN"}, "strict": True, "showCustomUi": True}}}])
+
+    def _ensure_sales_col(self, sid, props, t):
+        self._ensure_role_col(sid, props, roles.SALES_COL, "F")
+        t["salesCol"] = True
+        self.log("「역할」 탭에 sales 열(F)을 더함")
+
+    def _ensure_cs_col(self, sid, props, t):
+        self._ensure_role_col(sid, props, roles.CS_COL, "G")
+        t["csCol"] = True
+        self.log("「역할」 탭에 cs 열(G)을 더함")
 
     def domain_edit_sync(self, sid, people, now=None):
         """(v1.3) domain_edit — 켜져 있으면 차례대로(바뀐 게 있을 때만, 6시간마다 한 번은 다시 확인):
@@ -322,12 +431,15 @@ class SheetSync:
         except Exception as e:
             self.log("도메인 편집: 시트 주인을 알 수 없음 — 공유를 넓히지 않음(%s)" % str(e)[:200])
             return "실패"
-        events_editors = sorted({owner} | {e.lower() for e in people})
-        sig = json.dumps([owner, events_editors, self.domain])
+        # (v1.23) 공장 「받은 사건」 편집자 = 주인 + 공장 안 역할(po · uiux · architect)을 가진 사람. sales 만 가진 사람은 여기에 없다.
+        # 「영업 받은 사건」 편집자 = 주인 + 「역할」 탭의 모든 사람에서 (v1.24) `cs` 만 가진 사람을 뺀 이메일(sales · 공장 역할 포함)
+        events_editors = sorted({owner} | {e.lower() for e, p in people.items() if any(r in roles.STAFF_ROLES for r in (p or {}).get("roles") or [])})
+        sales_editors = sorted({owner} | {e.lower() for e, p in people.items() if any(r in roles.SALES_SENDER_ROLES for r in (p or {}).get("roles") or [])})
+        sig = json.dumps([owner, events_editors, sales_editors, self.domain])
         if st.get("on") and st.get("sig") == sig and now - st.get("checkedAt", 0) < config.FULL_RESYNC_SEC:
             return ""
         try:
-            fixed = self._protect_for_domain(sid, owner, events_editors)
+            fixed = self._protect_for_domain(sid, owner, events_editors, sales_editors)
         except Exception as e:
             self.log("도메인 편집: 보호를 맞추지 못함 — 공유를 넓히지 않음(%s)" % str(e)[:200])
             return "실패"
@@ -351,7 +463,7 @@ class SheetSync:
             self.state["ownerEmail"] = email
         return self.state["ownerEmail"]
 
-    def _protect_for_domain(self, sid, owner, events_editors):
+    def _protect_for_domain(self, sid, owner, events_editors, sales_editors=None):
         """탭마다 보호(편집자)를 맞춘다 → 고친 곳 수. 보호가 없는 탭은 만들고, 있으면 편집자 목록만 고친다."""
         meta = self.client.get_meta(sid)
         sheets = {s["properties"]["title"]: s for s in meta.get("sheets", [])}
@@ -360,7 +472,7 @@ class SheetSync:
             s = sheets.get(tab)
             if not s:
                 raise RuntimeError("탭이 없음: %s" % tab)
-            want = events_editors if tab == TAB_EVENTS else [owner]
+            want = events_editors if tab == TAB_EVENTS else (sales_editors or [owner]) if tab == TAB_SALES_EVENTS else [owner]
             editors = {"users": want, "domainUsersCanEdit": False}
             prs = s.get("protectedRanges") or []
             if not prs:
@@ -451,8 +563,22 @@ class SheetSync:
         tstate["rows"] = hashes
         return len(data)
 
-    def sync(self, sheet_info, changes, docs_by_key, host, collected_at, data_hash, now=None, repos=None, queue_rows=None):
-        """→ (sheet_info, 썼는지). (v1.8) queue_rows = {"승인 요청": [줄…], "질문": [줄…]} — 바뀌었을 때만(자체 지문) 그 두 탭을 쓴다."""
+    def read_type_cells(self, sid):
+        """(v1.13) 「변경」의 key 칸과 「유형」 칸 → [(key, 칸 글)…] — 사람이 고른 유형을 알아보려고(읽기만)."""
+        col = _col(TYPE_COL)
+        got = self.client.values_batch_get(sid, ["%s!A2:A" % _q(TAB_CHANGES), "%s!%s2:%s" % (_q(TAB_CHANGES), col, col)])
+        keys, types = (got + [[], []])[:2]
+        out = []
+        for i, k in enumerate(keys):
+            key = str((k or [""])[0] if k else "").strip()
+            cell = types[i][0] if i < len(types) and types[i] else ""
+            out.append((key, "" if cell is None else str(cell)))
+        return out
+
+    def sync(self, sheet_info, changes, docs_by_key, host, collected_at, data_hash, now=None, repos=None, queue_rows=None,
+             people_rows=None):
+        """→ (sheet_info, 썼는지). (v1.8) queue_rows = {"승인 요청": [줄…], "질문": [줄…]} — 바뀌었을 때만(자체 지문) 그 두 탭을 쓴다.
+        (v1.13) people_rows = {"통계": [줄…], "검수자 평가": [줄…]} — 바뀌었을 때만(자체 지문 peopleHash) 그 두 탭을 쓴다."""
         now = now or time.time()
         sheet_info = self.ensure_sheet(sheet_info)
         sid = sheet_info["spreadsheetId"]
@@ -461,21 +587,33 @@ class SheetSync:
         beat = now - self.state.get("heartbeatAt", 0) >= config.HEARTBEAT_SEC
         qhash = _h(queue_rows) if queue_rows is not None else None
         qchanged = qhash is not None and self.state.get("queuesHash") != qhash
-        if not (changed or full or beat or qchanged):
+        phash = _h(people_rows) if people_rows is not None else None
+        pchanged = phash is not None and self.state.get("peopleHash") != phash
+        if not (changed or full or beat or qchanged or pchanged):
             return sheet_info, False
         props = self.prepare(sid)
         if queue_rows is not None and (qchanged or full):
-            for tab in (TAB_ASKS, TAB_QA):
-                self.sync_tab(sid, props[tab], tab, queue_rows.get(tab) or [], full=full)
+            for tab in QUEUE_TABS:
+                if tab in queue_rows:        # (v1.14) 읽지 못한 큐는 건드리지 않는다(빈 탭으로 지우지 않게)
+                    self.sync_tab(sid, props[tab], tab, queue_rows.get(tab) or [], full=full)
             self.state["queuesHash"] = qhash
+        if people_rows is not None and (pchanged or full):
+            for tab in PEOPLE_TABS:
+                if tab == TAB_THROUGHPUT and tab not in people_rows:
+                    continue        # (v1.21) 처리 현황을 못 낸 회차 — 지난번 것을 지우지 않는다
+                self.sync_tab(sid, props[tab], tab, people_rows.get(tab) or [], full=full)
+            self.state["peopleHash"] = phash
         written_at = self.state.get("writtenAt")
         if changed or full:
             self.sync_tab(sid, props[TAB_CHANGES], TAB_CHANGES, [change_row(c) for c in changes], full=full)
+            # (v1.13) 그 행에 쓴 유형 — 다음 회차에 칸 값이 이것과 다르면 사람이 고른 것(people.sheet_type_changes)
+            self.state["typesWritten"] = {c["key"]: c.get("type") or "" for c in changes}
             self.sync_tab(sid, props[TAB_DOCS], TAB_DOCS, doc_rows_sorted(changes, docs_by_key), full=full)
-            ev = self.state.setdefault("tabs", {}).setdefault(TAB_EVENTS, {})
-            if not ev.get("header"):
-                self.client.values_batch_update(sid, [("%s!A1:G1" % _q(TAB_EVENTS), [HEADERS[TAB_EVENTS]])])
-                ev["header"] = True
+            for ev_tab in (TAB_EVENTS, TAB_SALES_EVENTS):
+                ev = self.state.setdefault("tabs", {}).setdefault(ev_tab, {})
+                if not ev.get("header"):
+                    self.client.values_batch_update(sid, [("%s!A1:G1" % _q(ev_tab), [HEADERS[ev_tab]])])
+                    ev["header"] = True
             written_at = collected_at
             self.state["writtenAt"] = written_at
             self.state["dataHash"] = data_hash
@@ -537,7 +675,7 @@ class TokenStore:
         tok["access_token"] = d["access_token"]
         tok["expires_at"] = time.time() + float(d.get("expires_in", 3600))
         tok["refreshed_at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
-        tmp = self.path + ".tmp"
+        tmp = "%s.%d.tmp" % (self.path, os.getpid())      # (v1.29) 아키텍처 작업이 같은 때 갱신해도 서로의 임시 파일을 건드리지 않게
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(tok, f)
         os.chmod(tmp, 0o600)
@@ -588,11 +726,28 @@ class RestSheets:
     def values_batch_clear(self, sid, ranges):
         return self._call("POST", "%s/%s/values:batchClear" % (self.BASE, sid), {"ranges": ranges})
 
+    def values_batch_get(self, sid, ranges):
+        """(v1.13) 여러 범위를 한 번에(보이는 글 그대로) → [[[칸…]…] 범위마다]."""
+        q = "&".join("ranges=" + urllib.parse.quote(r, safe="") for r in ranges)
+        d = self._call("GET", "%s/%s/values:batchGet?%s" % (self.BASE, sid, q))
+        return [(v.get("values") or []) for v in d.get("valueRanges") or []]
+
     def values_get(self, sid, rng, render=None):
         """보이는 글 그대로(FORMATTED_VALUE) → [[칸…]…]. render="UNFORMATTED_VALUE" 이면 값 그대로(체크박스 = 참 · 거짓)."""
         q = ("?valueRenderOption=" + render) if render else ""
         d = self._call("GET", "%s/%s/values/%s%s" % (self.BASE, sid, urllib.parse.quote(rng, safe=""), q))
         return d.get("values") or []
+
+    def values_append(self, sid, rng, rows):
+        """(cs) 새 줄 덧붙이기(RAW) → 쓰인 첫 줄 번호."""
+        r = self._call("POST", "%s/%s/values/%s:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS" % (
+            self.BASE, sid, urllib.parse.quote(rng, safe="")), {"values": rows})
+        a = r["updates"]["updatedRange"].split("!")[-1].split(":")[0]
+        return int("".join(c for c in a if c.isdigit()))
+
+    def values_update(self, sid, rng, rows):
+        """(cs) 범위 하나만 쓰기(RAW)."""
+        return self._call("PUT", "%s/%s/values/%s?valueInputOption=RAW" % (self.BASE, sid, urllib.parse.quote(rng, safe="")), {"values": rows})
 
     # (v1.3) domain_edit — 시트 파일 권한(이 앱이 만든 시트라 drive.file 로 된다)
     DRIVE = "https://www.googleapis.com/drive/v3/files"
@@ -652,10 +807,23 @@ class GapiSheets(RestSheets):
     def values_batch_clear(self, sid, ranges):
         return self._s().values().batchClear(spreadsheetId=sid, body={"ranges": ranges}).execute(num_retries=2)
 
+    def values_batch_get(self, sid, ranges):
+        d = self._s().values().batchGet(spreadsheetId=sid, ranges=list(ranges)).execute(num_retries=2)
+        return [(v.get("values") or []) for v in d.get("valueRanges") or []]
+
     def values_get(self, sid, rng, render=None):
         kw = {"valueRenderOption": render} if render else {}
         d = self._s().values().get(spreadsheetId=sid, range=rng, **kw).execute(num_retries=2)
         return d.get("values") or []
+
+    def values_append(self, sid, rng, rows):
+        r = self._s().values().append(spreadsheetId=sid, range=rng, valueInputOption="RAW", insertDataOption="INSERT_ROWS",
+                                      body={"values": rows}).execute(num_retries=2)
+        a = r["updates"]["updatedRange"].split("!")[-1].split(":")[0]
+        return int("".join(c for c in a if c.isdigit()))
+
+    def values_update(self, sid, rng, rows):
+        return self._s().values().update(spreadsheetId=sid, range=rng, valueInputOption="RAW", body={"values": rows}).execute(num_retries=2)
 
 
 def make_client(tokens=None):

@@ -11,9 +11,9 @@
 |---|---|---|
 | 0 | [소개](00-introduction.md) | 무엇을 옮기는지(요청 1건 = change 1건 · 오케스트레이터 · 소프트웨어 공장 · 스킬 · 메모리 · 도구)와 일하는 방식이 발전해 온 과정 |
 | 1 | [준비물](01-prerequisites.md) | Claude Code · git · gh · Node 20+ · Python 3.9+ · openspec CLI · Google Cloud 프로젝트, 선택 도구, 운영체제별(macOS · Linux · Windows WSL2 · PowerShell) |
-| 2 | [설치](02-install.md) | 「초기 설정 해 줘」 → `software-factory`이 사람 몫과 Claude 몫을 나눠 진행 · `install.sh` · `doctor.sh` · 운영체제별 순서(Windows 는 [windows.md](../windows.md)) |
+| 2 | [설치](02-install.md) | 「소프트웨어 공장 설치해 줘」 → 필수 8단계 안내(`setup.sh`) · 이 컴퓨터의 대시보드 · 첫 요청 연습 · 나중에 켤 것 · `doctor.sh` · 운영체제별 순서(Windows 는 [windows.md](../windows.md)) |
 | 3 | [우리 회사에 맞추기](03-customize.md) | 자리표시자 · CLAUDE.md · 팀 프로필 · 윤문 모델 |
-| 4 | [소프트웨어 공장](04-change-board.md) | 수집기 · 시트 · 대시보드, 구글 연결, 역할 탭, 1분마다 도는 수집기, 단계 열 10개 |
+| 4 | [소프트웨어 공장](04-change-board.md) | 여럿이 함께 쓰기 — 구글 연결, 시트, 배포판 대시보드, 역할 탭, 1분마다 도는 수집기, 단계 열 10개 |
 | 5 | [요청 → change](05-request-to-change.md) | 채팅 한마디 → 해석 proposal → `new-change.sh` → 위치 알림 → 곧바로 구현, 대시보드 「새 요청」 |
 | 6 | [계획 검토](06-plan-review.md) | 「스펙 · 설계 먼저 보고 진행해」 → 스펙 델타 · design 먼저 → proposal · spec · design 차례 승인, 거절 |
 | 7 | [검수 → Accept → 병합](07-review-accept-merge.md) | `review-request.sh` · Accept 상태 기계 · 버림 · 보류 · 피드백 · 충돌 · 채팅 「병합해」 |

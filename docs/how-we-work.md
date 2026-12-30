@@ -33,7 +33,7 @@ flowchart LR
   M -.->|운영 반영: 켜면 deploy.json · 꺼져 있으면 채팅 승인| DEP[service-deploy]
 ```
 
-진행 상황은 저장소의 change 폴더 하나에만 쌓입니다. 수집기가 1분마다 등록된 저장소의 change 폴더(작업 트리의 미커밋 파일 · PR · main 포함)를 읽어 구글 시트에 쓰고, 대시보드는 그 시트를 보여 줍니다.
+진행 상황은 저장소의 change 폴더 하나에만 쌓입니다. 수집기가 1분마다 등록된 저장소의 change 폴더(작업 트리의 미커밋 파일 · PR · main 포함)를 읽고 대시보드가 보여 줍니다(여럿이 볼 때는 구글 시트를 거칩니다).
 사람이 대시보드에서 선택한 동작(새 요청 · 문서 승인 · 거절 · Accept · 피드백 · 보류 · 버림)은 시트 「받은 사건」 탭의 한 줄이 되고, 수집기가 처리한 뒤 감시(`watch.sh`)를 통해 오케스트레이터에게 한 줄씩 전달합니다.
 
 ## 누가 무엇을 하는가
@@ -179,6 +179,12 @@ flowchart LR
 
 스펙과 시험을 만드는 스킬(`openspec-*` · `e2e-tests`)은 이 템플릿이 아니라 제품 저장소(또는 스펙 저장소 `<YOUR_SPEC_REPO>`)의 `.claude/skills/`에 둡니다. 스펙 규칙과 시험 구조가 저장소마다 다르기 때문입니다.
 `openspec-*`는 설치 스킬 `software-factory` 3단계가 지켜볼 저장소마다 `openspec init --tools claude`로 만듭니다. `e2e-tests`는 저장소마다 직접 씁니다. 시험 카탈로그와 증거의 형식은 `feature-ship-studio/references/tests-and-regression.md`와 [튜토리얼 8장](tutorial/08-feature-bundle.md)에 있습니다.
+
+## 코드 · 구조 질문 — 그래프 단서로 답하기(선택)
+
+코드 · 스펙 그래프(`change-board/tools/code-graph/`, 설치 `install/install.sh --with-code-graph`)를 켜 두면 「이 기능 어디 있어」 · 「이 테이블 어디서 써」 · 「이 스펙을 구현한 코드와 시험은」 같은 질문에
+오케스트레이터가 코드를 십여 분 읽는 대신 근거(파일:줄 · 스펙 · change)가 붙은 후보를 먼저 받아 답한다. 그래프에 없으면 「찾지 못했어요」라고 말하고 짐작으로 채우지 않으며, 갭은 「빠졌다」가 아니라 「근거를 찾지 못했다」로 말한다.
+그래프는 각 저장소 main 의 한 커밋만 읽고 이 컴퓨터 안에만 쌓인다. 절차는 `software-factory` 스킬에 있다.
 
 ## 함께 보는 문서
 

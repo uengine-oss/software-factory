@@ -46,7 +46,7 @@
 | change 도구 | `.claude/tools/change/` (new-change.sh · review-request.sh · watch.sh · ask.sh · qa.sh · attach.py · transcribe.py) |
 | 소프트웨어 공장 | `change-board/` (수집기 `collector/` · 대시보드 `dashboard/` · 약속 `docs/CONTRACT.md`) — 지켜볼 저장소는 `collector/repos.json` |
 | 도구 | `.claude/tools/` (reclock.sh · prodcheck.sh · run_prod_sql.py · load-env.sh · check_mermaid.mjs · video/) |
-| 설치 · 점검 | 스킬 `software-factory`(「초기 설정 해 줘」) · `bash install/doctor.sh` |
+| 설치 · 점검 | 스킬 `software-factory`(「소프트웨어 공장 설치해 줘」) · `bash install/setup.sh`(다음 할 일) · `bash install/doctor.sh`(점검) |
 | 설정값 · 비밀값 | `.env` (`install/env.example`에서 만들며, 커밋하지 않는다) |
 | 이식 튜토리얼 | `docs/tutorial/` |
 | 바꿔야 할 자리표시자 | `install/checklist.md` |

@@ -1,6 +1,6 @@
 # 공장에 CS와 AI CTO 연결하기
 
-공개판의 선택 기능입니다. macOS에서 전용 계정으로 설치하고 `~/workspace/` 아래에 `software-factory`, `cs-assistant`, `ai-cto`, `process-gpt-lite`를 나란히 둡니다. 기본 공장과 CS용 수집기를 같은 시트에 동시에 연결하지 마세요. CS용 수집기는 `~/.claude/change-board`와 `~/.config/change-board`를 사용합니다. 기존 운영 장부가 없는 환경에서 시작하세요. 사내 조사 에이전트, 제품별 아키텍처 규칙, 사내 배포 절차는 제공하지 않습니다.
+공개판의 선택 기능입니다. macOS에서 전용 계정으로 설치하고 `~/workspace/` 아래에 `software-factory`, `cs-assistant`, `ai-cto`, 그리고 유지보수할 제품 저장소를 나란히 둡니다. 기본 공장과 CS용 수집기를 같은 시트에 동시에 연결하지 마세요. CS용 수집기는 `~/.claude/change-board`와 `~/.config/change-board`를 사용합니다. 기존 운영 장부가 없는 환경에서 시작하세요. 사내 조사 에이전트, 제품별 아키텍처 규칙, 사내 배포 절차는 제공하지 않습니다.
 
 [처리 순서 그림](CS-sequence.md)에서 접수, 사이트 등록, 기술회의, 패치, 현장 확인을 볼 수 있습니다.
 

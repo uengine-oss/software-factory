@@ -1,5 +1,8 @@
 # 자리표시자 점검표
 
+> **처음 설치할 때는 채우지 않아도 된다.** 필수 설정은 `bash install/setup.sh` 가 안내하고, 자리표시자가 남아 있어도 요청 → 구현 → 검수 → 병합이 모두 된다.
+> 영상 · 배포 · 회사 사이트 스킬을 쓰기 시작할 때 그 스킬이 쓰는 줄만 채운다(「쓰이는 곳」 칸).
+
 템플릿에서 회사마다 다른 값은 `<YOUR_…>`처럼 꺾쇠 자리표시자로 들어 있다. 위에서부터 값을 정해 「우리 값」 칸에 적고,
 한꺼번에 바꾼다. 비밀값(API 키 · 토큰 · 비밀번호)은 여기에 적지 않고 `.env`에만 넣는다.
 
@@ -11,7 +14,7 @@ python3 install/fill-placeholders.py install/values.txt --write   # 실제로 �
 ```
 
 설정값 가운데 `.env` 로 가는 것(소프트웨어 공장 등)은 `install/env.example` 에 이름이 있고, Claude 는 `python3 install/envset.py NAME=값` 으로 넣는다.
-설치 스킬 `software-factory`(채팅 「초기 설정 해 줘」)이 이 표에서 지금 필요한 값만 묻는다. 「쓰이는 곳」은 이 점검표를 만들 때 확인한 것이다. 튜토리얼(`docs/tutorial/`)의 자리표시자는 설명용이라 바꾸지 않는다.
+`software-factory` 스킬은 사람이 켠 기능에 필요한 값만 묻는다. 「쓰이는 곳」은 이 점검표를 만들 때 확인한 것이다. 튜토리얼(`docs/tutorial/`)의 자리표시자는 설명용이라 바꾸지 않는다.
 
 ## 회사 · 저장소
 
@@ -88,6 +91,12 @@ python3 install/fill-placeholders.py install/values.txt --write   # 실제로 �
 | `<YOUR_AUTONOMY_LEVEL>` | Claude가 묻지 않고 해도 되는 범위 | 묻지 않고 끝까지 + 승인 목록 | | install/values.example.txt · 메모리 team-profile · 튜토리얼 |
 | `<YOUR_REVIEW_STYLE>` | 검토 방식 | 화면을 녹화하며 말로 검토 | | install/values.example.txt · 메모리 team-profile · 튜토리얼 |
 | `<HUMAN_LOGINS>` | 사람이 직접 해야 하는 로그인 목록 | 업로드 전용 Chrome 프로필, 구글 계정 | | install/values.example.txt · 메모리 team-profile · 튜토리얼 |
+
+## 코드 · 스펙 그래프(선택)
+
+자리표시자는 없다. 쓰려면 `bash install/install.sh --with-code-graph`(Windows PowerShell: `install\install.ps1 -WithCodeGraph`) —
+지켜볼 저장소 목록(`change-board/collector/repos.json`)을 먼저 고친 뒤에 돌려야 첫 그래프가 만들어진다. 설정값(`CODE_GRAPH_*` · `PRO_LLM_*`)은 `install/env.example` 의 같은 이름 칸,
+확인은 `bash install/doctor.sh`(「코드 그래프」 줄). 그래프는 이 컴퓨터 안에만 쌓이고 밖으로 올리지 않는다.
 
 ## 바꾼 뒤 확인
 

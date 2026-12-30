@@ -2,12 +2,13 @@
 
 두 길이 같은 코드를 쓴다.
 - 버림(drop) · proposal 거절이 성공하면(events 가 부름): PR 닫기(그대로) → 보관본 → 안전 확인 → 작업 트리 → 로컬 가지 →
-  원격 가지 → 흔적(dropped.json). 안전 확인에 하나라도 걸리면 지우지 않고 「지우지 못함(까닭)」.
+  원격 가지 → 흔적(dropped.json). 안전 확인에 하나라도 걸리면 지우지 않고 「정리 남음(까닭)」 — 그래도 버림 결정은 흔적에 남아
+  단계는 「버림」으로 굳고(남은 작업 트리가 바뀌어도 되돌리지 않음), 회차마다(5분 간격) 다시 보아 걸림이 풀리면 같은 길로 지운다.
 - 회차마다(runner 가 부름): 14일 넘은 보관본을 지우고, 저장소마다 「종료」 change 의 작업 트리를 병합 · archive 시각이 늦은 순으로
   N개(repos.json `keep_done_worktrees`, 기본 5)만 남긴다. 그보다 오래된 것은 커밋 안 한 변경이 있어도 지운다(보관본에 들어감).
   쓰는 중 · 빌려 주는 중 · 안에 다른 작업 트리(저장소) · 주 체크아웃이면 미룬다(다음 회차에 다시, 개수에서 빼지 않음).
 
-안전 확인은 worktree-cleanup 스킬(~/.claude/skills/worktree-cleanup/scripts/wtclean.py)과 같은 규칙이다. 수집기가 스킬 파일에
+안전 확인은 worktree-cleanup 스킬(.claude/skills/worktree-cleanup/scripts/wtclean.py)과 같은 규칙이다. 수집기가 스킬 파일에
 기대지 않게 그 파일을 가져오지 않고 같은 규칙을 여기 둔다. 그 스킬의 config.json(keep 목록 · 링크를 찾는 곳 · 건너뛸 폴더)은
 있으면 읽기만 한다.
 """
@@ -27,7 +28,8 @@ BACKUP_DAYS = 14               # 보관본을 두는 날 수
 KEEP_DONE = 5                  # 저장소마다 남기는 끝난 작업 트리 수(repos.json keep_done_worktrees)
 DEFER_WARN = 3                 # 이만큼 넘게 미뤄지면 로그에 경고 한 줄
 DEFER_RECHECK_SEC = 300        # 미룬 것만 남았으면 이 간격으로 다시 본다(둘러보기가 몇 초 걸려서 — 그 사이 회차는 그대로 미룸)
-REVIVE_SEC = 600               # 버린 뒤 이만큼 지나 작업 트리가 바뀌었으면 다시 살아난 것으로 본다
+REVIVE_SEC = 600               # 지운 버림(removed · none): 버린 뒤 이만큼 지나 다시 나타나 바뀌었으면 다시 살아난 것으로 본다
+#                                (정리 남음(kept)에는 쓰지 않는다 — 남은 작업 트리는 버린 줄 모르는 프로세스가 계속 바꾼다. 2026-12-19)
 BIG_FILE = 20 * 1024 * 1024    # 추적 안 된 파일 묶음에서 빼는 크기
 TAR_LIMIT = 512 * 1024 * 1024  # 묶음 전체 상한
 LIST_LIMIT = 5000              # 뺀 목록 · 무시된 목록 줄 상한
@@ -50,6 +52,8 @@ PART_WT, PART_BR, PART_REMOTE = "작업 트리", "가지", "원격 가지"
 CARD_DROPPED = "지움 · 보관본 %d일" % BACKUP_DAYS
 CARD_DONE = "작업 트리 정리됨 · 보관본 %d일" % BACKUP_DAYS
 CARD_GONE = " · 보관본 지남"
+KEPT_WORD = "정리 남음"         # (2026-12-19) 버렸지만 아직 지우지 못함 — 단계는 버림, 회차마다 다시 지워 본다
+OLD_KEPT_WORD = "지우지 못함"   # 그 전 수집기가 흔적(dropped.json)에 남긴 글
 DEFER_CODES = ("main", "in-use", "lender", "nested")   # 끝난 작업 트리: 이것이면 미룬다(그 밖의 까닭은 대상에서 뺀다)
 
 
@@ -200,7 +204,7 @@ class Rules:
 
     def __init__(self):
         p = os.environ.get("CHANGEBOARD_WTCLEAN_CONFIG") or os.path.join(
-            config.HOME, ".claude", "skills", "worktree-cleanup", "scripts", "config.json")
+            config.WORKSPACE_DIR, ".claude", "skills", "worktree-cleanup", "scripts", "config.json")
         raw = load_json(p, {})
         raw = raw if isinstance(raw, dict) else {}
         self.keep = [real(_ex(x)) for x in raw.get("keep", []) if isinstance(x, str)]
@@ -1042,8 +1046,15 @@ def removed_text(removed, notes=None):
 
 
 def kept_text(reasons):
-    """「지우지 못함(까닭)」 — 까닭은 앞 둘까지."""
-    return "지우지 못함(%s)" % "; ".join(r for _, r in reasons[:2])
+    """「정리 남음(까닭)」 — 까닭은 앞 둘까지."""
+    return "%s(%s)" % (KEPT_WORD, "; ".join(r for _, r in reasons[:2]))
+
+
+def kept_card_text(text):
+    """흔적의 정리 남음 글 → 카드 · 「정리」 칸 글(옛 「지우지 못함(…)」도 「정리 남음(…)」으로)."""
+    if text and text.startswith(OLD_KEPT_WORD):
+        return KEPT_WORD + text[len(OLD_KEPT_WORD):]
+    return text
 
 
 def _other_users(changes, key_set, path, branch, live_only=True):
@@ -1116,14 +1127,74 @@ def plan_lines(t, reasons):
     return lines
 
 
-def discard_change(world, change, changes, now, kind, reason=None, dry_run=False, log=None, docs=None):
-    """버린 change 하나를 지운다(순서: 보관본 → 안전 확인 → 작업 트리 → 로컬 가지 → 원격 가지 → 흔적). → Result."""
+FOLDER_ONLY = "change 폴더"
+
+
+def untracked_change_dir(t):
+    """작업 트리 가지가 이 change 의 것이 아닐 때(가지 이름이 다름 — 주 체크아웃 · 다른 기능 가지) — change 폴더가 한 번도 커밋되지 않은
+    (추적 · 무시 파일 없이 통째로 「??」) 폴더면 그 경로, 아니면 None. 그런 폴더만 옮긴다(작업 트리 · 가지는 그대로)."""
+    rel = "%s/%s" % (gitlocal.CHANGES, t.name)
+    cdir = os.path.join(t.path, rel)
+    if not os.path.isdir(cdir) or os.path.islink(cdir):
+        return None
+    rc, out, _ = git(t.path, "ls-files", "--", rel, timeout=60)
+    if rc != 0 or out.strip():
+        return None
+    rc, out, _ = git(t.path, "status", "--porcelain", "--ignored", "--untracked-files=normal", "--", rel, timeout=60)
+    lines = [ln for ln in out.splitlines() if ln.strip()]
+    if rc != 0 or lines != ["?? %s/" % rel]:
+        return None
+    return cdir
+
+
+def move_change_dir(t, cdir, now, kind):
+    """커밋된 적 없는 change 폴더 하나를 보관본 폴더로 옮긴다(되살리기 = 도로 옮김). → 보관본 경로."""
+    base = os.path.join(discarded_dir(), "%s-%s-%s" % (_safe(t.view.short), _safe(t.name),
+                                                          time.strftime("%Y%m%d-%H%M%S", time.localtime(now))))
+    d, i = base, 2
+    while os.path.exists(d):
+        d, i = "%s-%d" % (base, i), i + 1
+    os.makedirs(discarded_dir(), exist_ok=True)
+    os.makedirs(d, mode=0o700)
+    shutil.move(cdir, os.path.join(d, t.name))
+    write_meta(d, {"version": 1, "key": t.keys[0] if t.keys else None, "keys": t.keys, "kind": kind, "repo": t.view.short,
+                   "name": t.name, "title": textutil.mask(t.title) if t.title else None, "root": t.root, "worktree": t.path,
+                   "branch": t.branch, "folderOnly": True, "folder": cdir, "removedAt": iso(now), "backupAt": iso(now),
+                   "expiresAt": iso(now + BACKUP_DAYS * 86400), "removed": [FOLDER_ONLY],
+                   "restore": "%s %s %s" % (scheduler.py_cmd(), restore_tool(), d)})
+    return d
+
+
+def discard_change(world, change, changes, now, kind, reason=None, dry_run=False, log=None, docs=None, retry=False):
+    """버린 change 하나를 지운다(순서: 보관본 → 안전 확인 → 작업 트리 → 로컬 가지 → 원격 가지 → 흔적). → Result.
+    작업 트리가 이 change 만의 것이 아니면(가지 이름이 다름 · 다른 change 도 씀) 지우지 않는다 — 다만 가지 이름이 다르고
+    change 폴더가 한 번도 커밋되지 않은 폴더면 그 폴더만 보관본으로 옮긴다(주 체크아웃에 남은 옛 change 등).
+    retry = 정리 남음을 다시 지워 보는 것(retry_kept · sweep) — 흔적의 버린 때 · 종류 · 까닭은 처음 그대로 둔다."""
     log = log or (lambda *a: None)
     t, early = drop_target(world, change, changes)
+    if t is not None and early is not None and early.state == "kept" and not branch_matches(t.branch, t.name):
+        cdir = untracked_change_dir(t)
+        if cdir:
+            if dry_run:
+                return Result("plan", "옮길 것: %s(커밋된 적 없음 · 작업 트리 · 가지는 그대로)(dry-run: 하지 않음)" % FOLDER_ONLY,
+                              plan=["%s → %s/%s-%s-<시각>/%s" % (tilde(cdir), tilde(discarded_dir()), _safe(t.view.short),
+                                                               _safe(t.name), t.name)])
+            rows = docs if docs is not None else doc_rows(change["key"], gitlocal.read_change_dir(cdir))
+            try:
+                backup = move_change_dir(t, cdir, now, kind)
+            except OSError as e:
+                res = Result("kept", kept_text([("backup", "change 폴더를 옮기지 못함(%s)" % type(e).__name__)]))
+                record_drop(change, now, kind, reason, res, rows, retry=retry)
+                return res
+            res = Result("removed", "%s만 보관본으로 옮김(커밋된 적 없음 · 작업 트리 · 가지 %s 는 그대로) · 보관본 %d일" % (
+                FOLDER_ONLY, t.branch or "-", BACKUP_DAYS), backup=backup, removed=[FOLDER_ONLY])
+            record_drop(change, now, kind, reason, res, rows, retry=retry)
+            log("버림 %s: %s · 보관본 %s" % (change["key"], res.text, tilde(backup)))
+            return res
     if t is None or early is not None:
         res = early
         if not dry_run:
-            record_drop(change, now, kind, reason, res, docs)
+            record_drop(change, now, kind, reason, res, docs, retry=retry)
         return res
     if dry_run:
         reasons = world.check(t)
@@ -1138,27 +1209,27 @@ def discard_change(world, change, changes, now, kind, reason=None, dry_run=False
         backup = make_backup(t, now, kind)
     except BackupError as e:
         res = Result("kept", kept_text([("backup", "보관본을 만들지 못함: %s" % e)]))
-        record_drop(change, now, kind, reason, res, rows)
+        record_drop(change, now, kind, reason, res, rows, retry=retry)
         return res
     reasons = world.check(t)
     if reasons:
         shutil.rmtree(backup, ignore_errors=True)
         res = Result("kept", kept_text(reasons), why="; ".join(r for _, r in reasons))
-        record_drop(change, now, kind, reason, res, rows)
+        record_drop(change, now, kind, reason, res, rows, retry=retry)
         log("버림 %s: %s" % (change["key"], res.text))
         return res
     try:
         removed, notes = remove(t)
     except RuntimeError as e:
         res = Result("kept", kept_text([("git", str(e))]), backup=backup)
-        record_drop(change, now, kind, reason, res, rows)
+        record_drop(change, now, kind, reason, res, rows, retry=retry)
         log("버림 %s: %s" % (change["key"], res.text))
         return res
     meta = read_meta(backup) or {}
     meta.update(removedAt=iso(now), removed=removed)
     write_meta(backup, meta)
     res = Result("removed", removed_text(removed, notes), backup=backup, removed=removed, notes=notes)
-    record_drop(change, now, kind, reason, res, rows)
+    record_drop(change, now, kind, reason, res, rows, retry=retry)
     log("버림 %s: %s · 보관본 %s" % (change["key"], res.text, tilde(backup)))
     return res
 
@@ -1175,9 +1246,11 @@ def info_of(res, now):
             "why": res.why}
 
 
-def record_drop(change, now, kind, reason, res, docs):
-    """dropped.json 에 흔적 — 작업 트리가 사라져도 카드를 30일 「버림」에 남긴다.
-    이미 지운 change 를 다시 버리면(카드만 남은 것) 앞 흔적을 그대로 둔다."""
+def record_drop(change, now, kind, reason, res, docs, retry=False):
+    """dropped.json 에 흔적 — 작업 트리가 사라져도 카드를 30일 「버림」에 남긴다. 지우지 못했어도(정리 남음) 남긴다: 이 흔적이
+    버림 결정이고, merge 가 다음 회차들에 단계를 「버림」으로 굳힌다.
+    이미 지운 change 를 다시 버리면(카드만 남은 것) 앞 흔적을 그대로 둔다. retry(정리 남음을 다시 지워 봄)면 앞 흔적의
+    버린 때 · 종류 · 까닭을 그대로 두고 다시 본 때(tryAt) · 횟수(tries)만 더한다."""
     data = load_json(dropped_file(), {}) or {}
     prev = (data.get("items") or {}).get(change["key"])
     if prev and prev.get("state") == "removed" and res.state == "none":
@@ -1196,13 +1269,19 @@ def record_drop(change, now, kind, reason, res, docs):
     data.setdefault("version", 1)
     items = data.setdefault("items", {})
     card = {k: v for k, v in change.items() if k not in ("cleanup",)}
-    items[change["key"]] = {
+    item = {
         "key": change["key"], "title": change.get("title"), "repoShort": change.get("repoShort"), "name": change.get("name"),
         "kind": kind, "at": iso(now), "reason": textutil.reason_line(reason) if reason else None,
         "state": res.state, "text": res.text, "why": res.why, "backup": res.backup, "removed": res.removed,
         "worktree": (change.get("where") or {}).get("worktree") if res.state != "removed" else None,
-        "card": card, "docs": docs or [],
+        "card": card, "docs": docs or [], "tryAt": iso(now),
     }
+    if retry and prev and prev.get("state") == "kept":
+        item.update(kind=prev.get("kind") or kind, at=prev.get("at") or item["at"], reason=prev.get("reason"),
+                    tries=(prev.get("tries") or 0) + 1)
+        if not docs and prev.get("docs"):
+            item["docs"] = prev["docs"]
+    items[change["key"]] = item
     save_json(dropped_file(), data)
 
 
@@ -1211,12 +1290,22 @@ def after_drop(proc, key, kind, reason=None):
     c = proc.changes.get(key)
     if c is None:
         return ""
+    prev = ((load_json(dropped_file(), {}) or {}).get("items") or {}).get(key) or {}
+    retry = prev.get("state") == "kept"   # 정리 남음을 한 번 더 버림 — 곧바로 다시 지워 보되 처음 버린 때 · 종류 · 까닭은 그대로
     try:
         world = World(proc.repo_list)
-        res = discard_change(world, c, proc.change_list, proc.now, kind, reason=reason, dry_run=proc.dry_run, log=proc.log)
-    except Exception as e:   # 지우기가 고장 나도 버림 자체는 그대로
+        res = discard_change(world, c, proc.change_list, proc.now, kind, reason=reason, dry_run=proc.dry_run, log=proc.log,
+                             retry=retry)
+    except Exception as e:   # 지우기가 고장 나도 버림 자체는 그대로 — 흔적을 남겨 단계를 굳히고, 정리는 다음 회차들이 다시 본다
         proc.log("버림 %s 지우기 처리 오류: %r" % (key, e))
-        return " · 지우지 못함(처리 오류 %s)" % type(e).__name__
+        why = "처리 오류 %s" % type(e).__name__
+        res = Result("kept", "%s(%s)" % (KEPT_WORD, why), why=why)
+        if not proc.dry_run:
+            try:
+                record_drop(c, proc.now, kind, reason, res, None, retry=retry)
+            except Exception as e2:
+                proc.log("버림 %s 흔적 남기기 오류: %r" % (key, e2))
+        return " · " + res.text
     if res.plan:
         proc.out("  지우기(v1.8.1):\n" + "\n".join("    - " + x for x in res.plan))
     return " · " + res.text
@@ -1232,9 +1321,17 @@ def _sort(changes):
     changes.sort(key=lambda c: (STAGE_ORDER.get(c["stage"], 99), -(to_epoch(c.get("updatedAt")) or 0), c["key"]))
 
 
+def _reopened(c):
+    """정리 남음(kept) change 를 되살린 신호 — 사람이 PR 을 다시 엶(GitHub). 남은 작업 트리가 바뀐 것은 신호가 아니다(2026-12-19:
+    버린 줄 모르는 구현 에이전트 · 서버가 계속 커밋 · 파일을 바꿔 「구현 중」으로 되돌렸다). 되살리기 도구는 흔적을 restored 로 바꾼다."""
+    return ((c.get("pr") or {}).get("state") or "").upper() == "OPEN"
+
+
 def merge(changes, docs_by_key, now):
     """회차 앞(collect 바로 뒤): dropped.json 흔적으로 버린 change 를 「버림」에 30일 남기고(작업 트리가 사라졌으면 카드를 만듦),
-    cleanup.json 으로 「종료」 카드에 「작업 트리 정리됨」을 붙인다. 되살린 것 · 다시 일한 것 · 종료된 것은 건드리지 않는다."""
+    cleanup.json 으로 「종료」 카드에 「작업 트리 정리됨」을 붙인다. 되살린 것 · 다시 일한 것 · 종료된 것은 건드리지 않는다.
+    (2026-12-19) 정리 남음(kept — 작업 트리를 지우지 못한 버림)은 남은 작업 트리가 바뀌어도 「버림」으로 굳힌다 — 풀리는 것은
+    되살리기 도구(restored) · 다시 연 PR 뿐. 지운 버림(removed · none)은 예전대로 10분 넘어 다시 일하면 되살린 것으로 본다."""
     data = load_json(dropped_file(), {}) or {}
     items = data.get("items") or {}
     cutoff = now - config.KEEP_DAYS * 86400
@@ -1243,23 +1340,30 @@ def merge(changes, docs_by_key, now):
     for key in list(items):
         it = items[key]
         at = to_epoch(it.get("at")) or 0
-        if at < cutoff:
-            del items[key]
+        state = it.get("state")
+        if at < cutoff and not (state == "kept" and it.get("worktree") and os.path.isdir(it["worktree"])):
+            del items[key]   # (정리 남음은 작업 트리가 남아 있는 동안 30일이 지나도 둔다 — 지우면 다시 「구현 중」으로 돌아감)
             dirty = True
             continue
-        if it.get("state") == "restored":
+        if state == "restored":
             continue
-        text = _card_text(CARD_DROPPED, it.get("backup")) if it.get("state") == "removed" else (
-            it.get("text") if it.get("state") == "kept" else None)
-        info = {"state": it.get("state"), "text": text, "at": it.get("at"), "backup": it.get("backup"),
+        text = _card_text(CARD_DROPPED, it.get("backup")) if state == "removed" else (
+            kept_card_text(it.get("text")) if state == "kept" else None)
+        info = {"state": state, "text": text, "at": it.get("at"), "backup": it.get("backup"),
                 "removed": it.get("removed") or [], "why": it.get("why")} if text else None
         c = by_key.get(key)
         if c is None:
-            if it.get("state") != "removed" or not it.get("card"):
+            # 작업 트리가 사라져 수집에 안 나옴: 지운 것은 흔적 카드로. 정리 남음인데 안 나오면(누가 작업 트리를 손으로 지움 ·
+            # change 폴더가 사라짐) 그래도 버림 카드로 — 작업 트리가 남아 있으면 정리 남음 표시도 그대로
+            if state not in ("removed", "kept") or not it.get("card"):
                 continue
             card = dict(it["card"])
             card["stage"] = DROP
-            card["where"] = dict(card.get("where") or {}, worktree=None, dirty=None, dirtyAll=None, ahead=None)
+            wt = (card.get("where") or {}).get("worktree")
+            if state == "removed" or not (wt and os.path.isdir(wt)):
+                card["where"] = dict(card.get("where") or {}, worktree=None, dirty=None, dirtyAll=None, ahead=None)
+                if state == "kept":
+                    info = None
             card["cleanup"] = info
             card.setdefault("hold", None)
             card.setdefault("action", None)
@@ -1270,8 +1374,11 @@ def merge(changes, docs_by_key, now):
             continue
         if c.get("stage") in (END, "스펙 반영 대기"):
             continue
-        if (to_epoch(c.get("updatedAt")) or 0) > at + REVIVE_SEC and c.get("stage") != DROP:
-            continue   # 버린 뒤 다시 일함(PR 다시 열기 · 작업 트리 고침)
+        if state == "kept":
+            if _reopened(c):
+                continue   # PR 을 다시 엶 — 되살림
+        elif (to_epoch(c.get("updatedAt")) or 0) > at + REVIVE_SEC and c.get("stage") != DROP:
+            continue   # 지운 뒤 다시 나타나 일함(PR 다시 열기 · 작업 트리를 새로 만듦)
         c["stage"] = DROP
         c["cleanup"] = info
     cl = load_json(cleanup_file(), {}) or {}
@@ -1466,8 +1573,63 @@ def annotate_done(changes, plan, now):
                                     "removed": [], "why": None}
 
 
+def _note_try(key, now, reasons, change, log):
+    """정리 남음을 다시 보았는데 아직 걸림 — 흔적의 까닭 · 다시 본 때 · 횟수만 고친다(보관본은 만들지 않음). → 횟수."""
+    data = load_json(dropped_file(), {}) or {}
+    it = (data.get("items") or {}).get(key)
+    if not it:
+        return 0
+    it["tries"] = (it.get("tries") or 0) + 1
+    it["tryAt"] = iso(now)
+    it["text"], it["why"] = kept_text(reasons), "; ".join(r for _, r in reasons)
+    save_json(dropped_file(), data)
+    change["cleanup"] = {"state": "kept", "text": it["text"], "at": it.get("at"), "backup": None, "removed": [], "why": it["why"]}
+    _warn_tries(it, key, log)
+    return it["tries"]
+
+
+def _warn_tries(it, key, log):
+    n = it.get("tries") or 0
+    if n == DEFER_WARN + 1 or (n > DEFER_WARN and n % 288 == 0):   # 넘은 첫 번 · 그 뒤 하루에 한 번쯤
+        log("경고: 버림 정리를 %d번 미룸 — %s (%s · %s)" % (n, tilde(it.get("worktree") or "?"), key, it.get("why") or it.get("text")))
+
+
+def retry_kept(world, changes, now, log=None):
+    """(2026-12-19) 회차 뒤: 정리 남음(kept) 버림을 다시 지워 본다 — 이번 회차에 「버림」인 것만(되살린 것 · PR 을 다시 연 것은 뺌),
+    다시 본 지 DEFER_RECHECK_SEC 안이면 건너뜀. 안전 확인에 아직 걸리면 흔적의 까닭 · 횟수만 고치고, 풀렸으면 처음 버림과 같은 길
+    (보관본 14일 → 작업 트리 → 가지 → 원격 가지 → 흔적)으로 지운다. 버린 때 · 종류 · 까닭은 처음 그대로. → 지운 key 목록."""
+    log = log or (lambda *a: None)
+    items = (load_json(dropped_file(), {}) or {}).get("items") or {}
+    by_key = {c["key"]: c for c in changes}
+    removed = []
+    for key in sorted(items):
+        it = items[key]
+        if it.get("state") != "kept":
+            continue
+        c = by_key.get(key)
+        if c is None or c.get("stage") != DROP or not (c.get("where") or {}).get("worktree"):
+            continue
+        if now - (to_epoch(it.get("tryAt") or it.get("at")) or 0) < DEFER_RECHECK_SEC:
+            continue
+        t, early = drop_target(world, c, changes)
+        if early is None:
+            reasons = world.check(t)
+            if reasons:
+                _note_try(key, now, reasons, c, log)
+                continue
+        res = discard_change(world, c, changes, now, it.get("kind") or "drop", retry=True)
+        if res.state == "kept":   # 가지 이름이 다름 · 다른 change 가 씀 같은 걸림 — 횟수만(로그는 경고 때만)
+            _warn_tries((load_json(dropped_file(), {}) or {}).get("items", {}).get(key) or {}, key, log)
+            continue
+        log("버림 정리(다시) %s: %s%s" % (key, res.text, (" · 보관본 %s" % tilde(res.backup)) if res.backup else ""))
+        if res.state == "removed":
+            removed.append(key)
+    return removed
+
+
 def cycle(repos, changes, now, log=None, keep=None):
-    """회차 뒤(받은 사건 처리 다음): 14일 넘은 보관본 지우기 → 끝난 작업 트리 정리. 고장 나도 회차는 잇는다."""
+    """회차 뒤(받은 사건 처리 다음): 14일 넘은 보관본 지우기 → 정리 남음 버림 다시 지워 보기 → 끝난 작업 트리 정리.
+    고장 나도 회차는 잇는다."""
     log = log or (lambda *a: None)
     try:
         expire_backups(now, log)
@@ -1475,6 +1637,11 @@ def cycle(repos, changes, now, log=None, keep=None):
         log("보관본 정리 오류: %r" % (e,))
     try:
         world = World(repos)
+        try:
+            if retry_kept(world, changes, now, log):
+                world = World(repos)   # 방금 지운 작업 트리가 목록에서 빠지게
+        except Exception as e:
+            log("버림 정리 다시 보기 오류: %r" % (e,))
         plan = prune_done(world, changes, now, log=log, keep=keep)
         annotate_done(changes, plan, now)
         return plan
@@ -1536,7 +1703,7 @@ def sweep(repos, changes, now, apply=False, out=print, sizes=True, log=None):
         for r in rows:
             if not r["ok"]:
                 continue
-            res = discard_change(world, r["change"], changes, now, "sweep", log=log)
+            res = discard_change(world, r["change"], changes, now, "sweep", log=log, retry=True)
             r["result"] = res.text
             out("  %s → %s%s" % (r["key"], res.text, (" · 보관본 " + tilde(res.backup)) if res.backup else ""))
     for r in rows:
@@ -1629,14 +1796,58 @@ def _safe_member(base, m):
     return None
 
 
+def restore_kept(key, now, out=print, dry_run=False):
+    """(2026-12-19) 정리 남음(아직 지우지 못한 버림) — 보관본이 없고 작업 트리 · 가지가 그대로이므로 버림 흔적만 푼다(restored)
+    · 그 작업 트리는 끝난 작업 트리 정리에서 뺀다(pins). 정리 남음 흔적이 아니면 거짓."""
+    data = load_json(dropped_file(), {}) or {}
+    it = (data.get("items") or {}).get(key)
+    if not it or it.get("state") != "kept":
+        return False
+    wt = it.get("worktree")
+    out("되살리기: %s — 정리 남음(작업 트리 %s · 가지는 그대로) · 버림 흔적만 풀기" % (key, tilde(wt) if wt else "없음"))
+    if dry_run:
+        out("(dry-run — 하지 않음)")
+        return True
+    it["state"], it["restoredAt"] = "restored", iso(now)
+    save_json(dropped_file(), data)
+    if wt and os.path.isdir(wt):
+        cl = load_json(cleanup_file(), {}) or {}
+        cl.setdefault("version", 1)
+        cl.setdefault("pins", {})[wt] = iso(now)
+        save_json(cleanup_file(), cl)
+    out("되살림: %s — 다음 회차부터 단계는 작업 트리 · PR 에서 다시 읽음" % key)
+    return True
+
+
 def restore(arg, now=None, out=print, dry_run=False):
     """보관본 → 가지(bundle) → git worktree add → 패치 · 추적 안 된 파일. 원격 가지는 되살리지 않는다. → 종료 코드."""
     now = now or time.time()
     d = resolve_backup(arg)
     if not d:
+        if restore_kept(arg, now, out, dry_run):
+            return 0
         out("보관본을 찾지 못함: %s (--list 로 목록)" % arg)
         return 2
     m = read_meta(d)
+    if m.get("folderOnly"):
+        src, dst = os.path.join(d, m.get("name") or ""), m.get("folder")
+        if not (m.get("name") and dst and os.path.isdir(src)):
+            out("meta.json 에 change 폴더가 없음: %s" % d)
+            return 3
+        if os.path.exists(dst):
+            out("change 폴더 자리가 이미 있음: %s" % dst)
+            return 3
+        if not os.path.isdir(os.path.dirname(dst)):
+            out("작업 트리가 없음: %s" % os.path.dirname(dst))
+            return 3
+        out("되살리기: %s → %s (change 폴더만)" % (os.path.basename(d), tilde(dst)))
+        if dry_run:
+            out("(dry-run — 하지 않음)")
+            return 0
+        shutil.move(src, dst)
+        out("되살림 — 보관본 %s 는 지움" % tilde(d))
+        shutil.rmtree(d, ignore_errors=True)
+        return 0
     root, path, br, head = m.get("root"), m.get("worktree"), m.get("branch"), m.get("head")
     if not (root and path and br and head):
         out("meta.json 에 저장소 · 작업 트리 · 가지 · HEAD 가 없음: %s" % d)
