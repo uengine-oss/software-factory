@@ -1222,7 +1222,7 @@ class ReviewDesk:
                 spot["target"] = {**{k: v for k, v in m.target.items() if k != "pic"}, "title": veiled_name(why)}
                 spot["at"] = marks.place(spot["target"])
             rows.append({"id": m.id, "t": m.t, **spot, "change": m.change or b.key, "heard": " / ".join(said)[:600],
-                         "composite": str(comp) if comp.exists() else None,
+                         "composite": str(comp) if comp.exists() or m.strokes else None,  # 표시하자마자 보내면 아직 겹치는 중 — 곧 생길 자리(클립과 같게)
                          "clip": str(m.dir / "clip.mp4"), "clip_ready": m.clip == "ok", "ink": len(m.strokes)})
             if receipt and receipt not in m.receipts:
                 m.receipts.append(receipt)

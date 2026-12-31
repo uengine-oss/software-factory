@@ -535,11 +535,16 @@ export function drawStroke(ctx, s, R) {
 
 // ---- 검토(팝업 · 장면 · 카드) ------------------------------------------------------------
 export class Review {
-  constructor({ video, headers, addLine, name = "AI CTO" }) {
+  constructor({ video, headers, addLine, name = "AI CTO", renew = null, onKept = null }) {
     this.video = video;
     this.headers = headers;
     this.addLine = addLine;
     this.name = name;
+    this.renew = renew; // 띄운 영상 → 새 검토 묶음 {rid} (앞단이 다시 떠 묶음이 없어졌을 때)
+    this.onKept = onKept; // 표시한 장면을 닫음 {rid, mid} — 아직 넘기지 않았다
+    this.shown = null;
+    this.handed = null; // 이미 글과 함께 넘어간 장면
+    this.busy = null; // 올리는 중인 획
     this.dlg = $("videoDlg");
     this.app = document.querySelector(".app");
     this.frame = $("videoFrame");
@@ -627,6 +632,7 @@ export class Review {
 
   // 앞단이 영상을 띄움(show_video) — 그 영상의 검토 묶음 번호
   onVideo(d) {
+    this.shown = d;
     this.rid = (d.review && d.review.rid) || null;
     this.size = [(d.review && d.review.w) || 1280, (d.review && d.review.h) || 720];
     this.ink.aspect = this.size[0] / this.size[1];
@@ -689,6 +695,7 @@ export class Review {
     if (this.desk) body.capture = "desktop";
     const d = await this.api("api/review/moment", body);
     this.mid = d.mid;
+    this.handed = null;
     if (!this.ink.strokes.length) this.ink.t0 = performance.now();
     this.reason = reason;
     this.stats.moments += 1;
@@ -704,10 +711,12 @@ export class Review {
   async close() {
     clearTimeout(this.closeTimer);
     if (!this.mid) return;
-    const mid = this.mid;
+    const mid = this.mid, rid = this.rid;
+    const drew = this.reason === "ink" && this.ink.strokes.length && mid !== this.handed;
     this.mid = null;
     this.reason = null;
     await this.flushUpload(mid);
+    if (drew) this.onKept?.({ rid, mid });
     try { this.onMoment(await this.api("api/review/close", { rid: this.rid, mid })); } catch (e) { this.stats.errors.push(String(e.message || e)); }
   }
 
@@ -787,46 +796,83 @@ export class Review {
     }
   }
 
-  // 글로 말하기 전 — 팝업이 떠 있으면 그 시점 장면에 붙인다
+  // 글로 말하기 전 — 팝업이 떠 있으면 그 시점 장면에 붙인다. 표시한 것을 전할 수 없으면 알리고 false(글을 보내지 않게)
   async beforeText() {
-    if (this.dlg.hidden || !this.rid) return;
+    if (this.dlg.hidden || !this.rid) return true;
+    if (this.mid && this.reason === "ink" && this.ink.strokes.length && this.mid !== this.handed) {
+      const mid = this.mid, rid = this.rid;
+      await this.flushUpload(mid);
+      if (this.mid !== mid || this.rid !== rid || !(await this.gone({ rid, mid })) || (await this.revive())) return true;
+      this.addLine("sys", "표시가 AI CTO에 전해지지 않았어요. 쓴 글은 보내지 않고 입력란에 그대로 두었어요. 영상을 다시 열어 표시한 뒤 보내 주세요.");
+      return false;
+    }
     if (!this.mid) {
-      try { await this.open(this.yt.time(), "text", !this.yt.playing()); } catch (e) { this.fail(e); return; }
+      try { await this.open(this.yt.time(), "text", !this.yt.playing()); } catch (e) { this.fail(e); return true; }
     }
     if (this.reason !== "ink") {
       clearTimeout(this.closeTimer);
       this.closeTimer = setTimeout(() => this.close(), 2500);
     }
+    return true;
+  }
+
+  // 그린 것이 앞단에 없나 — 앞단이 다시 뜨면 묶음이 사라진다
+  async gone({ rid, mid }) {
+    const r = await fetch(`api/review/file?rid=${encodeURIComponent(rid)}&mid=${encodeURIComponent(mid)}&what=ink`, { headers: this.headers(), cache: "no-store" }).catch(() => null);
+    return !!r && r.status === 404;
+  }
+
+  // 앞단이 다시 떠 묶음이 없어짐 — 영상은 멈춰 있고 획은 화면에 남아 있으니, 새 묶음에 같은 시점의 장면을 열어 다시 올린다
+  async revive() {
+    const d = this.shown, b = this.renew && d ? await this.renew(d).catch(() => null) : null;
+    if (!b || !b.rid || this.dlg.hidden || this.shown !== d) return false;
+    this.rid = b.rid;
+    try {
+      const m = await this.open(this.yt.time(), "ink", true);
+      return !!m && (await this.upload(m.mid, false));
+    } catch (e) {
+      this.stats.errors.push(String(e.message || e));
+      return false;
+    }
+  }
+
+  // 음성 입력의 글과 함께 넘어감
+  reviewed(ids) {
+    if (this.mid && ids.includes(this.mid)) this.handed = this.mid;
   }
 
   scheduleUpload() {
     clearTimeout(this.upTimer);
-    this.upTimer = setTimeout(() => this.upload(this.mid), 350);
+    this.upTimer = setTimeout(() => { this.busy = this.upload(this.mid); }, 350);
   }
 
   async flushUpload(mid) {
     if (this.upTimer) {
       clearTimeout(this.upTimer);
       this.upTimer = null;
-      await this.upload(mid);
+      this.busy = this.upload(mid);
     }
+    await this.busy;
   }
 
   async upload(mid, retry = true) {
     this.upTimer = null;
-    if (!mid || !this.rid) return;
+    if (!mid || !this.rid) return false;
     const strokes = this.ink.strokes.map((s) => ({ ...s }));
     const png = strokes.length ? this.ink.png(this.size[0], this.size[1]) : null;
     try {
       await this.api("api/review/ink", { rid: this.rid, mid, strokes, png });
       this.stats.uploads += 1;
       this.stats.lastUpload = { mid, n: strokes.length };
+      return true;
     } catch (e) {
       if (e.status === 409 && retry && this.drawing) { // 앞단이 다시 떠 장면이 닫힘 — 같은 시점 새 장면으로 이어 그림
         const d = await this.open(this.yt.time(), "ink", true).catch(() => null);
         if (d) return this.upload(d.mid, false);
       }
+      if (e.status === 404 && retry && this.drawing && this.mid === mid && (await this.revive())) return true;
       this.fail(e);
+      return false;
     }
   }
 

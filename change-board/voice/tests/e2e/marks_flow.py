@@ -353,6 +353,58 @@ def main(out: Path) -> int:
         ok("카드에서 연 영상: 엔진을 거치지 않아도 판서해 글과 함께 넘어감")
         pg.context.close()
 
+        # 영상에 표시한 뒤 앞단이 다시 뜸 — 멈춘 장면과 획이 화면에 남아 있어 새 묶음에 다시 올려 함께 넘긴다. 못 하면 글을 보내지 않는다
+        pg = enter(s["url"], mode="dictation", connect=False)
+
+        def card_video():
+            th = pg.frame(name="panel").locator("a[data-kc-video]").first
+            th.scroll_into_view_if_needed()
+            th.click()
+            pg.wait_for_function("() => window.__review.yt.ready && window.__review.rid && window.__review.yt.time() > 1", timeout=20000)
+            draw_video()
+
+        def draw_video():
+            if not pg.evaluate("() => window.__review.drawing"):
+                pg.click("#rvPen")
+            pg.click("#rvTool-circle")
+            b = pg.locator("#videoFrame").bounding_box()
+            pg.mouse.move(b["x"] + b["width"] * .1, b["y"] + b["height"] * .5)
+            pg.mouse.down()
+            pg.mouse.move(b["x"] + b["width"] * .3, b["y"] + b["height"] * .65, steps=8)
+            pg.mouse.up()
+            pg.wait_for_timeout(900)
+
+        card_video()
+        s["restart"]()
+        k = len(rows())
+        pg.fill("#typeInput", "이 칸을 넓혀 줘")
+        pg.click("#typeSend")
+        pg.wait_for_function("() => !document.querySelector('#typeInput').value", timeout=10000)
+        pg.wait_for_timeout(500)
+        m = rows()[-1]["review"]["moments"][-1]
+        pg.wait_for_timeout(1500)
+        assert len(rows()) == k + 1 and m["kind"] == "video" and m["ink"] and Path(m["composite"]).exists(), rows()[-1]
+        pg.click("#videoClose")
+        card_video()
+        s["restart"]()
+        pg.route("**/api/review/video", lambda r: r.fulfill(status=404, content_type="application/json", body="{}"))
+        pg.fill("#typeInput", "이 칸을 좁혀 줘")
+        pg.click("#typeSend")
+        expect(pg.locator(".line.sys", has_text="표시가 AI CTO에 전해지지 않았어요")).to_have_count(1, timeout=10000)
+        assert len(rows()) == k + 1 and pg.input_value("#typeInput") == "이 칸을 좁혀 줘", rows()[-1]
+        pg.unroute("**/api/review/video")
+        pg.click("#videoClose")
+        card_video()
+        pg.click("#rvPen")  # 판서 끝
+        pg.wait_for_timeout(500)
+        pg.click("#videoClose")
+        s["restart"]()
+        pg.click("#typeSend")
+        expect(pg.locator(".line.sys", has_text="AI CTO가 다시 켜지면서 판서가 사라졌어요")).to_have_count(1, timeout=10000)
+        assert len(rows()) == k + 1 and pg.input_value("#typeInput") == "이 칸을 좁혀 줘", rows()[-1]
+        ok("영상에 표시한 뒤 앞단이 다시 떠도 표시를 다시 올려 함께 넘기고, 못 하면 알리고 글을 보내지 않음")
+        pg.context.close()
+
         # 판서하는 사이에 앞단이 다시 뜸 — 말없이 버리지 않고 알린다
         pg = enter(s["url"], mode="dictation", connect=False)
         where(pg, "panel", '.kc[data-key="notes/tag-colors"]')

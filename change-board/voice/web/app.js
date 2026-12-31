@@ -286,7 +286,9 @@ setWideHandler((fig) => {
 // 영상 팝업 · 새 탭 · 비용 칩(media.js)
 const video = new VideoDialog();
 // 영상 검토 — 팝업 영상 위 판서 · 시점 · 검토 장면 카드(review.js)
-const review = new Review({ video, headers, addLine: (cls, text, meta) => addLine(cls, text, meta), name: "AI CTO" });
+const review = new Review({ video, headers, addLine: (cls, text, meta) => addLine(cls, text, meta), name: "AI CTO",
+  renew: async (d) => (await postJson("/api/review/video", { key: d.key, id: d.id })).review,
+  onKept: (m) => { marks.kept = { ...m, at: performance.now() }; } });
 const cost = new CostChip();
 function linkCard(url, label, opened) {
   const li = addLine("bot link", "", NAME + " · 페이지");
@@ -425,8 +427,8 @@ const waitcue = new WaitCue({ realtime: () => !dictation.textOnly(), mediaBusy: 
 const persona = new Persona({ headers, addLine, dictation, connected: () => !!client, reconnect: async () => { await hangUp(); await connect(); } });
 dictation.onQuiet = () => persona.hush(); // 녹음을 시작하거나 글을 보내면 읽던 말을 멈춤
 const marks = new StageMarks({ review, stage, panel, addLine: (cls, text, meta) => addLine(cls, text, meta) });
-dictation.beforeSend = () => Promise.all([review.beforeText(), marks.ready()]).then(([, ok]) => ok); // 영상 검토 · 판서 중이면 그 장면에 붙임
-dictation.onReviewed = (ids) => marks.reviewed(ids);
+dictation.beforeSend = () => Promise.all([review.beforeText(), marks.ready()]).then((ok) => ok.every(Boolean)); // 영상 검토 · 판서 중이면 그 장면에 붙임
+dictation.onReviewed = (ids) => { review.reviewed(ids); marks.reviewed(ids); };
 const pictures = new Pictures({ headers, postJson, host: dashHost, stage, panel, marks });
 
 async function connect(forTv = false) {
@@ -645,7 +647,7 @@ $("typeForm").addEventListener("submit", async (e) => {
   if (!client && !briefing.lent) return;
   $("typeInput").value = "";
   persona.cut(); // 글로 끼어듦 — 앞단도 말을 멈춘다
-  const [, ok] = await Promise.all([review.beforeText(), marks.ready()]); // 영상 검토 중이면 그 시점 장면에 붙임
+  const ok = (await Promise.all([review.beforeText(), marks.ready()])).every(Boolean); // 영상 검토 중이면 그 시점 장면에 붙임
   if (!ok) { $("typeInput").value ||= text; return; } // 표시한 것이 없어짐 — 다시 표시한 뒤 보내게
   if (briefing.lent) return briefing.more(text); // 보고를 보다가 묻느라 빌린 대화 — 여는 중이어도 받아 두었다가 묻는다
   await client.sendText(text, { run_immediately: true, audio_response: true });
