@@ -127,6 +127,13 @@ def run(out):
                 orchestrator_say(say,'색을 확인했어요',row['id'],'이미지는 파랑이고 영상은 빨강입니다.',None,tmp)
                 expect(page.get_by_text('이미지는 파랑이고 영상은 빨강입니다.',exact=False).first).to_be_visible(timeout=15000)
                 page.screenshot(path=out/'answer.png')
+                # 대화가 이어진 채 첨부를 보낸 뒤에도 다음 글을 보낼 수 있다
+                page.set_input_files('#mediaFiles',[dict(name='시안2.png',mimeType='image/png',buffer=picture())])
+                page.fill('#typeInput','이것도 봐 주세요'); page.click('#typeSend')
+                expect(page.locator('#mediaTray')).to_be_hidden(timeout=8000)
+                page.fill('#typeInput','첨부 없이 한 번 더'); page.click('#typeSend',timeout=5000)
+                page.wait_for_timeout(800)
+                assert inbox_rows(state)[-1]['heard']=='첨부 없이 한 번 더'
                 browser.close()
                 print('PASS paste, remove, movie, image, mark(cancel · done · reopen · clear), send, reply with ref')
         finally:

@@ -37,6 +37,7 @@ export function attachments({ headers, dictation, addLine, receipt }) {
     note.textContent = message || (files.length ? "첨부 " + files.length + "개 · 질문과 함께 작업 채팅으로 보냅니다" : "");
     tray.hidden = !note.textContent;
     if (files.length) { input.disabled = false; $("typeSend").disabled = sending; }
+    else if (enabled && document.querySelector(".app.connected")) $("typeSend").disabled = false; // 이어진 채 보냈으면 다음 글도 보낼 수 있게
     else if (enabled) dictation.afterDisconnect();
     btn.disabled = sending;
     input.readOnly = sending;
