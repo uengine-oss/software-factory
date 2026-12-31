@@ -119,7 +119,7 @@ def main(out: Path) -> int:
     })
     script.write_text(json.dumps(script_data, ensure_ascii=False), encoding="utf-8")
     port, say_port = free_port(), free_port()
-    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_ENGINE": "fake",
+    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_LOCAL_ONLY": "0", "VOICE_ENGINE": "fake",
            "VOICE_PORT": str(port), "VOICE_SAY_PORT": str(say_port), "CHANGEBOARD_REPOS": str(repos),
            "VOICE_FAKE_SCRIPT": str(script), "VOICE_FAKE_CPS": os.environ.get("VOICE_FAKE_CPS", "10"),
            "VOICE_DEFAULT_MODE": "realtime"}  # 실시간 대화(녹화의 방식) — local-dictation 뒤 처음 기본은 음성 입력

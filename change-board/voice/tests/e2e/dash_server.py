@@ -70,7 +70,7 @@ def launch(script: dict | None = None, remote: bool = True, now_ms: int | None =
     sc = tmp / "script.json"
     sc.write_text(json.dumps({**DEFAULT_SCRIPT, **SCRIPT, **(script or {})}, ensure_ascii=False), encoding="utf-8")
     port, rport, say_port = free_port(), free_port(), free_port()
-    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "CHANGEBOARD_ATLAS_HOME": str(tmp / "atlas"), "VOICE_ACCESS_KEY": key, "VOICE_ENGINE": "fake",
+    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "CHANGEBOARD_ATLAS_HOME": str(tmp / "atlas"), "VOICE_ACCESS_KEY": key, "VOICE_LOCAL_ONLY": "0", "VOICE_ENGINE": "fake",
            "VOICE_PORT": str(port), "VOICE_SAY_PORT": str(say_port), "CHANGEBOARD_REPOS": str(repos), "VOICE_FAKE_CPS": cps, "VOICE_FAKE_SCRIPT": str(sc),
            "VOICE_DEFAULT_MODE": "realtime", "VOICE_LOG_DIR": str(tmp / "voice")}
     for k in ("VOICE_ALLOWED_LOGINS", "VOICE_REMOTE_ACTIONS", "VOICE_LOCAL_ONLY", "VOICE_AVATAR_DIR", "VOICE_PERSONA_TTS_URL"):

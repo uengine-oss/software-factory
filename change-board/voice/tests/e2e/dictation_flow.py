@@ -136,7 +136,7 @@ def main(out: Path) -> int:
     script = tmp / "script.json"
     script.write_text("{}")
     port, say_port = free_port(), free_port()
-    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_ENGINE": "fake",
+    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_LOCAL_ONLY": "0", "VOICE_ENGINE": "fake",
            "VOICE_PORT": str(port), "VOICE_SAY_PORT": str(say_port), "CHANGEBOARD_REPOS": str(repos),
            "VOICE_FAKE_SCRIPT": str(script), "VOICE_FAKE_USAGE": "1", "VOICE_CAPTION_CPS": "9", "HF_HUB_OFFLINE": "1",
            "VOICE_FAKE_FAIL_IN_DICTATION": "1"}  # 음성 입력에서 엔진이 불리면 실패 — 엔진을 쓰지 않음을 지킴

@@ -58,7 +58,7 @@ def main(out: Path) -> int:
     shutil.copytree(FIXTURE, state)
     repos = write_repos(tmp / "repos.json")
     port, say_port = free_port(), free_port()
-    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_ENGINE": "fake",
+    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_LOCAL_ONLY": "0", "VOICE_ENGINE": "fake",
            "VOICE_PORT": str(port), "VOICE_SAY_PORT": str(say_port), "CHANGEBOARD_REPOS": str(repos),
            "VOICE_FAKE_CPS": os.environ.get("VOICE_FAKE_CPS", "4")}  # 한 단계 몇 초 — 그 사이에 누르고 말함
     for k in ("VOICE_ALLOWED_LOGINS", "VOICE_LOG_DIR", "OPENAI_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY"):

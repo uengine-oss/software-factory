@@ -74,7 +74,7 @@ def main(out: Path, engine: str) -> int:
     shutil.copytree(FIXTURE, state)
     repos = write_repos(tmp / "repos.json")
     port, say_port = free_port(), free_port()
-    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_ENGINE": engine,
+    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_LOCAL_ONLY": "0", "VOICE_ENGINE": engine,
            "VOICE_PORT": str(port), "VOICE_SAY_PORT": str(say_port), "CHANGEBOARD_REPOS": str(repos),
            "VOICE_FAKE_CPS": os.environ.get("VOICE_FAKE_CPS", "9")}
     env["VOICE_DEFAULT_MODE"] = "realtime"  # 실시간 대화 화면 시험(local-dictation 뒤 처음 기본은 음성 입력)

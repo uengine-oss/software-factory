@@ -431,7 +431,7 @@ def test_front_shutdown_closes_tunnel(cfg, fake_ngrok, tmp_path, sig):
         ports.append(sk.getsockname()[1])
         sk.close()
     voice_dir = tmp_path / "voice-sd"
-    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(cfg.state_dir), "VOICE_LOG_DIR": str(voice_dir), "VOICE_ACCESS_KEY": "k-sd",
+    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(cfg.state_dir), "VOICE_LOG_DIR": str(voice_dir), "VOICE_ACCESS_KEY": "k-sd", "VOICE_LOCAL_ONLY": "0",
            "VOICE_ENGINE": "fake", "VOICE_PORT": str(ports[0]), "VOICE_SAY_PORT": str(ports[1]), "VOICE_NGROK_BIN": str(wrapper)}
     bin_front = Path(__file__).resolve().parents[1] / "bin" / "voice-front"
     srv = subprocess.Popen([str(bin_front)], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

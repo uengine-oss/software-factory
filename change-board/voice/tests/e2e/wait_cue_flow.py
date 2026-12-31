@@ -82,7 +82,7 @@ def serve(tmp: Path, name: str, mode: str | None):
     script = tmp / f"script-{name}.json"
     script.write_text(json.dumps({**DEFAULT_SCRIPT, CHAIN: {"call": "asks", "then": {"call": "status"}}, "고마워": {"say": "네."}}, ensure_ascii=False))
     port, say_port = free_port(), free_port()
-    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_ENGINE": "fake",
+    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_LOCAL_ONLY": "0", "VOICE_ENGINE": "fake",
            "VOICE_PORT": str(port), "VOICE_SAY_PORT": str(say_port), "CHANGEBOARD_REPOS": str(repos),
            "VOICE_FAKE_SCRIPT": str(script), "VOICE_FAKE_TOOL_DELAY": str(DELAY), "VOICE_CAPTION_CPS": "9"}
     for k in ("VOICE_ALLOWED_LOGINS", "VOICE_LOG_DIR", "VOICE_DEFAULT_MODE"):

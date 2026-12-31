@@ -68,7 +68,7 @@ def main(out: Path) -> int:
     wrapper.chmod(0o755)
     rec = tmp / "ngrok-args.jsonl"
     port, say_port = free_port(), free_port()
-    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_ENGINE": "fake",
+    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_LOCAL_ONLY": "0", "VOICE_ENGINE": "fake",
            "VOICE_PORT": str(port), "VOICE_SAY_PORT": str(say_port), "CHANGEBOARD_REPOS": str(repos),
            "VOICE_NGROK_BIN": str(wrapper), "FAKE_NGROK_ARGS": str(rec), "FAKE_NGROK_MODE": "ok",
            "VOICE_REMOTE_WEBRTC_WAIT": "4", "VOICE_STUN_URLS": ""}

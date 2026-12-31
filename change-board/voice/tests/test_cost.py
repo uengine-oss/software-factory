@@ -64,12 +64,6 @@ def test_text_output_branch_drops_audio_output_cost():
     assert a["total_usd"] - b["total_usd"] == pytest.approx(125 * 64 / 1e6)
 
 
-def test_unknown_model_and_summary_lines():
-    import run_ab
-
+def test_unknown_model_has_no_guess():
     c = cost_mod.estimate([{"kind": "response", "out_text": 10}], "no-such-model", 1.0)
     assert "단가가 없음" in c["note"]
-    assert run_ab.cost_lines(None)[0].startswith("- 토큰 · 비용: 해당 없음")
-    c = cost_mod.estimate([{"kind": "response", "in_text": 100, "out_audio": 50}], "gpt-realtime-2.1", 2.0)
-    text = "\n".join(run_ab.cost_lines(c))
-    assert "분당 $" in text and "10분당 $" in text and "출력 소리 50" in text

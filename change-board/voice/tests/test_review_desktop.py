@@ -43,7 +43,7 @@ def calls(log):
 
 async def test_desktop_client_skips_download_and_uses_the_apps_frame(tmp_path):
     exe, log = gate_ytdlp(tmp_path)
-    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe))
+    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe), channels=[OURS])
     assert desk.set_client("access-key", "desktop") == "desktop"
     b = desk.start({"id": "QB8Qb0YXIkc", "key": "notes/login-fix", "label": "데모"}, who="access-key")
     assert b.capture == "desktop"
@@ -118,7 +118,7 @@ async def test_browser_client_keeps_the_download_path(tmp_path):
     log = tmp_path / "calls.log"
     exe.write_text(f"#!/bin/sh\necho \"$@\" >> '{log}'\nexit 1\n")
     exe.chmod(0o755)
-    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe))
+    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe), channels=[OURS])
     desk.set_client("phone", "server")
     b = desk.start({"id": "QB8Qb0YXIkc", "key": "k", "label": "데모"}, who="phone")
     assert b.capture == "server"
@@ -182,7 +182,7 @@ async def test_last_connected_screen_decides_the_path(tmp_path):
     log = tmp_path / "calls.log"
     exe.write_text(f"#!/bin/sh\necho \"$@\" >> '{log}'\nexit 1\n")
     exe.chmod(0o755)
-    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe))
+    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe), channels=[OURS])
     desk.set_client("access-key", "desktop")
     b = desk.start({"id": "QB8Qb0YXIkc", "key": "k", "label": "데모"}, who="access-key")
     assert b.capture == "desktop" and "QB8Qb0YXIkc" not in desk.frames._tasks
@@ -197,7 +197,7 @@ async def test_last_connected_screen_decides_the_path(tmp_path):
 async def test_desktop_frame_of_other_channel_is_not_kept(tmp_path):
     """「우리 채널 영상만」을 데스크톱에도 — 남의 채널 영상은 앱이 찍어 올려도 남기지 않고 판서만."""
     exe, log = gate_ytdlp(tmp_path, channel=OTHER)
-    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe))
+    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe), channels=[OURS])
     desk.set_client("w", "desktop")
     b = desk.start({"id": "othervid01", "key": "k", "label": "데모"}, who="w")
     m = desk.open_moment(b.rid, 4, "ink", True, who="w")
@@ -214,7 +214,7 @@ async def test_desktop_frame_of_other_channel_is_not_kept(tmp_path):
 
 async def test_desktop_channel_check_failure_keeps_ink_only_and_is_not_cached(tmp_path):
     exe, log = gate_ytdlp(tmp_path, fail_check=True)
-    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe))
+    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe), channels=[OURS])
     desk.set_client("w", "desktop")
     b = desk.start({"id": "QB8Qb0YXIkc", "key": "k", "label": "데모"}, who="w")
     m = desk.open_moment(b.rid, 1, "ink", True, who="w")
@@ -230,7 +230,7 @@ async def test_desktop_channel_check_failure_keeps_ink_only_and_is_not_cached(tm
 
 async def test_desktop_channel_is_checked_once_and_cached(tmp_path):
     exe, log = gate_ytdlp(tmp_path)
-    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe))
+    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe), channels=[OURS])
     desk.set_client("w", "desktop")
     b = desk.start({"id": "QB8Qb0YXIkc", "key": "k", "label": "데모"}, who="w")
     for t in (1, 2, 3):
@@ -238,7 +238,7 @@ async def test_desktop_channel_is_checked_once_and_cached(tmp_path):
         desk.set_frame(b.rid, m.id, jpeg(), who="w")
         await settle(desk)
         assert m.frame is True
-    desk2 = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe))  # 앞단을 다시 띄워도(review-channels.json)
+    desk2 = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe), channels=[OURS])  # 앞단을 다시 띄워도(review-channels.json)
     desk2.set_client("w", "desktop")
     b2 = desk2.start({"id": "QB8Qb0YXIkc", "key": "k2", "label": "데모"}, who="w")
     m = desk2.open_moment(b2.rid, 1, "ink", True, who="w")

@@ -89,7 +89,7 @@ def main(out: Path) -> int:
     sc = tmp / "script.json"
     sc.write_text(json.dumps(script(TODAY), ensure_ascii=False), encoding="utf-8")
     port, say_port = free_port(), free_port()
-    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_ENGINE": "fake", "VOICE_PORT": str(port),
+    env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(state), "VOICE_ACCESS_KEY": KEY, "VOICE_LOCAL_ONLY": "0", "VOICE_ENGINE": "fake", "VOICE_PORT": str(port),
            "VOICE_SAY_PORT": str(say_port), "CHANGEBOARD_REPOS": str(repos), "VOICE_FAKE_CPS": os.environ.get("VOICE_FAKE_CPS", "9"),
            "VOICE_FAKE_SCRIPT": str(sc), "VOICE_DEFAULT_MODE": "realtime", "VOICE_LOG_DIR": str(tmp / "voice")}
     env.pop("VOICE_ALLOWED_LOGINS", None)

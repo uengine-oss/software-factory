@@ -411,8 +411,8 @@ def test_review_feedback_cli_uses_the_dashboard_feedback_function(state, repos_f
     (state / "snapshot.json").write_text(json.dumps(snap, ensure_ascii=False))
     r3 = subprocess.run(cli, capture_output=True, text=True)
     o3 = json.loads(r3.stdout.strip().splitlines()[-1])
-    assert o3["apart"] is True and o3["path"] == str(state / "feedback" / "lite__login-fix.md")
-    assert (state / "feedback" / "lite__login-fix.md").read_text(encoding="utf-8").startswith("# 피드백 — notes/login-fix\n\n## 피드백\n\n- ")
+    assert o3["apart"] is True and o3["path"] == str(state / "feedback" / "notes__login-fix.md")
+    assert (state / "feedback" / "notes__login-fix.md").read_text(encoding="utf-8").startswith("# 피드백 — notes/login-fix\n\n## 피드백\n\n- ")
     # 끝난 change(종료 · 버림)는 작업 트리가 남아 있어도 record.md 에 쓰지 않고 따로 둠(대시보드 v1.19 와 같음)
     for c in snap["changes"]:
         if c["key"] == "notes/login-fix":
@@ -460,7 +460,7 @@ def fake_ytdlp(tmp_path, monkeypatch, video_file):
 @needs_ffmpeg
 async def test_only_our_channel_is_downloaded(tmp_path, fake_ytdlp):
     exe, log = fake_ytdlp
-    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe))
+    desk = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe), channels=["UCourChannelExample00001"])
     ours = desk.start({"id": "ours1", "key": "notes/login-fix", "label": "데모"})
     m1 = desk.open_moment(ours.rid, 1.0, "ink")
     other = desk.start({"id": "other1", "key": "notes/other", "label": "데모"})
@@ -486,7 +486,7 @@ async def test_only_our_channel_is_downloaded(tmp_path, fake_ytdlp):
     cache = tmp_path / "voice" / "review-channels.json"
     assert json.loads(cache.read_text()) == {"ours1": "UCourChannelExample00001", "other1": "UCabcdefghijklmnopqrstuv"}
     assert mode(cache) == 0o600
-    desk2 = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe))
+    desk2 = review.ReviewDesk(tmp_path / "voice", ytdlp=str(exe), channels=["UCourChannelExample00001"])
     n = len(log.read_text().splitlines())
     assert await desk2.frames.channel("ours1") == "UCourChannelExample00001"
     assert len(log.read_text().splitlines()) == n
@@ -498,7 +498,7 @@ async def test_channels_setting(tmp_path, fake_ytdlp, monkeypatch):
     monkeypatch.setenv("VOICE_REVIEW_CHANNELS", "UCabcdefghijklmnopqrstuv, UCourChannelExample00001 ,")
     assert config_mod.load("fake").review_channels == ["UCabcdefghijklmnopqrstuv", "UCourChannelExample00001"]
     monkeypatch.delenv("VOICE_REVIEW_CHANNELS")
-    assert config_mod.load("fake").review_channels == ["UCourChannelExample00001"]  # 기본: 없음
+    assert config_mod.load("fake").review_channels == []  # 기본: 없음 — 우리 채널을 적어야 장면 사진을 받는다
     exe, log = fake_ytdlp
     fs = review.FrameSource(tmp_path / "cache", ytdlp=str(exe), channels=["UCabcdefghijklmnopqrstuv", "엉터리"])
     assert fs.channels == ("UCabcdefghijklmnopqrstuv",)  # 채널 ID 꼴만

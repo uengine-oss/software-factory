@@ -58,7 +58,7 @@ class Front:
         self.n = 0
 
     def start(self):
-        env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(self.tmp / "state"), "VOICE_ACCESS_KEY": KEY, "VOICE_ENGINE": "fake",
+        env = {**os.environ, "CHANGEBOARD_STATE_DIR": str(self.tmp / "state"), "VOICE_ACCESS_KEY": KEY, "VOICE_LOCAL_ONLY": "0", "VOICE_ENGINE": "fake",
                "VOICE_PORT": str(self.port), "VOICE_SAY_PORT": str(self.say_port), "CHANGEBOARD_REPOS": str(self.tmp / "repos.json"),
                "VOICE_FAKE_CPS": "9", "VOICE_FAKE_SCRIPT": str(self.tmp / "script.json"), "VOICE_DEFAULT_MODE": "realtime"}
         env.pop("VOICE_ALLOWED_LOGINS", None)

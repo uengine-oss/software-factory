@@ -188,7 +188,7 @@ def test_dictation_unavailable_is_503(cfg):
 
 def test_transcriber_reports_missing_model_without_downloading(monkeypatch):
     tr = dictation.LocalTranscriber("mlx-community/no-such-model-for-test")
-    assert tr.available() is False and "새로 받지 않습니다" in tr.why_unavailable()
+    assert tr.available() is False and "install/ai_cto.py stt" in tr.why_unavailable()
     assert dictation.LocalTranscriber("whisper-turbo").processor == "openai/whisper-large-v3-turbo"
 
 
