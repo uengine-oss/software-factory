@@ -1342,6 +1342,8 @@ class RunOnceEventsTest(Base):
         subprocess.run([sys.executable, os.path.join(os.path.dirname(__file__), "..", "..", "tools", "impact-level.py"), "note",
                         os.path.join(self.wt, "openspec/changes/w"), "--level", "code", "--why", "도구 안의 코드만 바뀐다."],
                        check=True, stdout=subprocess.DEVNULL, timeout=60)      # (v1.38) 영향 수준 한 줄이 없으면 검수 요청이 거절된다
+        with open(os.path.join(self.wt, "openspec/changes/w/record.md"), "a", encoding="utf-8") as f:      # 볼 것도 까닭도 없으면 검수 요청이 거절된다(tools/results.py)
+            f.write("\n## 결과물\n\n- 결과물 없음 · 도구 안의 코드만 바뀜\n")
         p = subprocess.run([H.BASH, REVIEW_REQUEST, os.path.join(self.wt, "openspec/changes/w"), "--at", "2026-12-05 21:05"],
                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=60)
         self.assertEqual(p.returncode, 0, p.stderr)
