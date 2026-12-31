@@ -32,8 +32,11 @@ KIND_ROLES = {
     "request-drop": ("po",),   # (v1.40) change 로 만들기 전의 새 요청 버리기
     "value": ("po",),      # (v1.32) 비즈니스 가치 점수 — 끝난 change 도 언제든
     "effort": ("po",),     # (v1.43) 모델 · 생각 깊이 · 화면 시안
+    # (v1.47) 모인 의견을 공식 피드백으로 보내기 · 갈래 넘기기 — 여기서는 역할이 있는 사람인지만. 그 갈래를 정하는 사람인지는 opinions.need_of 한 곳이 정한다
+    "opinion-send": STAFF_ROLES, "opinion-lane": STAFF_ROLES,
     "unwait": ("po",),     # (v1.30) 기다림 풀기 — 보류 풀기와 같이 PO
     # (v1.23) 공장 「받은 사건」 탭의 줄은 공장 안 역할만 — sales 는 「영업 받은 사건」 탭(SALES_KIND_ROLES)으로 보낸다
+    # (v1.47) feedback 은 누구나 보내지만, 스펙은 PO · 아키텍처는 아키텍트의 말만 공식 피드백이고 나머지는 의견이 된다(opinions.official)
     "propose": STAFF_ROLES, "feedback": STAFF_ROLES,
     # (v1.8) 승인 요청의 답은 그 요청의 역할(기본 PO)을 처리기가 본다 — 여기서는 역할이 있는 사람인지만
     "answer": STAFF_ROLES, "qa-ack": STAFF_ROLES, "qa-followup": STAFF_ROLES, "qa-reclass": STAFF_ROLES,

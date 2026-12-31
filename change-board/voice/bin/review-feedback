@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""음성 검토 줄(voice-inbox 의 review 첨부가 있는 맡기기 줄, 또는 띄운 그림을 보며 한 말이라 pictures 가 있는 맡기기 줄)을 그 change 의 피드백으로 덧붙인다 — 대시보드 feedback 사건과 같은 함수
+(collector/changeboard/feedback.py — record.md 「## 피드백」 끝, 작업 트리 · record.md 가 없으면(끝난 change) `<장부>/feedback/<key>.md` 에 따로 둠).
+
+  review-feedback V-1219-07 [--drive '<attach.py 마지막 줄 JSON>' | --here] [--dry-run]
+
+- 덧붙이는 글: 첫 줄 「(음성 검토 · <접수 번호>) <되읽은 글>」, 장면마다 「장면 M3 1:23 <시점 링크> · 받아쓴 말: 「…」 · 판서 그림: <드라이브 링크> · 클립: <드라이브 링크>」.
+  이 맥의 경로(묶음 폴더)는 쓰지 않는다 — 드라이브 링크(attach.py 결과의 files[].url 을 그 파일 경로로 맞춤)와 유튜브 시점 링크만.
+- 띄운 그림(pictures)이 있으면 그림마다 「그림 <이름>(<종류> 2/5) · <드라이브 링크>」, 그 change 의 장면이 없으면 받아쓴 말(said)도 마디마다 그때의 그림 이름과 함께.
+- 화면 위의 판서(kind=stage)는 시점 링크 대신 자리 이름과 표시한 요소를 적는다. 여러 change 의 화면에 표시했으면(changes) --change 로 고르고, 그 change 의 장면만 적는다.
+  음성 입력(원문 그대로 넘긴 줄, raw)은 질문일 수 있어 --take 를 줄 때만 받는다 — 피드백인지는 부르는 쪽이 정한다. 그림이 여러 change 의 것이면 --change 로 고른다.
+- 드라이브를 쓰지 않으면 --here: 판서 그림 · 녹화 · 붙인 그림을 `<장부>/feedback-files/<접수 번호>/` 에 복사하고(30일 정리에서 빠짐) 그 자리를 장부 기준으로 적는다.
+- 질문에 붙인 그림(attachments — 화면 캡처에 판서한 것 포함)도 --take 로 받는다. 어느 change 인지는 고른 맥락이나 --change 다.
+- 마지막 줄에 JSON 한 줄: {"key", "path", "result", "apart": 따로 뒀으면 true, "ended": 종료 · 버림이면 true, "stage",
+  "returned": 검수 대기에서 「구현 중」으로 돌아갔으면 true — 고친 뒤 검수를 다시 요청해야 검수 대기로 온다} — ended 면 SKILL 의 「feedback ended: true」처럼
+  same-issue → new-change.sh --follows 로, 아니면 「feedback」처럼 그 change 의 재작업(작업 트리가 없어 따로 뒀으면(apart) 대시보드 「따로 둠」과 같게).
+- 같은 접수 번호를 두 번 덧붙이지 않는다(그 파일에 「(음성 검토 · <번호>)」가 이미 있으면 건너뜀 — 끝 코드 0, "result": "이미 덧붙임").
+표준 라이브러리만 쓴다.
+"""
+import argparse
+import json
+import os
+import sys
+import time
+import shutil
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+
+
+def others(board, c, shots, far, keys, state):
+    """되읽은 글과 받아쓴 말에 글자 그대로 든 다른 작업의 이름 → 「다른 작업」. 비공개일 수 있고, 엔진은 사람이 열어 둔 change 의 이름을 안다."""
+    from voicefront.picfind import KINDS
+
+    me, names, mine = str(c.get("key")), set(), {str(c.get(k) or "") for k in ("key", "name", "title")}
+    for m in shots:
+        for n, k in zip(m.get("on") or [], m.get("onOf") or []):
+            if k == "?":  # 어느 작업의 것인지 모르는 카드 — 「카드 「…」」 의 제목. 단추 같은 다른 요소의 이름은 흔한 낱말이라 바꾸지 않는다
+                names.add(str(n).split("「", 1)[-1].rstrip("」"))
+            elif k:
+                keys = keys | {k}
+    for k in keys - {"", me}:
+        names |= {k, k.split("/")[-1], str((board._find(k)[0] or {}).get("title") or "")}
+    names |= {str(x.get("name") or "") for x in far} - set(KINDS.values()) - {"그림"}  # 이름 없는 그림의 종류 이름은 흔한 낱말이다
+    away = {n: "다른 작업" for n in names - mine - {""}}
+    try:  # 비공개 물음의 제목은 같은 change 의 기록에도 남기지 않는다
+        asks = json.loads((state / "asks.json").read_text(encoding="utf-8")).get("items") or {}
+    except (OSError, ValueError, AttributeError):
+        asks = {}
+    away.update({str(x["title"]): "비공개 물음" for x in asks.values() if isinstance(x, dict) and x.get("private") and x.get("title")})
+
+    def hide(text) -> str:
+        text = str(text or "")
+        for n in sorted(away, key=len, reverse=True):
+            text = text.replace(n, away[n])
+        return text
+    return hide
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="review-feedback", description="음성 검토 줄 → 그 change 의 피드백(대시보드 피드백과 같은 함수)")
+    p.add_argument("receipt", help="접수 번호(V-MMDD-NN)")
+    p.add_argument("--drive", default="", help="attach.py 마지막 줄 JSON(files[].path · url) — 판서 그림 · 클립 링크")
+    p.add_argument("--change", default="", help="그림이 여러 change 의 것일 때 피드백을 받을 change")
+    p.add_argument("--take", action="store_true", help="음성 입력 줄(raw)도 피드백으로 받음")
+    p.add_argument("--here", action="store_true", help="드라이브 대신 이 컴퓨터의 장부에 그림 · 녹화를 두고 그 자리를 적음")
+    p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--state", default="")
+    p.add_argument("--repos", default=os.environ.get("CHANGEBOARD_REPOS") or "")
+    a = p.parse_args(argv)
+    sys.path.insert(0, str(HERE))
+    if a.state:
+        os.environ["CHANGEBOARD_STATE_DIR"] = str(Path(a.state).expanduser())
+    from voicefront import wsenv
+
+    wsenv.apply()
+    state = Path(os.environ["CHANGEBOARD_STATE_DIR"])
+    from voicefront import collector_path  # noqa: F401  (collector/ 를 sys.path 에)
+    from voicefront.board import Board
+    from voicefront.config import DEFAULT_REPOS_FILE
+    from changeboard import events, feedback, returns
+
+    row = None
+    inbox = state / "voice-inbox.jsonl"
+    for line in (inbox.read_text(encoding="utf-8").splitlines() if inbox.exists() else []):
+        try:
+            d = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(d, dict) and d.get("id") == a.receipt:
+            row = d
+    row = row or {}
+    rv = row["review"] if isinstance(row.get("review"), dict) else {}
+    pics = [x for x in row.get("pictures") or [] if isinstance(x, dict)]
+    files = [x for x in row.get("attachments") or [] if isinstance(x, dict) and x.get("path")] if row.get("raw") else []
+    if not rv and not pics and not files:
+        print(f"{a.receipt}: review 첨부나 띄운 그림(pictures), 붙인 그림(attachments)이 있는 음성 줄이 없어요", file=sys.stderr)
+        return 1
+    if row.get("kind") == "question" and not (row.get("raw") and a.take):
+        print(f"{a.receipt}: 물은 말이에요 — 피드백이면 음성 입력 줄에 한해 --take 를 붙여 주세요", file=sys.stderr)
+        return 1
+    shots = [m for m in rv.get("moments") or [] if isinstance(m, dict)]
+    marked = [x for m in shots for x in (m.get("changes") or [m.get("change")])]
+    keys = {str(x) for x in [rv.get("change"), *(rv.get("changes") or []), *marked, *(x.get("change") for x in pics), *([row.get("context")] if files else [])] if x}  # 표시한 곳 · 띄운 그림의 change 전부
+    of = a.change or (next(iter(keys)) if len(keys) == 1 else "")
+    if not of and not keys:
+        print(f"{a.receipt}: 어느 change 의 것인지 몰라요 — --change 로 정해 주세요", file=sys.stderr)
+        return 1
+    if not of:
+        print(f"{a.receipt}: 표시한 곳이나 띄운 그림이 여러 change 의 것이에요 — --change 로 골라 주세요({' · '.join(sorted(keys))})", file=sys.stderr)
+        return 1
+    board = Board(state, repos_file=Path(a.repos or DEFAULT_REPOS_FILE).expanduser())
+    c, err = board._find(of)
+    if err or not c:
+        print(f"{of}: 장부에서 change 를 하나로 찾지 못했어요 — 사람에게 물어 주세요", file=sys.stderr)
+        return 1
+    drive = {}
+    if a.drive:
+        try:
+            for f in (json.loads(a.drive).get("files") or []):
+                drive[os.path.abspath(str(f.get("path") or ""))] = str(f.get("url") or "")
+        except (ValueError, AttributeError):
+            print("--drive 는 attach.py 마지막 줄 JSON 이어야 해요", file=sys.stderr)
+            return 2
+    def kept(path: str) -> str:
+        """드라이브에 올린 주소, --here 면 장부에 복사한 자리(장부 기준 — 이 맥의 경로는 적지 않는다)."""
+        url = drive.get(os.path.abspath(path)) or ""
+        if url or not a.here or not os.path.isfile(path):
+            return url
+        src = Path(path)
+        rel = Path("feedback-files") / a.receipt / (f"{src.parent.name}-{src.name}" if src.parent.name.startswith("M") else src.name)
+        if not a.dry_run:
+            (state / rel).parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+            shutil.copyfile(src, state / rel)
+            os.chmod(state / rel, 0o600)
+        return f"이 컴퓨터의 <장부>/{rel.as_posix()}"
+
+    said = str(row.get("text") or "")
+    if said.startswith("[맥락 ") and "] " in said:  # 머리는 처음 표시한 곳이나 마지막에 본 그림의 change — 다른 작업의 이름은 적지 않고 받는 change 로
+        said = f"[맥락 {c.get('key')}] " + said.split("] ", 1)[1]
+    far = [x for x in pics if x.get("change") not in ("", None, c.get("key"))]  # 다른 작업의 그림 — 이름과 주소를 적지 않는다
+    hide = others(board, c, shots, far, keys, state)
+    head = f"(음성 검토 · {a.receipt}) {hide(said)}".strip()
+    lines, scenes = [head], 0
+    for m in shots:
+        mine = m.get("changes") or [m.get("change")]
+        if any(mine) and c.get("key") not in mine:  # 다른 작업의 장면
+            continue
+        scenes += 1
+        bits = [" ".join(str(x) for x in ("장면", m.get("id"), hide(m.get("at")), m.get("link")) if x)]
+        if m.get("on"):
+            of_on = m.get("onOf") or [""] * len(m["on"])  # 다른 작업의 이름은 적지 않는다 — 비공개일 수 있다
+            bits.append("표시한 것: " + ", ".join(dict.fromkeys(hide(n) if k in ("", c.get("key")) else "다른 작업의 카드" for n, k in zip(m["on"], of_on))))
+        if m.get("heard"):
+            bits.append(f"받아쓴 말: 「{hide(m['heard'])}」")
+        for k, label in (("composite", "판서 그림"), ("clip", "녹화" if m.get("kind") == "stage" else "클립")):
+            path = m.get(k)
+            url = kept(path) if path else ""
+            if url:
+                bits.append(f"{label}: {url}")
+            elif path and k == "composite":
+                bits.append(f"{label}: (드라이브 첨부 전)")
+        lines.append(" · ".join(bits))
+    away = {str(v) for x in far for v in (x.get("id"), None if x.get("id") else x.get("name")) if v}
+    for x in [x for x in pics if x not in far]:
+        at = f" {x.get('at')}/{x.get('of')}" if (x.get("of") or 1) > 1 else ""
+        lines.append(f"그림 「{x.get('name')}」({x.get('kind') or '그림'}{at})" + (f" · {x['url']}" if x.get("url") else ""))
+    if far:
+        lines.append(f"다른 작업의 그림 {len(far)}장은 적지 않음")
+    for x in files:
+        what = "붙인 영상" if x.get("kind") == "video" else "붙인 그림"
+        lines.append(f"{what} 「{x.get('name')}」" + (" (판서함)" if x.get("marked") else "") + f" · {kept(str(x['path'])) or '(드라이브 첨부 전)'}")
+    if not scenes:
+        lines += [f"받아쓴 말 {m.get('at')}" + (" (다른 작업의 그림)" if str(m.get("picId") or m.get("pic") or "") in away else f" (그림 「{m['pic']}」)" if m.get("pic") else "") + f": 「{hide(m.get('text'))}」" for m in row.get("said") or [] if not m.get("dropped")]
+    text = "\n".join(lines)
+    key, name = c.get("key"), c.get("name") or str(c.get("key") or "").split("/")[-1]
+    stage = c.get("stage")
+    ended = stage in feedback.END_STAGES  # 끝난 change 는 작업 트리가 남아도 따로 둠(대시보드 v1.19 와 같음)
+    path, result, add = feedback.plan(key, name, (c.get("where") or {}).get("worktree"), text, row.get("at") or "",
+                                      ended_stage=stage if ended else None)
+    apart = result != feedback.RESULT_RECORD
+    returned = False
+    if os.path.isfile(path) and f"(음성 검토 · {a.receipt})" in Path(path).read_text(encoding="utf-8"):
+        result = "이미 덧붙임"
+        returned = bool(c.get("returned"))
+    elif not a.dry_run:
+        with events.ActionsLock():  # 단계 기록을 먼저 — 덧붙이다 멈추면 다시 돌렸을 때 글만 이어 쓴다(같은 접수 번호는 한 번만 적힘)
+            if not ended:
+                c = dict(c)
+                returned = returns.take_direct(c, path, apart, row.get("at"), "음성 검토", a.receipt, time.time())
+                stage = c.get("stage")
+            feedback.append(path, add)
+    if a.dry_run:
+        print(add, file=sys.stderr)
+    print(json.dumps({"key": key, "path": path, "result": result, "apart": apart, "ended": ended, "stage": stage, "returned": returned}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

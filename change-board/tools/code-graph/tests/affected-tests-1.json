@@ -1,0 +1,222 @@
+{
+ "format": "affected-tests/1",
+ "ok": true,
+ "selected": 7,
+ "all": 8,
+ "changed": [
+  "services/order/src/main/java/shop/order/Labels.java",
+  "services/mail/pom.xml",
+  "docs/other.md"
+ ],
+ "files": [
+  {
+   "file": "services/order/src/main/java/shop/order/Labels.java",
+   "status": "M",
+   "module": "services/order"
+  },
+  {
+   "file": "services/mail/pom.xml",
+   "status": "M",
+   "module": "services/mail"
+  },
+  {
+   "file": "docs/other.md",
+   "status": "M",
+   "module": null
+  }
+ ],
+ "code": [
+  {
+   "file": "services/order/src/main/java/shop/order/Checkout.java",
+   "from": "services/order/src/main/java/shop/order/Labels.java",
+   "hops": 1
+  }
+ ],
+ "tables": [],
+ "specs": [
+  {
+   "spec": "specs/001-order/acceptance.md",
+   "requirement": "FR-001 The total follows the price rule",
+   "line": 2,
+   "code": "tested",
+   "hops": 1,
+   "numbers": [
+    "order-total-001-S1",
+    "order-total-001-S2"
+   ],
+   "tests": [
+    "shop.order.CheckoutTest",
+    "shop.order.LabelsTest"
+   ],
+   "untested": []
+  },
+  {
+   "spec": "specs/001-order/acceptance.md",
+   "requirement": "FR-002 The stock is counted",
+   "line": 8,
+   "code": "tested",
+   "hops": 3,
+   "numbers": [
+    "order-stock-001-S1"
+   ],
+   "tests": [
+    "shop.order.StockTest"
+   ],
+   "untested": [
+    "order-stock-001-S2"
+   ]
+  }
+ ],
+ "tests": [
+  {
+   "test": "shop.order.LabelsTest",
+   "file": "services/order/src/test/java/shop/order/LabelsTest.java",
+   "module": "services/order",
+   "code": "depends",
+   "why": "의존",
+   "path": [
+    "services/order/src/test/java/shop/order/LabelsTest.java",
+    "services/order/src/main/java/shop/order/Labels.java"
+   ],
+   "hops": 1,
+   "also": [],
+   "codes": [
+    "depends"
+   ],
+   "numbers": [
+    "order-total-001-S2"
+   ]
+  },
+  {
+   "test": "shop.order.CheckoutTest",
+   "file": "services/order/src/test/java/shop/order/CheckoutTest.java",
+   "module": "services/order",
+   "code": "depends",
+   "why": "의존",
+   "path": [
+    "services/order/src/test/java/shop/order/CheckoutTest.java",
+    "services/order/src/main/java/shop/order/Checkout.java",
+    "services/order/src/main/java/shop/order/Labels.java"
+   ],
+   "hops": 2,
+   "also": [],
+   "codes": [
+    "depends"
+   ],
+   "numbers": [
+    "order-total-001-S1"
+   ]
+  },
+  {
+   "test": "shop.order.StockTest",
+   "file": "services/order/src/test/java/shop/order/StockTest.java",
+   "module": "services/order",
+   "code": "depends",
+   "why": "의존",
+   "path": [
+    "services/order/src/test/java/shop/order/StockTest.java",
+    "services/order/src/test/java/shop/order/StockFixture.java",
+    "services/order/src/main/java/shop/order/Checkout.java",
+    "services/order/src/main/java/shop/order/Labels.java"
+   ],
+   "hops": 3,
+   "also": [],
+   "codes": [
+    "depends"
+   ],
+   "numbers": [
+    "order-stock-001-S1"
+   ]
+  },
+  {
+   "test": "shop.order.OrderApiTest",
+   "file": "services/order/src/test/java/shop/order/OrderApiTest.java",
+   "module": "services/order",
+   "code": "door",
+   "why": "앱의 문으로 들어감 — mockmvctester · mvctestresult",
+   "path": [
+    "services/order/src/main/java/shop/order/Labels.java"
+   ],
+   "hops": null,
+   "also": [],
+   "codes": [
+    "door"
+   ],
+   "numbers": []
+  },
+  {
+   "test": "shop.order.RoundTripTest",
+   "file": "services/order/src/test/java/shop/order/RoundTripTest.java",
+   "module": "services/order",
+   "code": "door",
+   "why": "앱의 문으로 들어감 — springapplication",
+   "path": [
+    "services/order/src/main/java/shop/order/Labels.java"
+   ],
+   "hops": null,
+   "also": [
+    "넓힘 — 빌드 설정",
+    "계약 — 두 서비스 이상을 함께 띄움"
+   ],
+   "codes": [
+    "door",
+    "widened",
+    "contract"
+   ],
+   "numbers": []
+  },
+  {
+   "test": "shop.mail.LetterTest",
+   "file": "services/mail/src/test/java/shop/mail/LetterTest.java",
+   "module": "services/mail",
+   "code": "widened",
+   "why": "넓힘 — 빌드 설정",
+   "path": [
+    "services/mail/pom.xml"
+   ],
+   "hops": null,
+   "also": [],
+   "codes": [
+    "widened"
+   ],
+   "numbers": []
+  },
+  {
+   "test": "shop.promise.OrderPlacedTest",
+   "file": "libs/promise/src/test/java/shop/promise/OrderPlacedTest.java",
+   "module": "libs/promise",
+   "code": "contract",
+   "why": "계약 — 여러 서비스가 함께 쓰는 약속의 시험",
+   "path": [],
+   "hops": null,
+   "also": [],
+   "codes": [
+    "contract"
+   ],
+   "numbers": []
+  }
+ ],
+ "widened": [
+  {
+   "file": "services/mail/pom.xml",
+   "why": "빌드 설정",
+   "modules": [
+    "services/mail"
+   ],
+   "tests": 2
+  }
+ ],
+ "unmatched": [
+  {
+   "file": "docs/other.md",
+   "why": "시험이 있는 모듈 밖의 파일"
+  }
+ ],
+ "maven": [
+  "-pl",
+  "libs/promise,services/mail,services/order",
+  "-am",
+  "-Dtest=shop.mail.LetterTest,shop.order.CheckoutTest,shop.order.LabelsTest,shop.order.OrderApiTest,shop.order.RoundTripTest,shop.order.StockTest,shop.promise.OrderPlacedTest",
+  "-Dsurefire.failIfNoSpecifiedTests=false"
+ ]
+}

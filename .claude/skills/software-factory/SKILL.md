@@ -9,7 +9,7 @@ description: >
 
 # 소프트웨어 공장 열기 — 설치 혹은 재시작(software-factory)
 
-“공장돌려”로 CS 연동판을 시작할 때는 [factory-start](../factory-start/SKILL.md)의 CS 절차만 따른다. “CS돌려”는 이웃 cs-assistant의 cs-start, “AI CTO 돌려”는 ai-cto의 ai-cto-start로 연결한다. 해당 요청으로 일반 공장의 설치나 재시작을 수행하지 않는다.
+“공장돌려”로 CS 연동판을 시작할 때는 [factory-start](../factory-start/SKILL.md)의 CS 절차만 따른다. “CS돌려”는 이웃 cs-assistant의 cs-start, “AI CTO 켜 줘 · AI CTO 돌려”는 아래 15대로 이 저장소의 AI CTO를 켠다(CS 연동판에서 이웃 폴더 ai-cto를 이미 쓰고 있으면 그쪽의 ai-cto-start). 해당 요청으로 일반 공장의 설치나 재시작을 수행하지 않는다.
 
 ## 열기 — 설치와 재시작이 하나
 
@@ -305,6 +305,16 @@ bash install/doctor.sh --quick | grep -A1 "코드 그래프"
   디스크 수 GB · 첫 그래프는 저장소 수에 따라 몇 분 이상 걸린다 — 사람에게 알리고 켠다. 실패해도 설치는 계속되고, doctor 의 「코드 그래프」 줄은 [경고] 로만 남는다.
 - 설정값(모두 선택): `CODE_GRAPH_HOME` · `CODE_GRAPH_REPOS` · `CODE_GRAPH_IDLE_S` · `CODE_GRAPH_PYTHON` · `PRO_LLM_*`(판정 모델, 비밀값 `PRO_LLM_API_KEY` 는 사람이 `.env` 에) · `CG_JUDGE_TIMEOUT_S` — `install/env.example` 에 설명이 있다.
 - 끄기: `python3 change-board/tools/code-graph/bin/code-graph schedule uninstall` · 그래프를 지우려면 위 폴더를 삭제한다.
+
+## 15. AI CTO(선택) — 말이나 글로 묻고, 영상 · 그림에 표시해 고칠 점을 보낸다
+
+켜지 않아도 나머지는 모두 전과 같다. 사람이 「AI CTO 켜 줘」라고 하면:
+
+1. `python3 install/ai_cto.py on` — 처음이면 `uv` 가 필요하고 약 1GB 를 받는다(몇 분). 브라우저로 `http://127.0.0.1:<번호>/` 가 열린다. 끄기 `off`, 확인 `status`.
+2. 기본은 이 컴퓨터에서만 열리고, 유료 음성 엔진을 부르지 않고, 바깥에 올리지 않는다. 글로 쓰는 것은 바로 된다. 애플 실리콘 맥에서 말로 쓰려면 `python3 install/ai_cto.py stt`(약 1.6GB).
+3. 감시(`watch.sh`)를 켜 둔다. AI CTO 에서 온 줄은 `../change-board/references/ai-cto-lines.md` 대로 처리한다.
+4. 실시간 대화(OpenAI · 유료) · 데모 영상 장면 사진(우리 유튜브 채널) · 드라이브 올리기는 사람이 원할 때만 `.env` 의 `VOICE_*` 로 켠다 — `change-board/voice/README.md` 「설정」. 키는 사람이 직접 넣는다.
+맥에서 시험했다. 리눅스와 Windows 에서는 아직 확인하지 않았다고 알린다.
 
 ## 코드 · 구조 질문은 그래프 단서로 답한다
 

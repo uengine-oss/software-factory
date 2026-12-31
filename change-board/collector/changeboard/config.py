@@ -212,6 +212,14 @@ def prod_sql_ledger():
     return os.path.join(STATE_DIR, "prod_sql.json")
 
 
+DASHBOARD_RETRY_SEC = 600       # 게시된 대시보드를 main 에 맞추다 실패하면 같은 상태로 다시 해 보기까지의 간격
+
+
+def dashboard_ledger():
+    """(2026-12-30) 마지막으로 게시한 대시보드가 무엇인지 — 만든 재료(git tree) · 홈페이지에 놓인 폴더(git tree) · 실패 기록."""
+    return os.path.join(STATE_DIR, "dashboard.json")
+
+
 def deploy_work_dir():
     """(v1.6) 운영 SQL 사본 · 스크린샷 · 수집기 전용 홈페이지 작업 트리(기본)가 놓이는 곳."""
     return os.path.join(STATE_DIR, "deploy")
@@ -255,6 +263,7 @@ def load_repos(path=None):
     "dashboard"((v1.6) 이 저장소 안 change 보드 대시보드 폴더 — 그 폴더를 바꾼 change 의 Accept 는 대시보드를 홈페이지에 낸다),
     "atlas"((v1.29) 기본 true — false 면 이 저장소의 「아키텍처」 자료와 (v1.36) 앞선 설계의 사본을 만들지도 싣지도 않음),
     "customer_private"((v1.30) 기본 false — true 면 이 저장소의 글을 다른 저장소 change 의 판정 재료 · 기다림 기록에 넣지 않음),
+    "recall"((design-recall) 기본 false — true 면 끝난 change 의 까닭 기록을 남기고 찾음. 고객 비공개 저장소는 켜도 꺼진 것으로 봄),
     "prompts"((v1.39) 이 저장소가 프롬프트 파일을 두는 자리들(skills/*/prompts/*.md 꼴) — 바꾼 프롬프트가 기록에 빠졌는지 검수 요청 때 견줌),
     "tests"((v1.26) 시험 명령 앞 낱말들 — 진행 훅이 그 명령의 끝 코드를 「시험」으로 보임)}]"""
     if path is None and not os.path.exists(REPOS_FILE):      # 갓 설치한 곳 — 아직 저장소를 등록하지 않음(설치 안내가 다음 할 일로 알린다)
@@ -274,6 +283,7 @@ def load_repos(path=None):
             "direct_archive": r.get("direct_archive") is True,
             "atlas": r.get("atlas", True) is not False,          # (v1.29) false 면 「아키텍처」 자료를 만들지 않음
             "customer_private": r.get("customer_private") is True,
+            "recall": r.get("recall") is True and r.get("customer_private") is not True,   # (design-recall) 까닭 기록을 남기고 찾는 저장소
             "prompts": [g.strip("/") for g in r.get("prompts") or [] if isinstance(g, str) and g.strip("/")],   # (v1.39) 프롬프트를 두는 폴더 약속
             "dashboard": (r["dashboard"].strip("/") or None) if isinstance(r.get("dashboard"), str) else None,
             # (v1.26) 이 저장소의 시험 명령(앞 낱말들) — 진행 훅이 「시험」으로 셈(알려진 실행기에 더함)

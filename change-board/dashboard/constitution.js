@@ -214,7 +214,15 @@ window.CB_CONSTITUTION = function (h) {
       if (key && by[key]) (n.tagName === 'H3' ? n : n.parentNode).appendChild(fromTag(by[key], repo))
     })
   }
-  // 자세히 맨 위쪽 — PO 가 먼저 읽는 것: 가정 → 모르는 것 → 찾은 것
+  // 접힌 「앞선 설계와 이어진 작업」 줄의 짧은 값
+  function priorBrief(c) {
+    const p = c.prior, n = p ? related(p).length + p.more : 0, next = nextOf(c.key).length, same = h.sameOf(c)
+    if (!p && !next && !same) return null
+    const words = [n ? '앞선 설계 ' + n : '', next ? '이은 작업 ' + next : ''].filter(Boolean).join(' · ')
+    const flag = p && p.again ? '다시 생긴 문제' : same ? '같은 이슈' : ''
+    return [flag ? el('span', { class: 'pill dirty', text: flag }) : null, words || (flag ? null : '조사 결과 있음')]
+  }
+  // spec 탭의 맨 앞 — 가정 → 모르는 것 → 찾은 것
   function box(c) {
     const k = c.check
     if (!k) return null
@@ -270,5 +278,5 @@ window.CB_CONSTITUTION = function (h) {
       panel.prepend(el('button', { type: 'button', class: 'btn sm sk-first', 'data-sk-first': '1', onclick: () => mark.scrollIntoView({ block: 'start', behavior: 'smooth' }) }, '먼저 볼 것: 가정 ' + n + '개' + (open ? ' · 모르는 것 ' + open + '개' : '')))
     }
   }
-  return { COLS, norm, on, apply, render, go, ruleOf: (repo, id) => rulesFor(repo).find((p) => p.id === id), leave: () => { A.ret = null; toUrl() }, parseCheck, pill, box, parsePrior, priorPill, priorBox, spec, state: A }
+  return { COLS, norm, on, apply, render, go, ruleOf: (repo, id) => rulesFor(repo).find((p) => p.id === id), leave: () => { A.ret = null; toUrl() }, parseCheck, pill, priorBrief, box, parsePrior, priorPill, priorBox, spec, state: A }
 }

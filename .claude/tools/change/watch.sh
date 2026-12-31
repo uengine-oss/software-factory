@@ -4,6 +4,10 @@
 #   change 보드: <종류> <key> — <처리 결과>[ · 글: <앞 300자>]   ← 수집기가 inbox.jsonl 에 남긴 사건(대시보드에서 누른 것)
 #   change 수집기: <오류 줄>                                       ← collector.log 의 오류 · 실패
 #   병합 실패 점검: <N>건 — …                                      ← 감시를 켤 때 한 번(main 을 합쳐 다시 Accept 할 것)
+#   음성: <번호> — <글>[ · 검토: … · 묶음 <폴더>]                  ← AI CTO(선택)에서 되읽고 확인받은 일 · 표시한 장면(voice-inbox.jsonl)
+#   음성 글: <번호> — <글>[ · 검토: …][ · 붙인 것: …]              ← AI CTO 「음성 입력」의 원문 그대로 — 질문인지 일인지는 읽고 정한다
+#   음성 질문: <번호> — <글>                                       ← AI CTO 가 답하지 못해 넘긴 질문
+#   음성 논의 기록: <번호> — <change> — <제목>                      ← 아키텍처 논의. 일도 질문도 아님
 #   질문 동기화: <N>건을 올림 — …                                   ← 채팅에만 남은 물음을 승인 요청에 올렸을 때(켰을 때만)
 # 종류: propose(새 요청) · approve · plan-approved(구현 시작) · reject · accept(진행 · 병합 · 멈춤) · drop · feedback · hold · unhold ·
 #       answer(승인 요청의 답) · qa · qa-ask(카드에서 물은 것) · research · video · marketing · scout
@@ -27,10 +31,21 @@ STATE="$(python3 -c 'import os,sys; sys.path.insert(0, os.path.dirname(sys.argv[
 [ -n "$STATE" ] || { echo "change 보드 상태 폴더를 찾지 못함(수집기 $CHANGEBOARD_COLLECT)" >&2; exit 2; }
 mkdir -p "$STATE"
 INBOX="$STATE/inbox.jsonl"; SEEN="$STATE/.watch-seen"
+VINBOX="$STATE/voice-inbox.jsonl"; VSEEN="$STATE/.watch-voice-seen"      # AI CTO 를 켜지 않았으면 파일이 없고, 아무 줄도 보이지 않는다
 touch "$INBOX" "$STATE/collector.log"
 echo "감시: $STATE (inbox.jsonl · collector.log)$([ $ONCE = 1 ] && echo " — 한 번만(--once)")"
 count() { wc -l < "$INBOX" | tr -d ' '; }
-total=$(count)
+vcount() { [ -f "$VINBOX" ] && wc -l < "$VINBOX" | tr -d ' ' || echo 0; }
+total=$(count); vtotal=$(vcount)
+VSINCE=$SINCE
+if [ -z "$VSINCE" ]; then
+  if [ $ONCE = 1 ]; then VSINCE=20
+  else
+    vseen=0; [ -f "$VSEEN" ] && vseen="$(cat "$VSEEN" 2>/dev/null)"
+    case "$vseen" in ''|*[!0-9]*) vseen=$vtotal ;; esac
+    VSINCE=$(( vtotal - vseen )); [ $VSINCE -lt 0 ] && VSINCE=0; [ $VSINCE -gt $MAX_CATCHUP ] && VSINCE=$MAX_CATCHUP
+  fi
+fi
 if [ -z "$SINCE" ]; then
   if [ $ONCE = 1 ]; then SINCE=20
   else
@@ -63,6 +78,70 @@ for line in sys.stdin:
         res += " · %s 은 작업 지시가 아님 — qa.sh start/answer 로 답" % (d.get("qa") or "질문")
     print("change 보드: %s %s — %s%s%s" % (d.get("kind") or "", who, res, fp, t), flush=True)
 '; }
+vfmt() { VINBOX="$STATE/voice-inbox.jsonl" python3 -u -c '
+import json, os, shlex, sys
+LINE_MAX = 1500  # 한 줄이 이보다 길면 앞부분과 전체를 읽는 명령만
+def full(vid):
+    return "전체 읽기: grep -F %s %s | tail -1 | python3 -m json.tool --no-ensure-ascii" % (shlex.quote("\"id\": \"%s\"" % vid), shlex.quote(os.environ.get("VINBOX") or ""))
+def one(x):
+    return " ".join(str(x or "").split())
+for line in sys.stdin:
+    try:
+        d = json.loads(line)
+    except ValueError:
+        continue
+    if not isinstance(d, dict) or not d.get("id"):
+        continue
+    kind = str(d.get("kind") or "")
+    if kind.startswith("discussion"):  # 아키텍처 논의 기록 — 일도 질문도 아님
+        x = d.get("discussion") if isinstance(d.get("discussion"), dict) else {}
+        if kind == "discussion-removed":
+            print("음성 논의 기록 지움: %s — %s(%s) · record.md 에 넣었으면 빼기" % (d["id"], one(x.get("ref")), one(x.get("change"))), flush=True)
+        else:
+            print("음성 논의 기록: %s — %s — %s · %s마디(%s~%s) · 파일 %s · 누가: %s" % (
+                d["id"], one(x.get("change")), one(x.get("title"))[:200], x.get("turns"), one(x.get("from")), one(x.get("to")), one(x.get("file")), one(d.get("who"))), flush=True)
+        continue
+    raw = d.get("raw") is True
+    text = str(d.get("text") or "").replace("\n", " ")[:1000 if raw else 300]
+    heard = str(d.get("heard") or "").replace("\n", " ")[:200]
+    extra = (" · 받아쓴 말: 「%s」" % heard) if heard and heard != text else ""
+    who = (" · 누가: %s" % d["who"]) if d.get("who") else ""
+    head = "음성 글" if raw else ("음성 질문" if d.get("kind") == "question" else "음성")
+    if raw:
+        who += " · 입력: %s" % ("말(받아쓰기)" if d.get("via") == "voice" else "글")
+    sc = d.get("screen") if isinstance(d.get("screen"), dict) else {}
+    if sc.get("label"):
+        who += " · 화면: %s" % one(sc["label"])
+    said = [x for x in d.get("said") or [] if isinstance(x, dict) and x.get("text")]
+    if said:  # 앞단의 기록에서 온 사람 말 전부 — 엔진이 정리한 글보다 먼저 보인다
+        words = " / ".join("[%s%s] %s" % (one(x.get("at")), " · 그만둔 일" if x.get("dropped") else "", one(x["text"])) for x in said)
+        cut = d.get("saidCut") if isinstance(d.get("saidCut"), dict) else None
+        if cut:
+            words = "(길어서 앞의 %s마디 · %s자 빠짐) " % (cut.get("turns"), cut.get("chars")) + words
+        text2 = "원래 말(%d마디): %s" % (len(said), words)
+        extra = " · AI CTO 정리: %s" % one(d.get("text"))
+        if d.get("added"):
+            extra += " · AI CTO 가 덧붙임(사람 말 아님): %s" % one(d["added"])
+        if d.get("prev"):
+            who += " · 앞줄: %s" % one(d["prev"])
+        if len(text2) + len(extra) > LINE_MAX:
+            who += " · " + full(d["id"])
+            extra = extra[:LINE_MAX // 2]
+            text2 = text2[:LINE_MAX - len(extra)] + " …(줄임)"
+        text = text2
+    ps = [x for x in d.get("pictures") or [] if isinstance(x, dict) and x.get("name")]
+    if ps:  # 띄운 그림을 보며 한 말 — 고칠 점이면 review-feedback 으로 그 change 의 피드백에 넣는다
+        who += " · 띄운 그림: %s · 피드백이면: change-board/voice/bin/review-feedback %s%s" % (", ".join("%s 「%s」" % (one(x.get("change")), one(x["name"])) for x in ps[:4]), d["id"], " --take" if raw else "")
+    at = [x for x in d.get("attachments") or [] if isinstance(x, dict) and x.get("name")]
+    if at:  # 질문에 붙인 그림 · 파일(표시했으면 표시한 그림)
+        who += " · 붙인 것: %s" % ", ".join(one(x["name"])[:80] + ("(표시함)" if x.get("marked") else "") for x in at[:6])
+    rv = d.get("review") if isinstance(d.get("review"), dict) else None
+    if rv:  # 판서 · 말로 짚은 장면 — 시점 · 합성 그림 · 묶음 폴더
+        ms = [m for m in rv.get("moments") or [] if isinstance(m, dict)]
+        ats = ", ".join("%s %s" % (m.get("id") or "", m.get("at") or "") for m in ms[:6])
+        who += " · 검토: %s %s %d장면(%s) · 묶음 %s" % (rv.get("change") or "", rv.get("label") or "영상", len(ms), ats, rv.get("bundle") or "")
+    print("%s: %s — %s%s%s" % (head, d["id"], text, extra, who), flush=True)
+'; }
 errs() { grep --line-buffered -E "오류|Traceback|실패|Error" \
   | grep --line-buffered -v -E "git status: 시간 초과|앞 자료를 씀|앞 결과 유지" | sed -u "s/^/change 수집기: /"; }
 stuck() { python3 - "$STATE/snapshot.json" <<'PY' 2>/dev/null || true
@@ -86,20 +165,23 @@ PY
 stuck
 if [ $ONCE = 1 ]; then
   tail -n "$SINCE" "$INBOX" 2>/dev/null | fmt
+  [ -f "$VINBOX" ] && tail -n "$VSINCE" "$VINBOX" 2>/dev/null | vfmt
   tail -n 200 "$STATE/collector.log" 2>/dev/null | errs
   exit 0
 fi
 echo $$ > "$STATE/.watch-pid"                 # check.sh 가 이 작업 공간의 감시만 알아보게
 trap 'kill $(jobs -p) 2>/dev/null; rm -f "$STATE/.watch-pid"' EXIT INT TERM
 [ -f "$SEEN" ] || echo "$total" > "$SEEN"
+[ -f "$VSEEN" ] || echo "$(( vtotal - VSINCE ))" > "$VSEEN"
 (
   # 본 자리는 30초 늦게 적는다(그 사이 tail 이 이미 찍은 줄만 「봄」으로) — 다시 켤 때 조금 겹쳐 보일 뿐 빠지지 않는다.
-  prev=$total
+  prev=$total; vprev=$vtotal
   while kill -0 $$ 2>/dev/null; do          # 감시가 강제로 꺼지면 이것도 끝난다
     sleep 30
     kill -0 $$ 2>/dev/null || break
     echo "$prev" > "$SEEN.tmp" && mv "$SEEN.tmp" "$SEEN"
-    prev=$(count)
+    echo "$vprev" > "$VSEEN.tmp" && mv "$VSEEN.tmp" "$VSEEN"
+    prev=$(count); vprev=$(vcount)
   done
 ) &
 ASKS="${CHANGEBOARD_PENDING_ASKS:-$CHANGEBOARD_ROOT/tools/pending-asks.py}"
@@ -116,5 +198,6 @@ if [ "${CHANGEBOARD_ASK_SYNC:-off}" = on ] && [ -f "$ASKS" ]; then
   ) &
 fi
 tail -n "$SINCE" -F "$INBOX" 2>/dev/null | fmt &
+tail -n "$VSINCE" -F "$VINBOX" 2>/dev/null | vfmt &
 tail -n 0 -F "$STATE/collector.log" 2>/dev/null | errs &
 wait

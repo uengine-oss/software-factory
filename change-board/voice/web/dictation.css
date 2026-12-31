@@ -1,0 +1,85 @@
+/* 음성 입력 모드(dictation.js) — 방식 단추(비용 칩 옆) · 마이크 단추(누르고 말하기 · 말 끝 감지) · 받아쓴 글 보내기 전 잠깐.
+   노트 앱 화면 말씨를 따른다: 유리 알약 · 짙은 단추 · 주의 빛(듣는 중). */
+
+/* ---- 방식 단추: 두 칸 알약 ---- */
+.mode-switch { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 34px; padding: 3px; border-radius: 9999px; }
+.mode-switch[hidden] { display: none; }
+.mode-switch button { height: 28px; padding: 0 11px; border: 0; border-radius: 9999px; background: transparent; color: var(--muted);
+  font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; transition: background-color .2s, color .2s; }
+.mode-switch button[aria-checked="true"] { background: var(--dark-btn); color: var(--dark-btn-ink); }
+.mode-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.mode-switch .ms-short { display: none; }
+
+/* ---- 아래 줄: 음성 입력이면 마이크 단추, 실시간 대화면 지금 단추(눌러서 말하기 · 마이크 끄기) ---- */
+.dict { display: none; }
+.app[data-mode="dictation"] .talk,
+.app[data-mode="dictation"] .mute { display: none; }
+.app[data-mode="dictation"] .dict { flex: none; position: relative; height: 44px; min-width: 44px; padding: 0 16px 0 13px; border: 0; border-radius: 9999px;
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer; background: var(--dark-btn); color: var(--dark-btn-ink);
+  font-weight: 500; font-size: 14.5px; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+  transition: background-color .2s, scale .12s ease-out; }
+.dict svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dict:active { scale: .96; }
+.dict .spin { display: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent;
+  animation: dict-spin .8s linear infinite; }
+/* 듣는 중 — 주의 빛 + 소리 크기만큼 번지는 고리 */
+.app[data-mode="dictation"] .dict[data-state="rec"] { background: var(--attention); color: #fff;
+  box-shadow: 0 0 0 calc(3px + var(--lvl, 0) * 9px) rgba(255 77 0 / .28); transition: box-shadow .08s linear, background-color .2s; }
+.app[data-mode="dictation"] .dict[data-state="busy"] { background: var(--chip); color: var(--ink); }
+.dict[data-state="busy"] .mic { display: none; }
+.dict[data-state="busy"] .spin { display: inline-block; }
+@keyframes dict-spin { to { transform: rotate(360deg); } }
+
+/* ---- 받아쓴 글 — 곧 보냄(막대) · 고치는 중 ---- */
+.dict-hint { position: absolute; left: 50%; top: calc(-40px - var(--relay-h, 0px)); translate: -50% 0; z-index: 3; display: flex; align-items: center; gap: 10px;
+  max-width: min(640px, calc(100% - 24px)); height: 34px; padding: 0 6px 0 14px; border-radius: 9999px; box-shadow: var(--shadow-card);
+  font-size: 12.5px; color: var(--muted); overflow: hidden; animation: blur-in .3s var(--spring) both; }
+.dict-hint[hidden] { display: none; }
+.dict-hint span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dict-hint button { flex: none; height: 24px; padding: 0 10px; border: 0; border-radius: 9999px; background: var(--chip); color: var(--ink); font-size: 12px; cursor: pointer; }
+.dict-hint::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+.dict-hint.run::after { animation: dict-bar var(--delay, 1500ms) linear forwards; }
+.dict-hint.held { color: var(--ink); }
+@keyframes dict-bar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.app:has(#dictHint:not([hidden])) .stage-reopen { top: calc(-78px - var(--relay-h, 0px)); } /* 「그림 다시 열기」와 겹치지 않게 */
+
+@media (prefers-reduced-motion: reduce) {
+  .dict-hint.run::after { animation: none; transform: scaleX(1); }
+  .dict .spin { animation-duration: 2s; }
+}
+
+/* 좁은 화면(휴대폰 390) — 방식 단추는 지금 방식 두 글자 알약 하나(누르면 다른 방식으로 · ⇄), 마이크는 동그라미만.
+   머리에 비용 칩까지 들어가도 제목과 겹치지 않게 단추 · 제목을 조금 줄인다 */
+@media (max-width: 640px) {
+  .mode-switch { height: 32px; padding: 2px; }
+  .mode-switch button { height: 28px; padding: 0 9px; font-size: 12px; }
+  .mode-switch button[aria-checked="false"] { display: none; }
+  .mode-switch button[aria-checked="true"]::after { content: "⇄"; margin-left: 3px; font-size: 10.5px; opacity: .7; }
+  .mode-switch .ms-long { display: none; }
+  .mode-switch .ms-short { display: inline; }
+  .top-right { gap: 5px; }
+  .app:has(#modeSwitch:not([hidden])) .top-right .icon-btn { width: 36px; height: 36px; font-size: 16px; }
+  .app:has(#modeSwitch:not([hidden])) h1 { font-size: 15.5px; }
+  .app:has(#modeSwitch:not([hidden])) .org { font-size: 11px; }
+  .app[data-mode="dictation"] .dict { padding: 0; width: 44px; justify-content: center; }
+  .dict .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .dict-hint { font-size: 12px; }
+}
+
+/* 비용 칩 자세히 — 방식별 줄(media.js) */
+.cost-pop tr.by-mode th { color: var(--ink); }
+.cost-pop tr.by-mode + tr:not(.by-mode) th, .cost-pop tr.by-mode + tr:not(.by-mode) td { padding-top: 8px; }
+
+/* ---- 음성 입력 안내 — 리얼타임 해석 없음 · 작업 채팅으로 바로(direct-to-orchestrator) ---- */
+.mode-note { margin: 1px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.3; }
+.mode-note[hidden], .relay-note[hidden] { display: none; }
+.relay-note { max-width: 880px; margin: 0 auto 6px; padding: 0 12px; font-size: 12.5px; line-height: 1.4; color: var(--muted); text-align: center; }
+.app.has-board .relay-note { max-width: none; }
+.relay-note[data-state="sent"] { color: var(--ink); }
+.relay-note[data-state="sent"]::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%;
+  background: var(--accent); vertical-align: 1px; animation: relay-pulse 1.4s ease-in-out infinite; }
+@keyframes relay-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .relay-note[data-state="sent"]::before { animation: none; } }
+@media (max-width: 640px) { .mode-note { display: none; } .relay-note { font-size: 12px; padding: 0 6px; } }
+/* 안내줄(입력 줄 위)이 차지하는 높이만큼 「그림 다시 열기」 · 받아쓴 글 막대를 올린다(dictation.js 가 --relay-h 를 잼) */
+.dock .stage-reopen { top: calc(-38px - var(--relay-h, 0px)); }

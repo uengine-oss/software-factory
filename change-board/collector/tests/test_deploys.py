@@ -917,7 +917,8 @@ class BoardDeployTest(HomeMixin, Base):
             self.go(rows, t)
         self.assertEqual(rows[0][6], "병합 실패 — 홈페이지 충돌(publish/x)")
         self.assertEqual(self.main_tip(), main0)                 # 병합하지 않음
-        self.assertEqual(self.home_tip(), self.other_tip)
+        self.assertEqual(self.home_show("docs/x.html"), "<p>남의 글</p>")     # 가지도 이 change 의 화면도 올라가지 않음
+        self.assertEqual(self.home_show("factory/app.js"), "// v1")           # 멈춘 뒤에는 병합된 main 의 판
         a = self.action("b/y")
         self.assertEqual([x["state"] for x in a["deploy"]["items"]], ["fail", "fail"])
         self.assert_main_checkout_untouched()

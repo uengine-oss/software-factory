@@ -801,6 +801,8 @@ function docsText(d) {
 // 스냅숏 → 시트 탭(「변경」 · 「문서」 · 「받은 사건」 · 「정보」 · 「역할」 — 1행 머리글, 값은 RAW 글 · 「역할」 체크박스는 참 · 거짓)
 //   opt.roles === false 면 「역할」 탭 없음(v1.2 시트 · 탭이 없을 때의 대체 동작 시험) · (v1.8) opt.queues === false 면 「승인 요청」 · 「질문」 탭 없음(옛 수집기)
 //   (v1.14) scout 가 있으면 「조사」 탭(opt.scout === false 면 없음)
+// 저널 — 수집기 journal.cell 과 같은 꼴
+export const newsCell = ({ key, news: n }) => (!n ? '' : n.private ? key + ' · 비공개' : [key + ' · 소식 ' + n.items.length].concat(n.items.map((x) => [x.at, x.kind, x.stage || (x.group ? x.ref + ':' + x.group : x.ref)].concat(x.name ? [x.name] : []).join(' · '))).join('\n'))
 export function toSheet({ snapshot, docs, events, roles, asks, qa, stats, reviewers, scout, scoutHead, requests, throughput, values, constitutions, effort }, opt = {}) {
   const withProgress = snapshot.changes.some((c) => c.progress) // (v1.26) 「작업 진행」 칸 — 진행이 있는 예시(progressExample)만
   const withWaits = snapshot.changes.some((c) => c.waits) // (v1.30) 「기다림」 칸 — 맨 끝(waitsExample)
@@ -808,6 +810,7 @@ export function toSheet({ snapshot, docs, events, roles, asks, qa, stats, review
   const withPrior = snapshot.changes.some((c) => c.prior) // (v1.36) 「기존 설계」 칸(priorExample)
   const withLevel = snapshot.changes.some((c) => c.impactLevel) // (v1.38) 「영향 수준」 칸 — 맨 끝(impactExample)
   const withPrompts = snapshot.changes.some((c) => c.prompts) // (v1.39) 「프롬프트」 칸(promptsExample)
+  const withNews = snapshot.changes.some((c) => c.news) // 「소식」 칸 — 맨 끝(journalExample)
   const rows = snapshot.changes.map((c) => {
     const w = c.where || {}, pr = c.pr || {}, d = c.docs || {}
     return [c.key, c.repo || c.repoShort, c.name, c.title || '', c.stage, c.createdAt || '', c.updatedAt || '', shortPath(w.worktree), w.branch || '',
@@ -822,13 +825,14 @@ export function toSheet({ snapshot, docs, events, roles, asks, qa, stats, review
       .concat(withPrior ? [c.prior ? (c.prior.state || '앞선 change') + '\n' + JSON.stringify(c.prior) : ''] : []) // (v1.36)
       .concat(withLevel ? [c.impactLevel ? (c.impactLevel.level || '판정 없음') + '\n' + JSON.stringify(c.impactLevel) : ''] : []) // (v1.38)
       .concat(withPrompts ? [c.prompts ? '프롬프트 ' + c.prompts.n + '\n' + JSON.stringify(c.prompts) : ''] : []) // (v1.39)
+      .concat(withNews ? [newsCell(c)] : []) // 저널
   })
   const docRows = []
   for (const key of snapshot.changes.map((c) => c.key).sort()) for (const d of docs[key] || []) docRows.push([key, d.doc, d.body])
   const n = {}
   snapshot.changes.forEach((c) => { n[c.stage] = (n[c.stage] || 0) + 1 })
   const book = {
-    '변경': [(stats ? HEAD.concat(['유형', '요청자', '재작업']) : HEAD).concat(withProgress ? ['작업 진행'] : []).concat(withWaits ? ['기다림'] : []).concat(withCheck ? ['구현 전 확인'] : []).concat(withPrior ? ['기존 설계'] : []).concat(withLevel ? ['영향 수준'] : []).concat(withPrompts ? ['프롬프트'] : []), ...rows],
+    '변경': [(stats ? HEAD.concat(['유형', '요청자', '재작업']) : HEAD).concat(withProgress ? ['작업 진행'] : []).concat(withWaits ? ['기다림'] : []).concat(withCheck ? ['구현 전 확인'] : []).concat(withPrior ? ['기존 설계'] : []).concat(withLevel ? ['영향 수준'] : []).concat(withPrompts ? ['프롬프트'] : []).concat(withNews ? ['소식'] : []), ...rows],
     '문서': [['key', '문서', '본문'], ...docRows],
     '받은 사건': [EVENT_HEAD, ...(events || []).map((r) => r.slice())],
     '정보': [['항목', '값'], ['마지막 수집 시각', opt.collectedAt || snapshot.generatedAt], ['마지막 반영 시각', snapshot.generatedAt], ['수집한 맥', snapshot.host],

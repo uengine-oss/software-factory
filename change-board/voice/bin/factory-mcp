@@ -1,0 +1,6 @@
+#!/bin/bash
+# 공장 MCP(stdio) — 읽기 6 · readback · delegate.  MCP 클라이언트 설정의 command 로 쓴다.
+set -eu
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$HERE"
+exec "$HERE/.venv/bin/python" -m voicefront.mcp_server

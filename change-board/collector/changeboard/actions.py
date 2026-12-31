@@ -511,6 +511,7 @@ class AcceptMachine:
         self.changes = {c["key"]: c for c in changes}
         self.now = now or time.time()
         self.log = log or (lambda *a: None)
+        self.actions = {}       # 진행 중인 모든 accept(key → 상태) — 대시보드를 한 번에 하나씩 게시하려고 본다(Processor 가 채움)
 
     # -- 만들기
     def new(self, key, fp, head_seen=None):

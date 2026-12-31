@@ -470,6 +470,30 @@ class AutoTest(Base):
         self.assertIn("## 피드백", self.record())
         self.assertIn("이(가) 바꿈", questions.auto_cell(a))
 
+    def test_change_on_a_card_in_review_goes_back(self):
+        """바꾸기도 피드백이다 — 검수 대기였으면 화면으로 바꾸든 채팅으로 바꾸든 「구현 중」으로 돌아간다."""
+        for how in ("dashboard", "chat"):
+            with open(os.path.join(self.folder, "record.md"), "w", encoding="utf-8") as f:
+                f.write("# 기록\n\n- 검수 요청 · 2026-12-01 09:00\n")
+            self.changes[0].update(stage="구현 중")
+            num = self.put(title="바꿀 물음 " + how)
+            self.cycle(T0 + 5)
+            self.cycle(T0 + 3600)              # 자동으로 정한 뒤 검수를 요청했다
+            self.changes[0].update(stage="검수 대기", reviewRequest="2026-12-01 09:00")
+            if how == "dashboard":
+                rows = [ev("answer", num, "decision=change\npicks=2,2")]
+                self.round(rows, T0 + 4000)
+                self.assertTrue(rows[0][6].endswith("record.md 에 덧붙임 · 구현 중으로 돌아감"), rows[0][6])
+            else:
+                with open(config.SNAPSHOT_FILE, "w", encoding="utf-8") as f:
+                    json.dump({"changes": self.changes}, f)
+                self.assertEqual(self.t("ask", "change", num, "--pick", "2", "--pick", "2"), 0)
+            line = self.inbox()[-1]
+            self.assertEqual((line["kind"], line["returned"], line["result"].endswith(" · 구현 중으로 돌아감")), ("feedback", True, True))
+            book = events.load_json(config.events_file(), {})
+            self.assertEqual([e["request"] for e in book["returned"]["board/p"]], ["2026-12-01 09:00"], how)
+            events.save_json(config.events_file(), dict(book, returned={}))
+
     def test_answer_that_arrives_after_auto_is_not_lost(self):
         a, b = self.put(), self.put(title="둘째")
         self.cycle(T0 + 5)

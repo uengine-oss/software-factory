@@ -101,7 +101,7 @@ class ShapeTest(unittest.TestCase):
         self.assertTrue(any("개만 실음" in x for x in d["unknown"]))
 
     def test_cell_and_column(self):
-        self.assertEqual(sheet.HEADERS[sheet.TAB_CHANGES][-2], il.COL)
+        self.assertEqual(sheet.HEADERS[sheet.TAB_CHANGES][-4], il.COL)
         s = il.summary(self.rec("- 실제 · 2026-12-27 09:00 · 화면 · 색만"), {}, {})
         first, second = il.cell(s).split("\n")
         self.assertEqual((first, json.loads(second)["level"]), ("화면", "ui"))

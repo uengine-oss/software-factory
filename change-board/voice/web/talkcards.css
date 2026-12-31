@@ -1,0 +1,46 @@
+/* 되읽기 · 논의 기록 카드 · 답의 출처(talkcards.js). 색은 style.css 의 변수(낮 · 밤)를 쓴다. */
+.line .sources { margin-top: 5px; font-size: 11.5px; line-height: 1.5; color: var(--muted); white-space: normal; }
+.line .sources::before { content: "출처"; margin-right: 8px; font-weight: 600; }
+.line .sources .src + .src::before { content: " / "; }
+
+.line.readback, .line.discussion { white-space: normal; max-width: min(720px, 100%); }
+.line.readback p, .line.discussion p { margin: 0; }
+.line.readback .rb-state { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.line.readback .rb-text { margin: 3px 0 6px; font-size: 16.5px; font-weight: 600; line-height: 1.5; }
+.line.readback .rb-row { font-size: 13px; line-height: 1.5; color: var(--muted); }
+.line.readback .rb-h { margin-right: 6px; font-weight: 600; }
+.line.readback .rb-foot { margin-top: 8px; font-size: 13.5px; font-weight: 600; }
+.rb-said { margin-top: 5px; font-size: 13px; color: var(--muted); }
+.rb-said summary, .dc-body summary { cursor: pointer; }
+.rb-said ul { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; color: var(--ink); }
+.rb-said time { margin-right: 8px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--muted); }
+.line.readback.waiting { background: var(--notice); box-shadow: 0 0 0 2px var(--notice-line); }
+.line.readback.waiting .rb-state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--attention); animation: blink 1.2s infinite; }
+.line.readback.waiting .rb-state { color: var(--ink); }
+.line.readback.done .rb-state { color: var(--ok); }
+.line.readback:is(.replaced, .expired) { opacity: .6; }
+
+/* 확인을 기다리는 동안 입력 줄 바로 위에 — 카드가 밀려 올라가거나 무대를 크게 봐도 보인다 */
+.rb-bar { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 880px; margin: 0 auto 6px; padding: 8px 16px; border: 0; border-radius: 18px;
+  background: var(--notice); box-shadow: 0 0 0 2px var(--notice-line), var(--shadow-card); color: var(--ink); font-size: 14px; text-align: left; cursor: pointer; }
+.rb-bar[hidden] { display: none; }
+.rb-bar b { flex: none; }
+.rb-bar b::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--attention); animation: blink 1.2s infinite; }
+.rb-bar-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-bar-say { flex: none; color: var(--muted); font-size: 13px; }
+.app.stage-big .rb-bar { position: fixed; left: 50%; bottom: calc(72px + env(safe-area-inset-bottom)); translate: -50% 0; width: min(720px, calc(100% - 32px)); margin: 0; }
+
+.line.discussion { box-shadow: inset 0 0 0 1px var(--accent-soft), var(--shadow-card); }
+.dc-head { font-size: 14px; font-weight: 700; }
+.dc-id { margin-left: 8px; font-size: 11.5px; font-weight: 500; color: var(--muted); }
+.line.discussion .dc-title { margin: 2px 0 4px; font-size: 13.5px; color: var(--muted); overflow-wrap: anywhere; }
+.dc-body summary { font-size: 13px; color: var(--muted); }
+.dc-body .md-body { margin-top: 4px; }
+.dc-body .md-body ol { list-style: decimal; }
+.dc-body blockquote { margin: 6px 0; padding: 2px 0 2px 12px; border-left: 3px solid var(--line); }
+.dc-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.dc-del { flex: none; min-height: 32px; padding: 4px 14px; border: 0; border-radius: 9999px; background: var(--chip); color: var(--ink); font-size: 12.5px; cursor: pointer; }
+.dc-del.armed { background: #d93025; color: #fff; }
+.line.discussion.gone { opacity: .6; }
+@media (max-width: 640px) { .rb-bar { padding: 8px 12px; } .rb-bar-say { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rb-bar b::before, .line.readback.waiting .rb-state::before { animation: none; } }

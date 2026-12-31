@@ -33,7 +33,8 @@
 .va-rework h4 { display: flex; flex-wrap: wrap; gap: 0 8px; margin: 0; font-size: 12.5px; font-weight: 600; color: var(--ink); }
 .va-rework .wt-link { text-align: left; font-size: 12.5px; }
 .va-cut { font-weight: 650; }
-.va-sim h4 { margin: 4px 0 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.va-sim > summary { width: fit-content; min-height: 32px; line-height: 32px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); cursor: pointer; }
+.va-short { font-size: 12.5px; color: var(--ink-2); } .va-short b { font-size: 14px; font-weight: 700; color: var(--ink); }
 .va-refs { width: 100%; border-collapse: collapse; font-size: 13px; }
 .va-refs th { padding: 0 6px 5px; font-size: 11.5px; font-weight: 500; color: var(--ink-2); text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
 .va-refs th:first-child { text-align: left; padding-left: 0; }

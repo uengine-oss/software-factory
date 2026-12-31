@@ -1,0 +1,37 @@
+/* 외부 접속(ngrok) — 머리 「외부 열림」 표시 · 정보 메뉴 안 외부 접속 칸(remote.js). 노트 앱 유리 카드 · 둥근 단추를 따른다. */
+
+/* ---- 머리 표시(열려 있는 동안만) ---- */
+.tunnel-badge { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px 0 10px; border: 0; border-radius: 9999px;
+  font-size: 12.5px; font-weight: 600; color: var(--ink); cursor: pointer; white-space: nowrap; animation: blur-in .3s var(--spring) both; }
+.tunnel-badge[hidden] { display: none; }
+.tdot { width: 8px; height: 8px; border-radius: 50%; background: var(--attention); box-shadow: 0 0 0 0 rgba(255 77 0 / .5); animation: tunnel-pulse 2s ease-out infinite; }
+@keyframes tunnel-pulse { 0% { box-shadow: 0 0 0 0 rgba(255 77 0 / .45); } 70% { box-shadow: 0 0 0 7px rgba(255 77 0 / 0); } 100% { box-shadow: 0 0 0 0 rgba(255 77 0 / 0); } }
+@media (prefers-reduced-motion: reduce) { .tdot { animation: none; } }
+@media (max-width: 480px) {
+  .tunnel-badge { height: 28px; padding: 0 9px 0 8px; font-size: 12px; gap: 5px; }
+  .tb-more { display: none; }
+}
+
+/* ---- 정보 메뉴 안 외부 접속 칸 ---- */
+.tunnel { margin: 10px -4px 2px; padding: 10px 4px 2px; border-top: 1px solid var(--line); }
+.tunnel[hidden] { display: none; }
+.tunnel-head { display: flex; align-items: center; gap: 6px; }
+.info-pop .tunnel-head b { min-width: 0; }
+#tunnelState { font-weight: 600; }
+.tunnel[data-state="open"] #tunnelState { color: var(--attention); }
+.tunnel-open { margin: 8px 0 4px; display: grid; justify-items: center; gap: 6px; }
+.tunnel-open[hidden] { display: none; }
+.tunnel-qr { width: 156px; height: 156px; border-radius: 14px; background: #fff; padding: 4px; box-shadow: 0 2px 12px rgba(29 29 31 / .1); }
+.info-pop .tunnel-url { margin: 0; max-width: 100%; font: 12px/1.35 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); text-align: center;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
+.tunnel-copy, .tunnel-btn { height: 34px; padding: 0 16px; border: 0; border-radius: 9999px; font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.tunnel-copy { background: var(--chip); color: var(--ink); }
+.tunnel-btn { display: block; width: 100%; margin: 8px 0 4px; background: var(--dark-btn); color: var(--dark-btn-ink); }
+.tunnel-btn[hidden] { display: none; }
+.tunnel-btn.danger { background: var(--chip); color: var(--attention); box-shadow: inset 0 0 0 1px rgba(255 77 0 / .35); }
+.tunnel-btn:disabled { opacity: .55; cursor: default; }
+.info-pop .tunnel-hint, .info-pop .tunnel-note, .info-pop .tunnel-left, .info-pop .tunnel-delegate { margin: 4px 0 0; font-size: 12px; line-height: 1.45; }
+.info-pop .tunnel-hint { text-align: center; }
+.info-pop .tunnel-left { color: var(--ink); font-weight: 500; }
+.info-pop .tunnel-left[hidden], .info-pop .tunnel-delegate[hidden] { display: none; }
+.info-pop .tunnel-note:empty { display: none; }

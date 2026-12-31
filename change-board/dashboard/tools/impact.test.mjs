@@ -100,7 +100,7 @@ export async function impactTests(h) {
     const box = page.locator('#drawer .il-box')
     assert.deepEqual(await box.locator('.il-lamp').evaluateAll((n) => n.map((x) => x.dataset.ilLamp + (x.classList.contains('on') ? '*' : ''))), ['data', 'api*', 'add', 'code', 'ui'])
     assert.match(await box.locator('[data-il-path]').textContent(), /예상 더하기→실제 API 바꿈예상과 다름/)
-    assert.equal(await page.evaluate(() => { const a = document.querySelector('#drawer .wt-box'), b = document.querySelector('#drawer .il-box'); return a.nextElementSibling === b }), true) // 기다림 바로 아래
+    assert.equal(await page.locator('#drawer .d-pop[data-part="impact"] .il-box').count(), 1) // 「필요할 때 보기」 안
     await page.waitForTimeout(400); await shot(page, 'impact-detail-1280-light.png')
     await box.locator('[data-il-say]').click()
     await page.waitForTimeout(100)

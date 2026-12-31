@@ -193,5 +193,48 @@
   "rule": "영상 주소",
   "text": "*searchDemo3",
   "why": "시험 · 견본에 쓰는 지어낸 번호(없는 영상)"
+ },
+ {
+  "rule": "구글 문서 주소",
+  "path": "change-board/collector/tests/fixtures/results/*",
+  "text": "*",
+  "why": "시험용으로 지어낸 번호"
+ },
+ {
+  "rule": "영상 주소",
+  "path": "change-board/collector/tests/fixtures/results/*",
+  "text": "*",
+  "why": "시험용으로 지어낸 번호"
+ },
+ {
+  "rule": "구글 문서 주소",
+  "path": "change-board/dashboard/tools/results.test.mjs",
+  "text": "*",
+  "why": "시험용으로 지어낸 번호"
+ },
+ {
+  "rule": "영상 주소",
+  "text": "youtu.be/firstVideo1",
+  "why": "시험용으로 지어낸 번호"
+ },
+ {
+  "rule": "영상 주소",
+  "text": "youtu.be/againVideo2",
+  "why": "시험용으로 지어낸 번호"
+ },
+ {
+  "rule": "영상 주소",
+  "text": "youtu.be/elsewhere01",
+  "why": "시험용으로 지어낸 번호"
+ },
+ {
+  "rule": "영상 주소",
+  "text": "youtu.be/stillHere01",
+  "why": "시험용으로 지어낸 번호"
+ },
+ {
+  "rule": "영상 주소",
+  "text": "*AbCdEfGhIjK",
+  "why": "시험용으로 지어낸 번호"
  }
 ]

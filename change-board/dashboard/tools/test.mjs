@@ -2,6 +2,8 @@
 // 지어낸 이름)로 연다. 옛 작업 흐름 대시보드의 web-test.mjs 방식: 페이지 주소(https://www.example.com/factory/)와 Google 주소를 모두
 // Playwright route 로 받아 답한다(네트워크 없이). Mermaid 는 고정 판(SRI)을 이 컴퓨터에 있는 같은 파일로 답한다(무결성 확인은 브라우저가 그대로 한다).
 //   node dashboard/tools/test.mjs [--shots <폴더>]        (기본: dashboard/shots)
+//   전체를 나란히(빠름): node dashboard/tools/test-all.mjs [--groups 4] [--shots <폴더>] — 이 파일을 SHARD 로 나눠 돌리고 이름과 수를 견준다.
+//   --list 는 시험 이름만 차례대로(JSON 한 줄, 브라우저 없이). RESULTS=<파일> 은 시험이 끝날 때마다 결과 한 줄(test-all.mjs 가 읽음).
 //   PW=<…/node_modules/playwright/index.mjs> MERMAID_JS=<…/mermaid@11.12.2/dist/mermaid.min.js> 로 바꿀 수 있다(찾는 차례는 tools/deps.mjs).
 // 보는 것: 로그인 문 · 회사 도메인 · 읽기 전용 범위 / 보드(단계 열 · 카드) / 목록 보기(?view=list · 거르기 · 그 자리에서 펼치기) / 자세히 보기
 // (요청 · PR · CI · 작업 트리 · 브랜치 · 출처 링크 · 영상 · 문서 탭 · 마크다운 · Mermaid) / 1분마다 다시 읽기 · 「N분 전 수집」 · 수집 멈춤 알림 / 로그인 실패 ·
@@ -56,7 +58,13 @@ import { questionsTests } from './questions.test.mjs'
 import { atlasTests } from './atlas.test.mjs' // (v1.29) 아키텍처
 import { constitutionTests } from './constitution.test.mjs' // (v1.35) 컨스티튜션 · 구현 전 확인
 import { specsTests } from './specs.test.mjs' // (v1.42) 스펙
+import { specGraphTests } from './specgraph.test.mjs' // (v1.45) 관계 그림
 import { effortTests } from './effort.test.mjs' // (v1.43) 예상 시간 · 모델과 생각 깊이
+import { picsTests } from './pics.test.mjs' // (2026-12-29) 그림 크게 보기
+import { previewsTests } from './previews.test.mjs' // (2026-12-30) 드라이브가 그림을 주지 않는 브라우저
+import { journalTests } from './journal.test.mjs' // (2026-12-30) 저널
+import { talkTests } from './talk.test.mjs' // (v1.47) 반응 · 의견
+import { tvTests } from './tv.test.mjs' // (2026-12-30) 저널 TV 모드
 import { priorTests } from './prior.test.mjs' // (v1.36) 앞선 설계
 import { impactTests } from './impact.test.mjs' // (v1.38) 영향 수준
 import { promptsTests } from './prompts.test.mjs' // (v1.39) 프롬프트
@@ -64,6 +72,9 @@ import { requestCardTests } from './request-cards.test.mjs'
 import { reviewCardTests } from './review-cards.test.mjs'
 import { taskCardTests } from './task-cards.test.mjs'
 import { holdTests } from './hold.test.mjs'
+import { returnedTests } from './returned.test.mjs' // 검수에서 피드백을 받아 구현 중으로
+import { resultsTests } from './results.test.mjs' // 검수 결과물
+import { detailOrderTests } from './detail-order.test.mjs' // (2026-12-30) 자세히 보기의 차례 · 접힘
 import { flowTests } from './flow.test.mjs' // (2026-12-28) 처리 중 테두리
 import { valuesTests } from './values.test.mjs' // (v1.32) 비즈니스 가치
 import { throughputExample } from './example.mjs' // (v1.21) 처리 현황
@@ -77,14 +88,18 @@ const SHOTS = path.resolve(argv.includes('--shots') ? argv[argv.indexOf('--shots
 const PW = playwrightPath()
 const MERMAID_JS = mermaidPath()
 const MERMAID_URL = 'https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js'
+const LIST = argv.includes('--list')
+const RESULTS = process.env.RESULTS || ''
+const note = (o) => { if (RESULTS) fs.appendFileSync(RESULTS, JSON.stringify(o) + '\n') }
+if (RESULTS) process.stdin.on('end', () => process.exit(3)).resume() // test-all.mjs 가 죽으면 이어진 입력이 닫힌다 — 묶음만 남아 돌지 않게
 const { chromium } = await import(PW)
 
 // ---------- 빌드 ----------
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'cb-test-'))
 const OUT = path.join(TMP, 'factory')
 const SHEET_ID = 'TESTSHEET0000000000000000'
-execFileSync('node', [path.join(HERE, 'build.mjs'), OUT, '--client-id', 'test.apps.googleusercontent.com', '--sheet-id', SHEET_ID, '--domain', 'example.com', '--base', '/factory/'], { stdio: 'inherit' })
-fs.mkdirSync(SHOTS, { recursive: true })
+if (!LIST) execFileSync('node', [path.join(HERE, 'build.mjs'), OUT, '--client-id', 'test.apps.googleusercontent.com', '--sheet-id', SHEET_ID, '--domain', 'example.com', '--base', '/factory/'], { stdio: 'inherit' })
+if (!LIST) fs.mkdirSync(SHOTS, { recursive: true })
 const ORIGIN = 'https://www.example.com/factory/'
 const NOW = Date.parse('2026-12-05T12:00:00Z') // 21:00 한국 시각
 const ME = { email: 'tester@example.com', hd: 'example.com', name: '시험 사용자', email_verified: true }
@@ -122,6 +137,8 @@ const micInit = (o) => 'window.__micInit = ' + JSON.stringify(o) + ';' + FAKE_MI
 function freshBook(now = NOW) { return toSheet(example(now)) }
 const colN = (s) => [...s].reduce((n, ch) => n * 26 + ch.charCodeAt(0) - 64, 0)
 function rangeOf(book, r) {
+  const line = /^'([^']+)'!(\d+):(\d+)$/.exec(r) // 행 통째로('탭'!1:1)
+  if (line) return book[line[1]] ? { range: r, majorDimension: 'ROWS', values: book[line[1]].slice(+line[2] - 1, +line[3]).map((x) => x.slice()) } : null
   const m = /^'([^']+)'(?:!([A-Z]+)(\d+)?(?::([A-Z]+)(\d+)?)?)?$/.exec(r)
   if (!m || !book[m[1]]) return null
   const tab = book[m[1]]
@@ -213,9 +230,26 @@ async function stand(ctx, opt = {}) {
     const u = new URL(req.url())
     assert.ok(u.pathname.startsWith(`/v4/spreadsheets/${SHEET_ID}`), u.pathname)
     if (req.method() !== 'GET') {
-      // 쓰기는 「받은 사건」 A~E 덧붙이기 하나뿐
+      // 쓰기는 「받은 사건」 A~E 덧붙이기와 (v1.47) 「저널 의견 쓰기」의 내 칸 · 자리 신청뿐
       assert.equal(req.method(), 'POST')
       const path_ = decodeURIComponent(u.pathname)
+      if (path_.endsWith('/values:batchUpdate')) {
+        const body = JSON.parse(req.postData() || '{}'), tab = st.book['저널 의견 쓰기']
+        assert.equal(body.valueInputOption, 'RAW')
+        ;(st.seatWrites = st.seatWrites || []).push(...body.data.map((d) => ({ range: d.range, v: d.values[0][0] })))
+        if (st.seat403) return r.fulfill({ status: 403, json: { error: { code: 403, message: 'The caller does not have permission' } } })
+        for (const d of body.data) {
+          const m = /^'저널 의견 쓰기'!([A-Z]+)(\d+)$/.exec(d.range)
+          assert.ok(m, '저널 의견 쓰기의 칸 하나만: ' + d.range)
+          const col = colN(m[1]) - 1, row = +m[2] - 1
+          assert.ok(row >= 1 && (col === 0 || tab[0][col] === st.who.email), '남의 칸에 씀: ' + d.range)
+          while (tab.length <= row) tab.push([])
+          while (tab[row].length <= col) tab[row].push('')
+          assert.equal(tab[row][col], '', '비어 있지 않은 칸에 씀')
+          tab[row][col] = d.values[0][0]
+        }
+        return r.fulfill({ json: { spreadsheetId: SHEET_ID } })
+      }
       assert.equal(path_, `/v4/spreadsheets/${SHEET_ID}/values/'받은 사건'!A:E:append`, 'only appends to 받은 사건 A:E')
       const body = JSON.parse(req.postData() || '{}')
       st.appends.push({ auth, query: Object.fromEntries(u.searchParams), body })
@@ -241,6 +275,8 @@ async function stand(ctx, opt = {}) {
       for (const t of Object.keys(st.book)) if (t.startsWith('아키텍처')) sheets.push({ properties: { title: t }, protectedRanges: [{ protectedRangeId: 13 }] }) // (v1.29)
       if (st.book['가치']) sheets.push({ properties: { title: '가치' }, protectedRanges: [{ protectedRangeId: 14 }] }) // (v1.32)
       ;['예상 시간', '예상 식'].forEach((t, i) => { if (st.book[t]) sheets.push({ properties: { title: t }, protectedRanges: [{ protectedRangeId: 16 + i }] }) }) // (v1.43)
+      if (st.book['미리보기']) sheets.push({ properties: { title: '미리보기' }, protectedRanges: [{ protectedRangeId: 18 }] }) // 그림 미리보기
+      ;['저널 의견', '저널 의견 쓰기'].forEach((t, i) => { if (st.book[t]) sheets.push({ properties: { title: t }, protectedRanges: [{ protectedRangeId: 20 + i }] }) }) // (v1.47)
       if (st.book['컨스티튜션']) sheets.push({ properties: { title: '컨스티튜션' }, protectedRanges: [{ protectedRangeId: 15 }] }) // (v1.35)
       return r.fulfill({ json: { properties: { title: 'change 보드' }, sheets } })
     }
@@ -316,9 +352,15 @@ async function stand(ctx, opt = {}) {
   return st
 }
 
-const browser = await chromium.launch()
+const browser = LIST ? null : await chromium.launch()
 const problems = []
 const results = []
+// (2026-12-30 card-detail-outputs-first) 자세히는 탭과 접힌 칸으로 나뉘어 있다. 칸 안의 내용을 보는 옛 시험은 접힌 칸을 편 채로, 탭과 머리의 펴는 칸은
+// 모두 보이게 한 스타일로 연다(누르고 옮겨 가는 동작은 그대로). 처음 모습과 탭을 누르는 길은 detail-order.test.mjs 가 본다(standOpt.folds = 'default').
+const FOLDS_OPEN = () => {
+  try { if (!localStorage.getItem('change-board-folds')) localStorage.setItem('change-board-folds', JSON.stringify(Object.fromEntries(['prior', 'asked', 'approve', 'effort', 'deps', 'video', 'research', 'prompts', 'info'].map((k) => [k, 1])))) } catch (e) { /* 없음 */ }
+  document.addEventListener('DOMContentLoaded', () => { const s = document.createElement('style'); s.textContent = '.d-panel[hidden], .d-pop[hidden] { display: block !important; }'; document.head.appendChild(s) })
+}
 async function newPage(tag, ctxOpt = {}, standOpt = {}, init) {
   const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 1280, height: 860 }, colorScheme: 'light', locale: 'ko-KR', ...ctxOpt })
   const st = await stand(ctx, standOpt)
@@ -327,6 +369,7 @@ async function newPage(tag, ctxOpt = {}, standOpt = {}, init) {
   // (2026-12-19) 이어 올리기 시험이 세션 주소에 일부러 끼운 고장(503 · 404)은 문제로 세지 않는다
   page.on('console', (m) => { if (m.type() === 'error' && !/status of (403|400)|ERR_FAILED|net::ERR/.test(m.text()) && !/\/upload\/drive\/v3\/files\?uploadType=resumable&upload_id=/.test((m.location() || {}).url || '')) problems.push(`[${tag}] console: ${m.text()}`) })
   await page.clock.install({ time: NOW })
+  if (standOpt.folds !== 'default') await page.addInitScript(FOLDS_OPEN)
   if (init) await page.addInitScript(init)
   return { ctx, page, st }
 }
@@ -348,10 +391,16 @@ const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null
 // SHARD=1/4 — 시험을 차례대로 네 묶음에 나누어 그 묶음만(1/4 · 2/4 · 3/4 · 4/4 를 동시에 돌리면 전체)
 const SHARD = /^(\d+)\/(\d+)$/.exec(process.env.SHARD || '')
 let nth = 0
+const names = []
 async function check(name, fn) {
   if (ONLY && !ONLY.test(name)) return
-  if (SHARD && nth++ % +SHARD[2] !== +SHARD[1] - 1) return
-  try { await fn(); results.push(['ok', name]) } catch (e) { results.push(['FAIL', name, e && e.stack ? e.stack.split('\n').slice(0, 4).join('\n') : String(e)]) }
+  const i = nth++
+  if (LIST) return void names.push(name)
+  if (SHARD && i % +SHARD[2] !== +SHARD[1] - 1) return
+  const t0 = Date.now()
+  try { await fn(); results.push(['ok', name]) } catch (e) { results.push(['FAIL', name, e && e.stack ? e.stack.split('\n').slice(0, +process.env.LONG || 4).join('\n') : String(e)]) }
+  const [state, , why] = results[results.length - 1]
+  note({ i, name, state, why, ms: Date.now() - t0 })
 }
 
 // 1. 로그인 문 → 보드
@@ -470,24 +519,26 @@ await check('자세히 보기 — 요청 · PR · CI · 작업 트리 · 브랜�
   assert.equal(await dr.locator('.vcard').first().getAttribute('href'), 'https://www.youtube.com/watch?v=demoVideo01')
   assert.equal(await dr.locator('.vcard img').first().getAttribute('src'), 'https://i.ytimg.com/vi/demoVideo01/mqdefault.jpg')
   // 문서 탭(읽는 건 「문서」의 그 key 행만)
-  await dr.locator('.tab').first().waitFor()
-  assert.deepEqual(await dr.locator('.tab').allTextContents(), ['proposal', 'design', 'spec · trash-bin', 'tasks', 'record'])
+  await dr.locator('.tab[data-tab="record"]').waitFor()
+  assert.deepEqual(await dr.locator('.tab').allTextContents(), ['결과', 'proposal', 'design', 'spec', 'tasks', 'record', '더 보기'])
   assert.equal(st.docReads, 2, 'key · 문서 두 칸 한 번 + 그 행들 한 번')
-  assert.match(await dr.locator('.doc-panel h2').first().textContent(), /요청/)
+  assert.equal(await dr.locator('.tab[aria-selected="true"]').textContent(), '결과', '처음 열리는 탭')
+  await dr.locator('.tab', { hasText: 'proposal' }).click()
+  assert.match(await dr.locator('.d-panel:not([hidden]) .doc-panel h2').first().textContent(), /요청/)
   await dr.locator('.tab', { hasText: 'design' }).click()
   await dr.locator('.mmd[data-state="done"] svg').nth(1).waitFor({ timeout: 20000 })
   assert.equal(await dr.locator('.mmd[data-state="done"]').count(), 2)
   assert.match(await dr.locator('.mmd').first().textContent(), /TrashBin/)
   assert.match(await dr.locator('.mmd').nth(1).textContent(), /POST \/notes\/\{id\}\/restore/)
-  assert.equal(await dr.locator('.doc-panel table th').first().textContent(), '항목')
+  assert.equal(await dr.locator('.d-panel:not([hidden]) .doc-panel table th').first().textContent(), '항목')
   await page.locator('#drawerBody').evaluate((b) => { b.scrollTop = b.querySelector('.docs').offsetTop - 60 })
   await shot(page, 'detail-design-1280-light.png')
   await page.locator('#drawerBody').evaluate((b) => { b.scrollTop = 0 })
   await shot(page, 'detail-top-1280-light.png')
   await dr.locator('.tab', { hasText: 'tasks' }).click()
-  assert.equal(await dr.locator('.doc-panel li.task input:checked').count(), 5)
-  await dr.locator('.tab', { hasText: 'spec · trash-bin' }).click()
-  assert.match(await dr.locator('.doc-panel').textContent(), /WHEN 사용자가 노트를 지운 뒤/)
+  assert.equal(await dr.locator('.d-panel:not([hidden]) .doc-panel li.task input:checked').count(), 5)
+  await dr.locator('.tab', { hasText: /^spec$/ }).click()
+  assert.match(await dr.locator('.d-panel:not([hidden]) .doc-panel').textContent(), /WHEN 사용자가 노트를 지운 뒤/)
   // 출처 · 산출물: 요청의 첨부(드라이브 파일 · 첨부 폴더) · record.md 의 PR · 영상
   const prov = (k) => dr.locator(`.prov-link[data-prov="${k}"]`)
   await prov('pr').first().waitFor()
@@ -519,7 +570,7 @@ await check('자세히 보기 — 요청 · PR · CI · 작업 트리 · 브랜�
   await page.locator('.kc[data-key="notes/add-trash-bin"]').click()
   await dr.locator('.tab').first().waitFor()
   assert.equal(st.docReads, 2)
-  assert.equal(await dr.locator('.tab[aria-selected="true"]').textContent(), 'spec · trash-bin', '고른 탭을 기억')
+  assert.equal(await dr.locator('.tab[aria-selected="true"]').textContent(), '결과', '다시 열면 늘 「결과」부터')
   await page.keyboard.press('Escape')
   // 주소로 바로 열기(?open=)
   await page.goto(ORIGIN + '?open=notes%2Fsearch-index-rebuild')
@@ -1470,7 +1521,10 @@ await check('음성 요청 — 서랍에서 녹음(시간 · 멈추기 · 들어
   assert.deepEqual([await voice.getAttribute('data-state'), await rec.textContent(), await rec.getAttribute('aria-label')], ['idle', '녹음', '녹음 시작'])
   assert.ok(await audio.isHidden())
   // 녹음 — 마이크를 한 번 묻고, 걸린 시간 · 상한(10:00)을 보인다. 녹음 중에는 보내지 않는다
+  // 시계를 세워 두고 잰다 — 맥이 붐벼 아래 확인이 1초 넘게 걸려도 녹음 길이가 늘지 않는다
+  await page.clock.pauseAt(await page.evaluate(() => Date.now()) + 1000)
   await rec.click()
+  await page.clock.runFor(50)
   await waitVoice(page, 'recording')
   assert.deepEqual(await page.evaluate(() => [window.__mic.asks, window.__mic.constraints, window.__mic.recorders[0].mimeType, window.__mic.recorders[0].slice]),
     [1, { audio: true }, 'audio/webm;codecs=opus', 1000])
@@ -1483,7 +1537,9 @@ await check('음성 요청 — 서랍에서 녹음(시간 · 멈추기 · 들어
   await page.waitForFunction(() => document.getElementById('nrVTime').textContent === '0:07')
   await shot(page, 'new-request-voice-recording-1280.png')
   await rec.click()
+  await page.clock.runFor(50)
   await waitVoice(page, 'ready')
+  await page.clock.resume()
   assert.equal(await page.evaluate(() => window.__mic.stops), 1, '멈추면 마이크를 놓는다')
   assert.equal(await page.locator('#nrVTime').textContent(), '0:07')
   assert.match(await page.locator('#nrVInfo').textContent(), /^음성 요청 2026-12-05 21-00\.webm[\d.]+KB보낼 때 드라이브에 올려요$/)
@@ -1856,7 +1912,7 @@ await check('Accept 는 검수 대기에서만 — 구현 중(PR 없음 · 초�
   // 구현 중 · PR 없음 · proposal 만(2026-12-06 에 Accept 가 눌린 그 모양)
   let r = await acceptOf('notes/keyboard-shortcuts')
   assert.equal(r.dis, true)
-  assert.equal(r.why, 'Accept — 아직 구현 중이에요 — 작업자가 검수 요청을 하면 검수 대기가 되고 그때 열려요. 문서 승인은 위 「문서 승인」에서.')
+  assert.equal(r.why, 'Accept — 아직 구현 중이에요 — 작업자가 검수 요청을 하면 검수 대기가 되고 그때 열려요. 문서 승인은 「문서 승인」에서.')
   // 같은 카드에서 proposal 승인은 열려 있다 → approve 줄
   assert.deepEqual(await page.locator('#drawer .appr-box [data-appr-act]').evaluateAll((n) => n.map((b) => b.dataset.apprAct)), ['proposal'])
   await page.waitForTimeout(300)
@@ -1878,13 +1934,13 @@ await check('Accept 는 검수 대기에서만 — 구현 중(PR 없음 · 초�
   await page.keyboard.press('Escape')
   r = await acceptOf('notes/tag-colors')
   assert.equal(r.dis, true)
-  assert.match(r.why, /^Accept — spec 검토 중이에요 — 문서는 위 「문서 승인」에서 문서를 승인하고, Accept 는 구현이 끝나 검수 대기가 되면 열려요\.$/)
+  assert.match(r.why, /^Accept — spec 검토 중이에요 — 위 「문서 승인」에서 문서를 승인하고, Accept 는 구현이 끝나 검수 대기가 되면 열려요\.$/)
   await page.keyboard.press('Escape')
   r = await acceptOf('book/glossary')
   assert.equal(r.why, 'Accept — 아직 접수 단계예요 — 작업자가 proposal 을 채우면 PO 가 「문서 승인」에서 승인해요. Accept 는 구현이 끝나 검수 대기가 되면 열려요.')
   await page.keyboard.press('Escape')
   r = await acceptOf('book/release-notes')
-  assert.equal(r.why, 'Accept — spec 검토 중이에요 — 문서는 위 「문서 승인」에서 문서를 승인하고, Accept 는 구현이 끝나 검수 대기가 되면 열려요.')
+  assert.equal(r.why, 'Accept — spec 검토 중이에요 — 위 「문서 승인」에서 문서를 승인하고, Accept 는 구현이 끝나 검수 대기가 되면 열려요.')
   await page.keyboard.press('Escape')
   r = await acceptOf('notes/export-pdf')
   assert.deepEqual(r, { dis: true, why: 'Accept — 검수 대기에서만 보낼 수 있어요(지금: 스펙 반영 대기).' })
@@ -3563,7 +3619,7 @@ await check('Mermaid 를 못 읽으면 원문 · 그림 문법이 틀리면 원�
   await page.locator('#drawer .tab', { hasText: 'design' }).click()
   await page.locator('#drawer .mmd[data-state="bad"]').waitFor({ timeout: 20000 })
   assert.match(await page.locator('#drawer .mmd').textContent(), /그림 문법을 읽지 못했어요/)
-  const panel = page.locator('#drawer .doc-panel')
+  const panel = page.locator('#drawer .d-panel:not([hidden]) .doc-panel')
   assert.match(await panel.textContent(), /<img src=x onerror="window.__xss=1">/)
   assert.match(await panel.textContent(), /<script>window.__xss=3<\/script>/)
   assert.equal(await panel.locator('img').count(), 0)
@@ -3703,7 +3759,7 @@ await check('설치 앱 — manifest · 아이콘 크기 · 서비스 워커 등
     assert.match(cached.scope, /\/factory\/$/)
     assert.ok(cached.keys[0].startsWith('software-factory-'))
     assert.deepEqual(cached.files, ['/factory/', '/factory/app.js', '/factory/apple-touch-icon.png', '/factory/atlas.css', '/factory/atlas.js', '/factory/constitution.css', '/factory/constitution.js', '/factory/effort.css', '/factory/effort.js', '/factory/icon-192.png', '/factory/icon-512.png',
-      '/factory/icon-maskable-512.png', '/factory/impact.css', '/factory/impact.js', '/factory/index.html', '/factory/manifest.webmanifest', '/factory/prompts.css', '/factory/prompts.js', '/factory/sheets.js', '/factory/specs.css', '/factory/specs.js', '/factory/values.css', '/factory/values.js'])
+      '/factory/icon-maskable-512.png', '/factory/impact.css', '/factory/impact.js', '/factory/index.html', '/factory/journal.css', '/factory/journal.js', '/factory/manifest.webmanifest', '/factory/pics.css', '/factory/pics.js', '/factory/prompts.css', '/factory/prompts.js', '/factory/sheets.js', '/factory/specs.css', '/factory/specs.js', '/factory/talk.css', '/factory/talk.js', '/factory/tv.css', '/factory/tv.js', '/factory/values.css', '/factory/values.js'])
     await ctx.close()
   } finally { srv.close() }
 })
@@ -4139,10 +4195,10 @@ await check('(v1.8) 추가 연구 — 배지(요청됨 · 진행 중 · 끝: 결
   await page.waitForFunction(() => (document.querySelector('.kc[data-key="notes/note-tables"] .pill.rs') || {}).textContent === '연구 진행 중')
   // 문서 탭: design 다음에 「연구 · crdt-merge」 — 보고서 먼저, 근거(brief · web · codex)는 접어서
   await page.locator('.kc[data-key="notes/offline-sync"]').click()
-  await page.locator('#drawer .tab').first().waitFor()
-  assert.deepEqual(await page.$$eval('#drawer .tab', (n) => n.map((t) => t.textContent)), ['proposal', 'design', '연구 · crdt-merge', 'spec · sync', 'tasks'])
+  await page.locator('#drawer .tab[data-tab="tasks"]').waitFor()
+  assert.deepEqual(await page.$$eval('#drawer .tab', (n) => n.map((t) => t.textContent)), ['결과', 'proposal', 'design', 'spec', '연구 · crdt-merge', 'tasks', '더 보기'])
   await page.locator('#drawer .tab', { hasText: '연구 · crdt-merge' }).click()
-  const panel = page.locator('#drawer .doc-panel')
+  const panel = page.locator('#drawer .d-panel:not([hidden]) .doc-panel')
   assert.match(await panel.locator('.md').first().textContent(), /^연구 — 문단 단위 자동 합치기\(CRDT\)[\s\S]*결론: 조건부 가능/)
   assert.equal(await panel.locator('.md').first().locator('table').count(), 1)
   assert.deepEqual(await panel.locator('.rs-sub').evaluateAll((n) => n.map((d) => [d.dataset.rsSub, d.open])), [['brief.md', false], ['web.md', false], ['codex.md', false]])
@@ -4999,6 +5055,7 @@ await check('미리 보기판 — 로그인 · 시트 없이 스냅숏을 보이
   assert.equal(await page.locator('#drawer .acts [data-write="preview"]').count(), 1, '미리 보기는 보내지 않는다')
   assert.equal(await page.locator('#drawer .acts [data-act]').count(), 0)
   // (v1.8) 스냅숏의 asks · qa — 칸 · 카드는 보이고 보내는 단추 · 알림 켜기는 없음
+  await page.locator('#drawer .tab', { hasText: '결과' }).first().click()
   assert.ok(await page.locator('#drawer .ask-box[data-ask-box="notes/add-trash-bin"]:not([hidden])').isVisible())
   await page.keyboard.press('Escape')
   // (v1.9) 마케팅 · 홍보 — 배지 「홍보 정하기 전」 · 까닭만(보내는 단추 없음)
@@ -5928,7 +5985,7 @@ await check('(2026-12-25) 칸반 카드 영상 썸네일 — 대표(첫 데모 �
   assert.equal(await trash.locator('.kc-vt-label').textContent(), '데모')
   assert.equal(await trash.locator('.kc-vt-more').textContent(), '+1')
   assert.equal(await trash.locator('.vplay').count(), 1, '재생 표시')
-  assert.match(await trash.getAttribute('aria-label'), /^notes\/add-trash-bin — 데모 영상 — 유튜브 새 탭에서 바로 보기 · 영상 2편/)
+  assert.match(await trash.getAttribute('aria-label'), /^notes\/add-trash-bin — 데모 영상 — 유튜브 새 탭에서 바로 보기 · 영상 총 2편/)
   assert.equal(await page.locator('.kc-vt[data-kc-video="demoOldV001"], .kc-vt[data-kc-video="explOldV002"]').count(), 0, '이전 버전은 대표가 아님')
   // 설명 · 데모 · 데모 → 첫 데모 · +2 / 설명 하나뿐 → 그 설명(+N 없음)
   const search = vtOf(page, 'notes/search-index-rebuild')
@@ -6105,20 +6162,31 @@ await questionsTests({ check, newPage, signIn, boardReady, shot, noOverflow, hid
 await valuesTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, kstIso, NOW, browser, problems, tmp: TMP, buildScript: path.join(HERE, 'build.mjs') }) // (v1.32)
 await constitutionTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW }) // (v1.35)
 await specsTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW }) // (v1.42)
+await specGraphTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW }) // (v1.45)
 await priorTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW }) // (v1.36)
 await impactTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW }) // (v1.38)
 await promptsTests({ check, newPage, signIn, boardReady, shot, noOverflow, hideToast, toSheet, NOW }) // (v1.39)
 const TOOLS = { check, newPage, signIn, boardReady, shot, noOverflow, hideToast, example, toSheet, kstIso, NOW }
+await picsTests(TOOLS) // (2026-12-29) 그림 크게 보기
+await previewsTests({ ...TOOLS, stand, TMP, playwright: await import(PW), problems }) // (2026-12-30) 드라이브가 그림을 주지 않는 브라우저
+await journalTests({ ...TOOLS, browser, problems, tmp: TMP, buildScript: path.join(HERE, 'build.mjs') }) // (2026-12-30) 저널
+await talkTests(TOOLS) // (v1.47) 반응 · 의견
+await tvTests({ ...TOOLS, problems }) // (2026-12-30) 저널 TV 모드
 await flowTests(TOOLS) // (2026-12-28) 처리 중 테두리
 await requestCardTests(TOOLS) // (v1.40) 새 요청 카드
 await reviewCardTests(TOOLS) // (v1.41) 검수 대기 카드의 Accept · 반려 · 판단 보류
 await taskCardTests(TOOLS) // (Q-1229-06) 단순 작업 카드
 await holdTests(TOOLS) // (Q-1229-06) 구현 중 「멈춤」 · 걸린 승인 요청 감추기
+await returnedTests(TOOLS) // 검수에서 피드백을 받아 구현 중으로 돌아간 카드
+await resultsTests(TOOLS) // (2026-12-30) 검수 결과물
+await detailOrderTests(TOOLS) // (2026-12-30) 자세히 보기의 차례 · 접힘
 
 await effortTests({ ...TOOLS, browser, problems, tmp: TMP, buildScript: path.join(HERE, 'build.mjs') }) // (v1.43)
 
-await browser.close()
+if (browser) await browser.close()
 fs.rmSync(TMP, { recursive: true, force: true })
+if (LIST) { console.log(JSON.stringify(names)); process.exit(0) }
+note({ end: true, problems })
 for (const r of results) console.log(`${r[0] === 'ok' ? 'ok  ' : 'FAIL'} ${r[1]}${r[2] ? '\n' + r[2] : ''}`)
 if (problems.length) console.log('PROBLEMS:\n' + problems.join('\n'))
 const bad = results.filter((r) => r[0] !== 'ok').length + problems.length

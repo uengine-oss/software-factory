@@ -145,7 +145,7 @@ def note(short, fn):
 
 
 def untraced(parts, trace):
-    """스펙은 있는데 요구 → 코드만 만들지 못했나 — 새 커밋이 없어도 쉬었다가 다시 만든다."""
+    """스펙은 있는데 요구 → 코드(나 스펙끼리의 이음)만 만들지 못했나 — 새 커밋이 없어도 쉬었다가 다시 만든다."""
     return bool((parts.get("specs") or {}).get("specs")) and (trace or {}).get("ok") is False
 
 
@@ -177,6 +177,11 @@ def build(repo, now=None):
                 f = os.path.join(new, name + ".json")
                 os.chmod(f, 0o600)
                 os.replace(f, os.path.join(d, name + ".json" if name == "trace" else short + ".json"))
+        if (meta.get("rel") or {}).get("ok"):        # (v1.45) 스펙끼리 · 테이블의 이음
+            os.chmod(os.path.join(new, "rel.json"), 0o600)
+            os.replace(os.path.join(new, "rel.json"), os.path.join(out_dir(short), "rel.json"))
+        elif meta.get("rel"):
+            log("[%s] 스펙끼리의 이음을 만들지 못함: %s" % (short, meta["rel"].get("error")))
         merge(short, new, meta)
     done = time.time()
 
@@ -192,9 +197,10 @@ def build(repo, now=None):
             else:
                 p.update(error=got.get("error") or "까닭을 모름", errorAt=done)
                 bad = True
-        bad = bad or untraced(r["parts"], (meta or {}).get("trace"))
+        bad = bad or untraced(r["parts"], (meta or {}).get("trace")) or untraced(r["parts"], (meta or {}).get("rel"))
         r["tryAfter"] = done + RETRY_SEC if bad else 0
         r["trace"] = (meta or {}).get("trace") or r.get("trace") or ({"ok": None, "error": "도구가 만들지 않음"} if meta else None)      # 요구 → 코드(만든 적이 있는지 · 실패 까닭)
+        r["rel"] = (meta or {}).get("rel") or r.get("rel") or ({"ok": None, "error": "도구가 만들지 않음"} if meta else None)              # (v1.45) 스펙끼리 · 테이블의 이음
         r["builtAt"] = done
     note(short, put)
     log("[%s] %s · %.0f초%s" % (short, commit[:8], done - t0, " · 실패: " + why if why else ""))
@@ -299,6 +305,61 @@ def ask_model(prompt, model=MODEL):
         return None, info
 
 
+# ---- 바뀐 범위와 돌릴 시험(v1.45) --------------------------------------------------------------------------
+
+SCOPES_MAX, SCOPE_BYTES, SCOPE_FILE = 30, 200_000, 20_000_000
+SCOPE_FORMAT = "affected-tests/1"                                          # 도구가 있던 칸의 뜻을 바꾸면 숫자가 오른다
+
+
+def scope_of(d):
+    """도구의 답 하나 → 그림이 쓰는 칸만. 고르기에 실패한 답이거나, 꼴이 다르거나, 저장소 밖을 가리키면 None. 바뀐 파일과 다른 까닭은 글로만 적은 것도 받는다."""
+    inside = lambda p: isinstance(p, str) and bool(p) and not p.startswith(("/", "~")) and ".." not in p.split("/")      # 저장소 안의 경로만
+    rows = lambda v: isinstance(v, list) and all(isinstance(x, dict) for x in v)
+    names = lambda v: v is None or isinstance(v, list) and all(inside(x) for x in v)
+    if not isinstance(d, dict) or d.get("ok") is False or (d.get("format") or SCOPE_FORMAT) != SCOPE_FORMAT or not isinstance(d.get("changed"), list) or not rows(d.get("tests")):
+        return None
+    out = {"changed": [c.get("file") if isinstance(c, dict) else c for c in d["changed"]], "tests": []}
+    if not all(inside(p) for p in out["changed"]):
+        return None
+    for t in d["tests"]:
+        also = t.get("also") or []
+        if not (inside(t.get("test")) and t.get("why") and isinstance(also, list) and names(t.get("path")) and all(inside(t[k]) for k in ("file", "module") if t.get(k))):
+            return None
+        row = {k: t[k] for k in (("test", "file", "why") if t.get("file") else ("test", "module", "why", "path")) if t.get(k)}      # 파일 자리를 알면 길은 싣지 않는다
+        out["tests"].append(dict(row, also=[w for w in (a.get("why") if isinstance(a, dict) else a for a in also) if isinstance(w, str)]))
+    for k in ("widened", "unmatched"):                                     # 없으면 없는 대로 싣는다
+        if d.get(k) is not None:
+            if not rows(d[k]) or not all((not x.get("file") or inside(x["file"])) and names(x.get("modules")) for x in d[k]):
+                return None
+            out[k] = [{y: x[y] for y in ("file", "why", "tests") if y in x} for x in d[k]]
+    out.update({k: d[k] for k in ("selected", "all") if k in d})
+    return out
+
+
+def scopes(short):
+    """시험을 고르는 도구(`affected-tests`)가 낸 결과를 관계 그림이 읽는 자료(scopes.json)로 옮긴다. → 바뀌었는지.
+
+    결과를 두는 곳: <CACHE>/scopes/<약칭>/<change 이름>.json. 여기서 범위를 셈하거나 고치지 않는다 — 꼴이 다르거나 너무 큰 것은 건너뛴다."""
+    src, dst = os.path.join(CACHE, "scopes", short), os.path.join(out_dir(short), "scopes.json")
+    if not os.path.isdir(src) or not os.path.isdir(out_dir(short)):
+        return False
+    got = {}
+    clean = lambda v: textutil.mask(v) if isinstance(v, str) else [clean(x) for x in v] if isinstance(v, list) else {k: clean(x) for k, x in v.items()} if isinstance(v, dict) else v
+    found = sorted((f for f in os.scandir(src) if f.name.endswith(".json") and f.is_file(follow_symlinks=False)), key=lambda f: -f.stat().st_mtime)
+    for f in found[:SCOPES_MAX]:
+        d = notes.read_json(f.path) if f.stat().st_size <= SCOPE_FILE else None
+        one = scope_of(d)
+        if not one or len(json.dumps(one, ensure_ascii=False).encode()) > SCOPE_BYTES:
+            why = "시험을 고르지 못한 결과라" if isinstance(d, dict) and d.get("ok") is False else "너무 커서" if one or f.stat().st_size > SCOPE_FILE else "꼴이 달라"
+            log("[%s] 고른 시험을 %s 건너뜀: %s" % (short, why, f.name))
+            continue
+        got[f.name[:-5]] = clean(one)
+    if got == (notes.read_json(dst) or {}):
+        return False
+    notes.save(dst, got)
+    return True
+
+
 # ---- 시트에 싣기 -----------------------------------------------------------------------------------------
 
 def publish(short, client=None):
@@ -375,6 +436,10 @@ def due(repo, now):
         return "요구 → 코드를 처음"
     if untraced(r.get("parts") or {}, r.get("trace")):
         return "요구 → 코드를 다시"
+    if r.get("parts", {}).get("specs", {}).get("specs") and (r.get("trace") or {}).get("ok") and not r.get("rel"):      # (v1.45) 앞선 판이 만든 자료에는 스펙끼리의 이음이 없다
+        return "스펙끼리의 이음을 처음"
+    if untraced(r.get("parts") or {}, r.get("rel")):
+        return "스펙끼리의 이음을 다시"
     if any(c != head for c in commits) and now - (r.get("builtAt") or 0) >= MIN_SEC:
         return "새 커밋"
     return None
@@ -415,6 +480,12 @@ def tick(repos, publish_=True, only=None, force=False, rounds=5):
                 build(r)
                 if publish_:
                     publish(r["short"])
+            for r in picked:              # (v1.45) 새로 놓인 「고른 시험」 — 파일을 볼 뿐이라 회차마다 봐도 가볍다
+                try:
+                    if scopes(r["short"]) and publish_:
+                        publish(r["short"])
+                except Exception as e:    # 없어도 되는 자료 — 나머지를 막지 않는다
+                    log("[%s] 고른 시험 건너뜀: %r" % (r["short"], e))
             for r in picked:              # 지도와 ERD 를 먼저 싣고, 오래 걸리는 설명은 그 뒤에. 그 사이 새 요청이 오면 멈추고 요청부터
                 if asked_again():
                     break

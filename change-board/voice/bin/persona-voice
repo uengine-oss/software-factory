@@ -1,0 +1,8 @@
+#!/bin/bash
+# 가상 직원 목소리 서버를 띄운다(Qwen3-TTS · 이 맥 GPU · 0원).  VOICE_PERSONA_REF=<기준 녹음.wav> voice/bin/persona-voice
+# 앞단에는 VOICE_PERSONA_TTS_URL=http://127.0.0.1:7862 를 준다. 설정: README.md 「가상 직원 얼굴 · 목소리」
+set -eu
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+[ -x "$HERE/.venv/bin/python" ] || { echo "voice/.venv 가 없습니다 — cd $HERE && uv sync" >&2; exit 2; }
+cd "$HERE"
+exec "$HERE/.venv/bin/python" -m voicefront.persona_tts "$@"

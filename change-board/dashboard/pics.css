@@ -1,0 +1,70 @@
+/* 그림 크게 보기(image-carousel) — 밝은 · 어두운 화면 모두 어두운 바탕(그림의 색이 달라 보이지 않게) */
+.pv { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #0d0e11; color: #f2f3f5; overflow: hidden; overscroll-behavior: contain; }
+.pv[open] { display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); }
+.pv::backdrop { background: #0d0e11; }
+.pv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: calc(8px + env(safe-area-inset-top)) 10px 8px 18px; }
+.pv-title { display: flex; align-items: baseline; gap: 10px; flex: 1 1 0; min-width: 0; margin: 0; font-size: 14px; }
+.pv-count { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; }
+.pv-count:empty { display: none; }
+.pv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #c9cdd4; }
+.pv-acts { display: flex; gap: 8px; flex: none; }
+.pv-see { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; order: 4; margin: 0; font-size: 13px; line-height: 1.45; color: #c9cdd4; }
+.pv-see[hidden] { display: none; }
+.cb-embed .pv-see[hidden] { display: flex; visibility: hidden; min-height: 1.45em; } /* AI CTO 에서는 자리를 비워 둔다 — 알림이 올 때 그림이 움직이지 않게 */
+.pv-see::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #8a919d; }
+.pv-see[data-see='seen'] { color: #d9f5e3; }
+.pv-see[data-see='seen']::before { background: #4ccb82; }
+.pv-see[data-see='no'] { color: #ffe3b3; }
+.pv-see[data-see='no']::before { background: #f0a93b; }
+.pv-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 14px; border: 1px solid #4a4f59; border-radius: 10px; background: #1c1e23; color: #f2f3f5; font: inherit; font-size: 13.5px; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.pv-btn[hidden] { display: none; }
+.pv-btn:hover, .pv-nav:hover span, .pv-nav:hover svg { background: #33373f; }
+.pv-x { flex: none; width: 44px; padding: 0; }
+.pv-x svg { width: 20px; height: 20px; }
+.pv-stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+.pv-pic { position: absolute; inset: 0 84px; display: grid; place-items: center; }
+.pv.is-one .pv-pic { inset: 0 18px; }
+.pv-img { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: contain; }
+.pv-nav { position: absolute; top: 0; bottom: 0; width: 84px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; }
+.pv-prev { left: 0; } .pv-next { right: 0; }
+.pv-nav svg { width: 56px; height: 56px; padding: 14px; box-sizing: border-box; border-radius: 50%; border: 1px solid #5b616d; background: rgba(28, 30, 35, .86); stroke-width: 2.4; }
+.pv-nav:active svg { transform: scale(.94); }
+.pv.is-one .pv-nav, .pv.is-one .pv-strip { display: none; }
+.pv-note { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; width: max-content; max-width: min(620px, calc(100% - 24px)); box-sizing: border-box; margin: 0; padding: 10px 14px; border-radius: 12px; background: rgba(28, 30, 35, .94); font-size: 14px; line-height: 1.5; text-align: center; }
+.pv-note:empty { display: none; }
+.pv-pic:empty ~ .pv-note { top: 50%; bottom: auto; transform: translate(-50%, -50%); }
+.pv-strip { position: relative; display: flex; gap: 8px; overflow-x: auto; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); scrollbar-width: thin; scrollbar-color: #4a4f59 transparent; }
+.pv-strip::before, .pv-strip::after { content: ''; margin: auto; }
+.pv-t { position: relative; flex: none; width: 84px; height: 60px; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: 9px; background: #24272d; color: #aeb4be; cursor: pointer; opacity: .62; }
+.pv-t span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 13px; }
+.pv-t img { position: relative; display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.pv-t:hover { opacity: 1; }
+.pv-t[aria-current] { border-color: #fff; opacity: 1; }
+.pv :focus-visible { outline: 3px solid #7db4ff; outline-offset: 2px; }
+.pv-nav:focus-visible { outline: none; }
+.pv-nav:focus-visible svg { outline: 3px solid #7db4ff; outline-offset: 2px; }
+.pv-live { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 640px) {
+  .pv-head { flex-wrap: wrap; padding-left: 14px; }
+  .pv-acts { order: 3; flex: 1 1 100%; }
+  .pv-acts .pv-btn { flex: 1 1 0; min-width: 0; }
+  .pv-pic { inset: 0 8px; }
+  .pv.is-one .pv-pic { inset: 0 8px 12px; }
+  .pv-nav { width: 64px; top: auto; bottom: 0; height: 100%; }
+  .pv-nav svg { width: 48px; height: 48px; padding: 12px; background: rgba(28, 30, 35, .72); }
+  .pv-t { width: 64px; height: 52px; }
+}
+@media (max-height: 480px) { .pv-t { height: 40px; } .pv-strip { padding-top: 6px; padding-bottom: 6px; } }
+/* 그림 줄 — 화면 시안 · 요청의 첨부 */
+.pic-row { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0 6px; }
+.pic-c { flex: 0 1 auto; display: grid; gap: 4px; max-width: 300px; min-width: 120px; font-size: 12px; color: var(--ink-2); text-decoration: none; }
+.pic-c img { height: 170px; width: 100%; box-sizing: border-box; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); cursor: zoom-in; }
+.pic-c.pic-broken img { visibility: hidden; height: 0; border: 0; }
+.pic-c.pic-broken::before { content: '못 불러왔어요. 눌러 보세요'; display: grid; place-items: center; height: 170px; box-sizing: border-box; padding: 0 12px; text-align: center; border: 1px dashed var(--line); border-radius: 8px; background: var(--surface-2); }
+.pic-c > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pic-c:focus-visible, .md-pic:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
+.pic-row.is-sm img, .pic-row.is-sm .pic-broken::before { height: 104px; }
+.pic-row.is-sm .pic-c { max-width: 190px; }
+.md-pic { display: inline-block; max-width: 100%; cursor: zoom-in; }
+.nr-pic { display: block; padding: 0; border: 0; background: none; width: 44px; height: 34px; }
+.nr-pic img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 5px; border: 1px solid var(--line); box-sizing: border-box; cursor: zoom-in; }

@@ -1,0 +1,6 @@
+#!/bin/bash
+# 「왜 이렇게 만들었나」를 기록에서 찾는다(tools/recall.py) — 작업 채팅이 「[까닭 질문]」에 답할 때 쓴다. AI CTO 의 design_why 와 같은 결과다.
+#   voice/bin/recall why "<질문 그대로>" [--change <저장소/이름>] [--about <파일[:줄] | 스펙[#FR-001]>] --md
+#   답할 때: voice/bin/say "<한두 문장>" --ref V-… --md <파일> --basis "<근거 자리>"   (근거 자리가 없으면 빼고, 기록이 없다고 말한다)
+HERE="$(cd "$(dirname "$0")/../.." && pwd)"
+exec python3 "$HERE/tools/recall.py" "$@"

@@ -26,3 +26,25 @@ change-board/openspec/schemas/spec-driven-stories/
   sections of GitHub Spec Kit (https://github.com/github/spec-kit) —
   MIT License, Copyright GitHub, Inc.
 ----------------------------------------------------------------------------
+change-board/voice/web/vendor/  (built from change-board/voice/web-src/)
+  pipecat.js — @pipecat-ai/client-js, @pipecat-ai/small-webrtc-transport and
+  @pipecat-ai/websocket-transport (https://github.com/pipecat-ai) and
+  @daily-co/daily-js, BSD 2-Clause License, Copyright (c) Daily; includes
+  @protobuf-ts/runtime and @bufbuild/protobuf (Apache-2.0 AND BSD-3-Clause),
+  @sentry/browser, bowser and events (MIT).
+  md.js — marked (MIT, Copyright (c) Christopher Jeffrey) and DOMPurify
+  (MPL-2.0 OR Apache-2.0, used here under Apache-2.0, Copyright (c) Cure53).
+  mermaid.js — mermaid (https://github.com/mermaid-js/mermaid), MIT License,
+  with its bundled dependencies.
+
+change-board/voice/pyproject.toml, uv.lock
+  The Python packages AI CTO needs (pipecat-ai BSD-2-Clause, fastapi MIT,
+  uvicorn BSD-3-Clause, pillow MIT-CMU, av BSD-3-Clause, mlx-audio MIT and
+  others) are not part of this repository. They are downloaded to the user's
+  computer when AI CTO is switched on. The av wheels contain FFmpeg built with
+  GPL components (x264, x265) and num2words is LGPL; if you redistribute an
+  environment that already contains them, follow those licenses.
+  Speech models are downloaded only on request: Whisper large-v3-turbo (MIT)
+  and Qwen3-TTS (Apache-2.0). yt-dlp, ffmpeg and ngrok are used only if the
+  user has installed them.
+----------------------------------------------------------------------------

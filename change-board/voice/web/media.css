@@ -1,0 +1,43 @@
+/* 영상 팝업 · 페이지 카드 · 비용 칩(media.js) — 노트 앱 유리 카드 · 둥근 단추 */
+
+/* ---- 비용 칩 · 자세히 ---- */
+.cost-chip { height: 34px; padding: 0 13px; border: 0; border-radius: 9999px; font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.cost-chip[hidden] { display: none; }
+.cost-chip b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cost-short { display: none; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cost-pop { position: absolute; right: 0; top: 48px; z-index: 31; width: min(330px, 92vw); padding: 14px 16px 12px; border-radius: 20px;
+  box-shadow: var(--shadow-card); font-size: 13px; animation: blur-in .3s var(--spring) both; }
+.cost-pop[hidden] { display: none; }
+.cost-head { margin: 0 0 8px; font-weight: 600; font-size: 14px; }
+.cost-pop table { width: 100%; border-collapse: collapse; }
+.cost-pop th { text-align: left; font-weight: 500; color: var(--muted); padding: 3px 8px 3px 0; white-space: nowrap; }
+.cost-pop td { text-align: right; font-variant-numeric: tabular-nums; padding: 3px 0; }
+.cost-note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.45; color: var(--muted); }
+@media (max-width: 640px) {
+  .cost-chip { height: 32px; padding: 0 11px; }
+  .cost-long { display: none; }
+  .cost-short { display: inline; }
+}
+
+/* ---- 영상 팝업 ---- */
+.video-dlg { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(11 16 38 / .38);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade-in .25s ease both; }
+.video-dlg[hidden] { display: none; }
+.video-box { width: min(880px, 100%); border-radius: 24px; padding: 10px; box-shadow: var(--shadow-card); animation: blur-in .4s var(--spring) both; }
+.video-bar { display: flex; align-items: center; gap: 8px; padding: 2px 4px 10px 10px; }
+.video-title { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vbtn { flex: none; height: 32px; padding: 0 14px; border: 0; border-radius: 9999px; background: var(--chip); color: var(--ink); cursor: pointer; font-size: 13px; }
+.vbtn.close { background: var(--dark-btn); color: var(--dark-btn-ink); }
+.video-frame { position: relative; aspect-ratio: 16 / 9; border-radius: 16px; overflow: hidden; background: #000; }
+.video-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-dlg.big { padding: 0; }
+.video-dlg.big .video-box { width: 100%; height: 100%; border-radius: 0; display: flex; flex-direction: column; }
+.video-dlg.big .video-frame { flex: 1; aspect-ratio: auto; border-radius: 12px; }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* ---- 페이지 카드(새 탭 · 막히면 여기서 열기) ---- */
+.line.link { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.line.link .meta { flex-basis: 100%; margin-bottom: 0; }
+.line.link .text { flex: 1 1 200px; min-width: 0; }
+.open-btn { flex: none; height: 34px; padding: 0 16px; border-radius: 9999px; background: var(--dark-btn); color: var(--dark-btn-ink);
+  display: inline-flex; align-items: center; text-decoration: none; font-size: 13.5px; font-weight: 500; }

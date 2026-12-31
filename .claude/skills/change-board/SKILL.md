@@ -133,7 +133,7 @@ B(스펙 · 설계 먼저)를 브리프에 적고, `effort.py show <key> --json`
 3. 스펙 델타를 실제에 맞춰 쓴다(`references/spec-delta.md` — `## ADDED Requirements` · `### Requirement:` · SHALL · `#### Scenario:`).
    아키텍처가 바뀌었으면 design.md(그림마다 바로 아래에 「그림 설명」 — 기존 · 더함 · 새로). 맞게 썼는지는 `bash .claude/tools/change/spec-check.sh <change 폴더>`.
    영향 수준은 `impact-level.py note` 로 한 줄. 모델을 부르는 기능이면 `prompts.json` 에 프롬프트를 남긴다. `tasks.md` 는 한 일의 체크 목록으로 남긴다.
-4. record.md(`references/record.md`): 한 일 · 시험 · 영상 링크(있으면) · 범위 밖 · 남은 것.
+4. record.md(`references/record.md`): 한 일 · 시험 · 검수자가 열어 볼 영상 · 사진 · 문서(없으면 까닭 — 둘 다 없으면 검수 요청이 거절된다) · 범위 밖 · 남은 것.
 5. **커밋한다**: 작업 트리에서 `git add -A && git commit -m "<이름>: <요약>"`. 원격이 있는 저장소면 `git push -u origin feat/<이름>` 뒤
    PR 을 연다(`gh pr create --draft` — 일하는 동안 초안).
 6. **검수 요청**:
@@ -172,6 +172,7 @@ B(스펙 · 설계 먼저)를 브리프에 적고, `effort.py show <key> --json`
 | `qa-ack` · `qa-followup` · `qa-reclass`(v1.8) | 확인함: 할 일 없음. 다시 묻기: `qa.sh new --kind 질문 --follow <번호> --text "<글>"` 로 이어진 질문을 받아 답한다. change 로 바꾸기: 2 대로 change 를 만든 뒤 `qa.sh to-change <번호> --change <key>` |
 | `research`(v1.8) | 아키텍트 · PO 가 design 검토 단계나 그 뒤에 「추가 연구」를 눌렀다. 글이 우려 원문이다. `tech-spike` 스킬로 서브에이전트를 띄워 change 폴더 `research/` 에 보고서를 남긴다(design.md 는 승인 전이면 고치고, 승인 뒤면 「연구 결과」 절만). 연구가 끝나도 검수 요청은 따로 |
 | `marketing` · `marketing-skip`(v1.9 · 선택 단계) | 「종료」 change 에 PO 가 홍보를 정했다(질문 큐에 분류 「마케팅」 `Q-…`, 줄의 `items` = blog · card · shorts · product, `auto`). 회사 사이트 · 블로그 · 쇼츠를 쓰는 작업 공간이면 `qa.sh start <Q>` → 고른 것을 사이트 가지에 만든다(쇼츠는 `product-shorts-studio`) → `auto` 면 확인 뒤 올리고 `qa.sh answer <Q> --links "<주소> · 커밋"`, 아니면 `ask.sh new --kind push --title "홍보 미리 보기 — …"`(본문에 미리 보기 주소)로 묻고 승인 뒤 올린다. 홍보 단계를 쓰지 않는 작업 공간이면 `qa.sh fail <Q> --result "이 작업 공간은 홍보 단계를 쓰지 않음"`. `marketing-skip` 은 알림만 |
+| `음성 …: V-…`(선택 — AI CTO 를 켰을 때) | 말 · 글로 온 일이나 질문, 영상 · 그림에 표시한 고칠 점이다. `references/ai-cto-lines.md` 대로 한다 |
 | propose 의 `hint`(v1.8) | 대시보드에서 「질문」 · 「단순 작업」으로 보낸 새 요청. 2 의 1 처럼 `qa.sh new --kind <질문|단순작업> --from-request <fp> --text "<글>"` 로 받는다(다음 회차에 그 줄이 「Q-… 으로 접수」) |
 
 ## 6. Accept 뒤 · 채팅 승인

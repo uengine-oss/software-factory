@@ -27,7 +27,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "collector"))
-from changeboard import config, constitution, effort, effort_time, filelock, judge, preflight as pf, textutil, walls  # noqa: E402
+from changeboard import config, constitution, effort, effort_time, filelock, judge, preflight as pf, progress, textutil, walls  # noqa: E402
 from changeboard.core import iso, to_epoch  # noqa: E402
 from changeboard.sheet import load_json  # noqa: E402
 
@@ -197,13 +197,14 @@ def mock(arg, text, files, link, repos):
     if not key or not cdir or gone or not files:
         print("change 폴더와 그림이 있어야 함%s" % ("(없음: %s)" % ", ".join(gone) if gone else ""), file=sys.stderr)
         return 2
+    sigs = {os.path.abspath(p): progress._sig(p) for p in files}  # 올리기 전 파일 — AI CTO 가 그림을 볼 때 이 맥의 원본을 먼저 씀(voice picfind)
     r = subprocess.run([sys.executable, config.attach_script(), "--change", key.split("/")[1]] + files, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
         up = json.loads(r.stdout.strip().splitlines()[-1])["files"]
     except (ValueError, IndexError, KeyError):
         print("그림을 올리지 못함: %s" % r.stderr.strip()[-300:], file=sys.stderr)
         return 1
-    pics = [{"id": m.group(1), "name": effort.say(re.sub(r"^\d{4}-\d{6}-", "", x["name"]), 80)} for x in up for m in [re.search(r"/d/([\w-]+)", x["url"])] if m]
+    pics = [{"id": m.group(1), "name": effort.say(re.sub(r"^\d{4}-\d{6}-", "", x["name"]), 80), "path": os.path.abspath(x.get("path") or ""), "sig": sigs.get(os.path.abspath(x.get("path") or ""))} for x in up for m in [re.search(r"/d/([\w-]+)", x["url"])] if m]
     body = os.path.join(ASK.run_dir("effort-mock", ASK.now()), "body.md")
     with open(body, "w", encoding="utf-8") as f:
         f.write("지어낸 자료로 움직이는 실제 화면이에요. 뒷단은 아직 만드는 중이에요.\n\n" + "\n".join("- [%s](%s)" % (x["name"], x["url"]) for x in up) + ("\n- [눌러 보기](%s)" % link if link else "") + "\n")

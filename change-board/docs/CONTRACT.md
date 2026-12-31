@@ -1,7 +1,7 @@
-# 수집기 ↔ 시트 ↔ 대시보드 약속(v1.44)
+# 수집기 ↔ 시트 ↔ 대시보드 약속(v1.47)
 
 > 이 문서는 원본 보드의 약속을 템플릿용으로 옮긴 것이다(회사 · 저장소 이름은 지어낸 예). 원본과 다시 맞추는 법은
-> `docs/maintainers/sync-from-source.md`. 판 표시 (v1.1) ~ (v1.44) 와 날짜는 그 규칙이 생긴 차례를 보이려고 남겼다.
+> `docs/maintainers/sync-from-source.md`. 판 표시 (v1.1) ~ (v1.47) 와 날짜는 그 규칙이 생긴 차례를 보이려고 남겼다.
 > 구글을 연결하지 않으면 시트에 쓰고 읽는 부분만 빠진다. 단계 · 사건 · 처리 결과는 같고, 화면은 「이 컴퓨터의 대시보드」가 수집기 자료를 바로 읽는다.
 
 수집기(collector/)가 만들고, 새 구글 시트에 쓰고, 대시보드(dashboard/)가 읽는다. 바꿀 때는 이 문서를 먼저 고친다.
@@ -24,7 +24,7 @@
 | spec 검토 | (v1.5) 계획 검토 change · proposal 승인됨 · spec 승인 전(비즈니스 그룹 승인 기다림) |
 | design 검토 | (v1.5) 계획 검토 change · spec 승인됨 · design 승인 전(아키텍트 승인 기다림) |
 | 구현 중 | (v1.5 — v1.4 「작업 중」의 새 이름) 작업 트리에만 있음(PR 없음)이고 아직 검수 요청 전, 또는 PR 이 초안. 계획 검토가 아닌 change 는 proposal 승인 뒤 · 또는 승인 전이라도 구현 흔적이 있으면(이주) |
-| 검수 대기 | 열린 PR(초안 아님), 또는 (v1.3) PR 없는 change 의 record.md 에 검수 요청 줄 — 아래 「검수 요청」. **Accept 는 이 단계에서만 받는다** |
+| 검수 대기 | 열린 PR(초안 아님), 또는 (v1.3) PR 없는 change 의 record.md 에 검수 요청 줄 — 아래 「검수 요청」. **Accept 는 이 단계에서만 받는다**. (2026-12-30) 여기서 피드백을 받으면 다시 검수를 요청할 때까지 「구현 중」 — 아래 「검수 대기에서 받은 피드백」 |
 | 병합 실패 | 열린 PR 이 충돌(mergeable=CONFLICTING) 또는 필수 CI 실패. (2026-12-18) 기준 가지(main)에서도 같은 이름으로 실패하는 검사(원래 깨진 검사)만 실패면 CI 실패로 치지 않는다 — 아래 「원래 깨진 검사」 |
 | 스펙 반영 대기 | PR 병합됨 · change 가 아직 changes/ 에(archive 전) |
 | 종료 | archive 됨(30일 동안만 보임) |
@@ -57,6 +57,7 @@ v1.1 보충(수집기가 실제로 따르는 순서 — 위에서 먼저 걸리�
   4. 계획 검토 change 가 세 승인을 다 받지 못했으면 **승인 안 된 첫 문서**(proposal → spec → design)의 검토 단계 — proposal 이면 proposal 이 요청뿐일 때 「접수」, 썼으면 「proposal 검토」. 열린 PR · 검수 요청 줄 · 구현 흔적이 있어도(v1.3 「계획 검토」와 같은 뜻). 차례를 어겨 들어온 옛 승인 줄(예: proposal 없이 design 만)이 있어도 앞 문서부터.
   5. 계획 검토가 아닌 change 가 1~6 에서 「구현 중」이고 proposal 승인이 없고 **구현 흔적도 없으면** 「접수」(요청뿐) · 「proposal 검토」(proposal 을 씀). 흔적이 있으면 「구현 중」 그대로(이주 — 아래 「문서 검토 · 거절」).
   6. spec · design 거절이 걸려 있고(그 문서가 다시 승인되기 전) 1~6 의 단계가 「검수 대기」면 「구현 중」 — 거절을 남겨 둔 채 Accept 가 눌리지 않게. 다시 승인되면 풀린다.
+  7. (2026-12-30) 검수 대기에서 받은 피드백이 걸려 있고 여기까지의 단계가 「검수 대기」 · 「병합 실패」면 「구현 중」. 다시 검수를 요청하면 풀린다(`collector/changeboard/returns.py` `apply` — 아래 「검수 대기에서 받은 피드백」).
 - (v1.3) 스냅숏 `docs.record` · 「문서」의 기록은 「## 승인」 절(수집기가 쓰는 승인 줄)을 뺀 나머지에 글이 있을 때다. 단계(규칙 3 · 6)는 이것이 아니라 검수 요청 줄로 정한다.
 
 ## 스냅숏 JSON(collector 출력 · `<상태 폴더>/snapshot.json`)
@@ -118,6 +119,8 @@ v1.1 보충(수집기가 실제로 따르는 순서 — 위에서 먼저 걸리�
 - (v1.36) `prior` = 기존 설계(없으면 `null`) — 아래 「기존 설계」.
 - (v1.38) `impactLevel` = 영향 수준(끝났고 적은 수준도 보고서도 없으면 `null`) — 아래 「영향 수준」.
 - (v1.39) `prompts` = 프롬프트(없으면 `null`) — 아래 「프롬프트」.
+- (2026-12-30 · 약속 판은 그대로) `results` = 검수 결과물 — 아래 「검수 결과물」. 없는 스냅숏은 「모름」이다(「결과물 없음」이 아니다).
+- (2026-12-30 · 약속 판은 그대로) `news` = 저널에 실을 소식 `{"items":[{"at","kind":"사진|결과물|단계","ref"|"stage","group"?,"name"?}]}` 새것부터, 닫힌 저장소는 `{"private":true,"items":[]}`, 읽지 못했으면 `null` — 아래 「저널」.
 - (v1.32) 맨 바깥 `values` = 「가치」 탭의 줄마다 칸 이름 → 값(보드에서 빠진 change 포함) — 아래 「비즈니스 가치」.
 - (v1.30) `waits` = 이 change 의 열린 기다림 · 영향 알림(없으면 `[]`), `waitedBy` = 이 change 를 기다리는(`mode` 가 `wait` 인 것만) key 들 — 아래 「기다림」.
 - (v1.1) `where.dirty` = 그 change 폴더 안 미커밋 파일 수, `where.dirtyAll` = 그 작업 트리 전체 미커밋 항목 수(`git status --porcelain` 줄 수), `where.ahead` = 어느 원격에도 없는 커밋 수(원격 없는 저장소는 `main..HEAD`). 작업 트리가 없으면 `worktree` · `dirty` · `dirtyAll` · `ahead` 는 null, `branch` 는 PR 브랜치.
@@ -126,6 +129,7 @@ v1.1 보충(수집기가 실제로 따르는 순서 — 위에서 먼저 걸리�
 - (v1.1) `title` = proposal 첫 `# 제목` → (없으면) 그 change 의 PR 제목 → 「## Why」 첫 문장(80자까지) → change 이름. 표준 OpenSpec proposal 은 `# 제목` 없이 `## Why` 로 시작하는 일이 많다.
   (v1.2) PR 제목은 그 PR 이 이 change 하나만 가질 때만 쓴다 — PR diff 가 change 여럿을 건드리거나, 같은 저장소에서 같은 PR 제목을 쓰게 될 change 가 둘 이상이면(예: 여럿을 한꺼번에 archive 한 PR) 「## Why」 첫 문장(없으면 이름).
 - (v1.2) `archivePath` = 「종료」 change 의 main archive 폴더(`openspec/changes/archive/<날짜>-<이름>`, main 에서 못 찾으면 병합된 PR 이 옮긴 폴더), 그 밖은 null.
+- (2026-12-30) `returned` = 검수 대기에서 받은 피드백으로 「구현 중」이 된 change 면 `{"at": 걸린 피드백 가운데 가장 늦은 것을 보낸 때, "from": 되돌리기 전 단계}`, 아니면 null. `reviewRequest` = record.md 검수 요청 줄의 값(없으면 null).
 - (v1.1) `changes` 순서 = 단계 순(병합 실패 · 검수 대기 · (v1.3) 계획 검토 · 작업 중 · 스펙 반영 대기 · 종료 · 버림) 뒤 `updatedAt` 늦은 것부터. (v1.5) 단계 순 = 병합 실패 · 검수 대기 · 접수 · proposal 검토 · spec 검토 · design 검토 · 구현 중 · 스펙 반영 대기 · 종료 · 버림(손이 먼저 가야 할 것부터 — 보드 열의 흐름 순서와 다르다).
 - `tasks` = [체크된 수, 전체 수] 또는 null.
 - `videos` 는 record.md · proposal.md 의 유튜브 링크(youtu.be/ID · youtube.com/watch?v=ID)에서.
@@ -147,7 +151,7 @@ v1.1 보충(수집기가 실제로 따르는 순서 — 위에서 먼저 걸리�
 ## 새 구글 시트(「change 보드」 — 옛 「작업 요청 · 진행」 시트와 다른 새 파일)
 - 탭 「변경」: 한 행 = change 하나. 칸(순서 고정): key · 저장소 · 이름 · 제목 · 단계 · 만든 때 · 바뀐 때 · 작업 트리 · 브랜치 · 미커밋 · 안 올린 커밋 · PR · PR 상태 · CI · 문서(proposal/design/specs/tasks/record 요약 글) · 진행(tasks) · 영상(ID 들, 줄바꿈) · 요청(앞 2000자) · (v1.1 뒤에 덧붙임) 미커밋(작업 트리 전체) · archive 된 때 · (v1.2 뒤에 덧붙임) PR head · 보류 · 사건 진행 · archive 폴더 · (v1.3 뒤에 덧붙임) 계획 검토 · 승인 · (v1.5 뒤에 덧붙임) 거절 · (v1.6 뒤에 덧붙임) 반영 · (v1.8 뒤에 덧붙임) 연구 · (v1.8.1 뒤에 덧붙임) 정리 · (v1.10 뒤에 덧붙임) 영상 만들기 · (v1.13 뒤에 덧붙임) 유형 · 요청자 · 재작업 · (v1.26 뒤에 덧붙임) 작업 진행 · (v1.30 뒤에 덧붙임) 기다림.
 - 탭 「문서」: key · 문서(proposal | design | spec:<capability> | tasks | record | (v1.8) research:<research/ 아래 상대 경로>) · 본문(마크다운, 칸 하나에 45000자까지 — 넘치면 자르고 「…(잘림)」).
-- 탭 「받은 사건」(2단계 — 대시보드가 덧붙임, 수집기가 처리 표시): 시각 · 누가(로그인 Google 계정) · key · 종류(accept | feedback | hold | unhold | drop | (v1.3) propose | approve | (v1.5) reject | (v1.8) answer | qa-ack | qa-followup | qa-reclass | research | (v1.9) marketing | marketing-skip | (v1.40) request-drop — key 는 `row:<행 번호>` | (v1.43) effort) · 글 · 처리(수집기가 채움: 시각 · 결과). (v1.1) 처리는 두 칸 — 「처리 시각」 · 「처리 결과」. 대시보드는 A~E 만 덧붙인다. (v1.3) propose 줄의 key 는 change key 가 아니라 저장소 약칭이다. (v1.4) 또는 `auto`(저장소 미정 — 아래 「저장소 미정」).
+- 탭 「받은 사건」(2단계 — 대시보드가 덧붙임, 수집기가 처리 표시): 시각 · 누가(로그인 Google 계정) · key · 종류(accept | feedback | hold | unhold | drop | (v1.3) propose | approve | (v1.5) reject | (v1.8) answer | qa-ack | qa-followup | qa-reclass | research | (v1.9) marketing | marketing-skip | (v1.40) request-drop — key 는 `row:<행 번호>` | (v1.43) effort | (v1.47) opinion-send | opinion-lane — key 는 의견 번호 `O-MMDD-NN`) · 글 · 처리(수집기가 채움: 시각 · 결과). (v1.1) 처리는 두 칸 — 「처리 시각」 · 「처리 결과」. 대시보드는 A~E 만 덧붙인다. (v1.3) propose 줄의 key 는 change key 가 아니라 저장소 약칭이다. (v1.4) 또는 `auto`(저장소 미정 — 아래 「저장소 미정」).
 - 탭 「정보」: 마지막 수집 시각 · 수집한 맥 · 수집기 판 · change 수.
 - (v1.8) 탭 「승인 요청」 · 「질문」(수집기만 씀 · 보호 — 칸은 아래 「승인 요청」 · 「질문」). 비었어도 만든다(대시보드는 탭이 있는지로 종 · 칸을 켠다). 두 탭은 그 둘이 바뀔 때만 따로 쓴다(「변경」 · 「문서」를 다시 쓰지 않음 — 시트 상태 파일의 따로 지문 `queuesHash`).
 - (v1.3) 탭 「역할」(사람이 고치는 유일한 탭 — 아래 「역할 · 문서 승인」): 이메일 · 이름(선택) · po · uiux · architect · (v1.23) sales · (v1.24) cs(체크박스).
@@ -157,6 +161,7 @@ v1.1 보충(수집기가 실제로 따르는 순서 — 위에서 먼저 걸리�
 - (v1.23) 탭 「영업 받은 사건」(영업 담당 · 영업 에이전트가 덧붙임 — 칸은 「받은 사건」과 같다: 시각 · 누가 · key · 종류 · 글 · 처리 시각 · 처리 결과). 수집기는 이 탭의 줄을 **영업 권한으로만** 처리한다(아래 「영업 연결」). 옛 판(v1.22 이하) 시트는 수집기가 탭과 머리글을 한 번 더한다.
 - (v1.23) 탭 「연결」(수집기만 씀 · 보호 — 칸은 아래 「영업 연결」): 영업 비서의 이슈 ID 와 change 를 잇는 거울. 「승인 요청」 · 「질문」 · 「조사」 · 「요청」과 같은 따로 지문(`queuesHash`)으로 바뀔 때만 쓴다. 대시보드는 아직 읽지 않는다(영업 비서 폴러가 읽는다).
 - (v1.21) 탭 「처리 현황」(수집기만 씀 · 보호): 구분(일 | 주) · 기간 · 시작 · 끝 · 기록 · 구현 끝 · 재검수 · 검수 · 버림 · 홍보 게시 · 홍보 안 함 · 기능 추가 · 개선 · 결함 수정 · 운영 · 문서 · 영상 · 조사 · 유형 없음 · 사건. 2행부터 일 14줄(최근이 위) · 주 8줄, 빈 줄 하나 뒤 「읽는 법」(대시보드는 첫 빈 「구분」에서 멈춤). 「통계」 · 「검수자 평가」와 같은 지문(`peopleHash`)으로 바뀔 때만 쓴다. 처리 현황을 못 낸 회차에는 이 탭을 건드리지 않는다. 「통계」 탭은 change 마다 한 줄(칸이 여러 줄이라 행이 높다)이라 같은 표를 옆 탭에 둔다 — 아래 「처리 현황」.
+- (2026-12-30 · 판은 그대로) 숨긴 탭 「미리보기」(수집기의 일꾼만 씀 · 주인만 고치게 보호): `파일`(드라이브 파일 ID) · `key` · `그림`(JPEG 를 base64 로, 49,000자까지). 한 줄이 그림 하나이고 줄의 차례에는 뜻이 없으며 중간에 빈 줄이 있을 수 있다. 읽는 쪽은 A 열에서 자리를 찾아 그 줄만 읽고, 읽은 줄의 `파일` 이 다르면 자리부터 다시 읽는다. 1분 읽기에 넣지 않는다. 탭이 없거나 줄이 없으면 드라이브 그림만 쓴다. 담는 범위와 비우는 때는 스펙 `picture-viewer` FR-010.
 - (v1.29) 탭 「아키텍처」(수집기만 씀 · 보호)와 숨긴 자료 탭 「아키텍처 <약칭>」(만드는 작업만 씀 · 보호) — 아래 「아키텍처」. 앞의 것은 「조사」와 같은 따로 지문(`queuesHash`)으로 바뀔 때만 쓰고, 뒤의 것은 수집기가 읽지도 쓰지도 않는다.
 - (v1.14) 탭 「조사」(수집기만 씀 · 보호 — 칸은 아래 「조사」). 비었어도 만들고, 「승인 요청」 · 「질문」과 같은 따로 지문(`queuesHash`)으로 바뀔 때만 쓴다. 큐 파일을 읽지 못한 회차에는 그 탭을 건드리지 않는다. (v1.15) 끝에 「같은 이슈」 칸(난제 조사면 묶음의 뿌리 key)을 덧붙인다. (v1.16) 그 뒤에 「심각도」 · 「위반」 칸(아키텍처 점검)을 덧붙인다.
 
@@ -175,12 +180,14 @@ v1.1 보충(수집기가 실제로 따르는 순서 — 위에서 먼저 걸리�
   - (v1.8.1) 정리 = `cleanup.text`(예 `지움 · 보관본 14일` · `정리 남음(쓰는 프로세스: node(123, cwd))`(2026-12-19 전 `지우지 못함(…)` — 대시보드는 둘 다 정리 남음으로 읽음) · `작업 트리 정리됨 · 보관본 14일` · `지움 · 보관본 지남`, 없으면 빈칸). 수집기 `sheet.cleanup_text` · 대시보드 `parseCleanup`.
   - (v1.8) 연구 = `research` 를 `<상태> · <시각>[ · <이름>]`(예 `조건부 가능 · 2026-12-05 18:40 · crdt-merge` · `요청됨 · 2026-12-05 20:30`, 없으면 빈칸). 수집기 `textutil.research_text` · 대시보드 `parseResearch`.
   - (v1.6) 반영 = `deploy` 항목마다 한 줄 `<종류> · <대상> · <병합 전|병합 뒤> · <상태>[ · <메모>]` — 종류 `운영 SQL` · `홈페이지` · `대시보드` · `k8s PR` · `배포 확인`, 상태 `할 일` · `하는 중` · `끝` · `건너뜀` · `실패`, 운영 SQL 의 대상은 `<파일>(확인 <확인 질의 파일>)`(대상 안의 ` · ` 는 빈칸으로), 메모는 한 줄 200자까지(늘 맨 뒤라 ` · ` 가 들어 있어도 된다). 꼴이 틀리면 한 줄 `꼴 틀림 · <까닭>`, 나갈 것이 없으면 빈칸. 예 `운영 SQL · server/sql/078_x.sql(확인 server/sql/verify/078_x.sql) · 병합 전 · 끝 · 적용 · 확인 끝`. 수집기 `collector/changeboard/deployplan.py` `deploy_text` · 대시보드 `parseDeploy` · 예시 `dashboard/tools/example.mjs` `deployText` 가 이 꼴을 따른다.
-  - (v1.2) PR head = `pr.head`(40자, 없으면 빈칸). 보류 = 보류 중이면 보류 사건의 시각, 아니면 빈칸. 사건 진행 = `action` 이 있으면 `accept: <result>`(예: `accept: 진행 중 — CI 기다림`, `accept: 병합됨 1a2b3c4 · archive openspec/changes/archive/2026-12-05-x`), 없으면 빈칸. archive 폴더 = `archivePath`(없으면 빈칸).
+  - (v1.2) PR head = `pr.head`(40자, 없으면 빈칸). 보류 = 보류 중이면 보류 사건의 시각, 아니면 빈칸. 사건 진행 = `action` 이 있으면 `accept: <result>`(예: `accept: 진행 중 — CI 기다림`, `accept: 병합됨 1a2b3c4 · archive openspec/changes/archive/2026-12-05-x`), 없으면 빈칸. (2026-12-30) 스냅숏 `returned` 가 있으면 그 대신 `feedback: 피드백 받아 고치는 중 · <ISO 시각>` — 읽는 쪽은 앞말 `feedback` 과 마지막 ` · ` 뒤의 시각만 쓴다. 새 열이 없어 약속 판은 그대로다. archive 폴더 = `archivePath`(없으면 빈칸).
   - (v1.26) 작업 진행 = `progress` 를 줄마다 정해진 앞말로(없으면 빈칸) — 아래 「작업 진행」의 「칸 꼴」. 수집기 `progress.progress_text` · 대시보드 `parseProgress`. 「진행」 칸(tasks 체크/전체)과 다른 칸이다.
   - (v1.35) 구현 전 확인 = 첫 줄은 사람이 읽는 글(`물을 것 1 · 가정 4 · 모르는 것 1`), 다음 줄은 화면이 읽는 JSON 하나(`state` · `at` · `summary` · `assumptions` · `clarify` · `findings`). 없으면 빈칸. 수집기 `preflight.cell` · 대시보드 `CB_CONSTITUTION.parseCheck`.
   - (v1.36) 기존 설계 = 첫 줄은 사람이 읽는 글(`앞선 설계 3 · 바꿈 1`), 다음 줄은 화면이 읽는 JSON 하나(아래 「기존 설계」). 없으면 빈칸. 수집기 `prior.cell` · 대시보드 `CB_CONSTITUTION.parsePrior`.
   - (v1.38) 영향 수준 = 첫 줄은 사람이 읽는 글(`자료 바꿈 +API · 예상과 다름 · 보고서 있음`), 다음 줄은 화면이 읽는 JSON 하나(아래 「영향 수준」). 끝났고 적은 수준도 보고서도 없으면 빈칸. 수집기 `impactlevel.cell` · 대시보드 `CB_IMPACT.parse`.
-  - (v1.39) 프롬프트(맨 끝 칸) = 첫 줄은 사람이 읽는 글(`프롬프트 4 · 새로 2 · 바꿈 1`), 다음 줄은 화면이 읽는 JSON 하나(아래 「프롬프트」). `prompts.json` 이 없으면 빈칸. 수집기 `prompts.cell` · 대시보드 `CB_PROMPTS.parse`.
+  - (v1.39) 프롬프트 = 첫 줄은 사람이 읽는 글(`프롬프트 4 · 새로 2 · 바꿈 1`), 다음 줄은 화면이 읽는 JSON 하나(아래 「프롬프트」). `prompts.json` 이 없으면 빈칸. 수집기 `prompts.cell` · 대시보드 `CB_PROMPTS.parse`.
+  - (2026-12-30) 결과물 = 첫 줄은 사람이 읽는 글(`영상 2 · 사진 2 · 이전 버전 4` · `결과물 없음`), 다음 줄은 화면이 읽는 JSON 하나(`results` 에 이 행의 `key` 를 더한 것). 수집기 `results.cell` · 대시보드 `parseResults`. 「영상 만들기」 열의 `있음 · N편` 은 드라이브 영상도 센다. 「영상」 열은 유튜브만 그대로다.
+  - (2026-12-30) 소식(맨 끝 열) = 첫 줄 `<key> · 소식 N` 또는 `<key> · 비공개`, 다음 줄부터 소식 하나씩(아래 「저널」). 수집기 `journal.cell` · 대시보드 `CB_JOURNAL.parse`.
   - (v1.30) 기다림 = `waits` 를 줄마다 `<대기|알림> · <번호> · <앞 key> · <design|merge> · <시각> · <-|dropped|gone> · 까닭: <까닭>`(까닭은 늘 맨 뒤라 ` · ` 가 들어 있어도 된다, 없으면 빈칸). 수집기 `waits.cell` · 대시보드 `parseWaits`. `waitedBy` 는 칸이 없다 — 대시보드가 다른 줄에서 센다.
   - 행 순서 = 스냅숏 `changes` 순서.
 - 「문서」: 행 순서 = key 순, 한 key 안에서 proposal · design · spec:<capability>(이름 순) · tasks · record · (v1.8) research:<경로>(보고서 `research:<YYYYMMDD>-<이름>.md` 먼저, 근거 `research:<YYYYMMDD>-<이름>/<파일>.md` 는 그 뒤).
@@ -193,7 +200,7 @@ v1.1 보충(수집기가 실제로 따르는 순서 — 위에서 먼저 걸리�
 - 시각 = `+09:00` ISO 글. 누가 = 로그인한 Google 계정. key = 「변경」 탭의 key(propose 는 저장소 약칭, (v1.4) 또는 `auto`). 종류 = `accept` · `feedback` · `hold` · `unhold` · `drop` · (v1.3) `propose` · `approve` · (v1.5) `reject` · (v1.8) `answer`(key = 승인 요청 번호 `A-MMDD-NN`) · `qa-ack` · `qa-followup` · `qa-reclass`(key = 질문 번호 `Q-MMDD-NN`) · `research`(key = change) · (v1.9) `marketing` · `marketing-skip`(key = change) · (v1.10) `video`(key = change) · (v1.25) `qa-ask`(key = change — change 카드의 「질문하기」) · (v1.38) `impact-report`(key = change — 「상세 영향도 보고서 만들기」, 글 없음) · (v1.14) `scout-request`(key = `new`) · `scout-deepen` · `scout-adopt` · `scout-drop`(key = 조사 번호 `R-MMDD-NN`)(그 밖은 「모르는 종류」).
 - 글:
   - accept: 검수한 PR 머리를 `head=<sha>` 낱말(16진 7~40자)로 넣는다(「변경」의 PR head 칸 값). 있으면 수집기가 지금 PR 머리와 견주어 다르면 멈춘다. 그 밖의 글은 읽지 않는다. (v1.3) 그 change 의 지금 단계가 「검수 대기」가 아니면 받지 않는다(아래 표 `거절: 아직 검수 대기가 아님(…)`). (v1.11) 「병합 실패」(열린 PR 의 충돌 · CI 실패)에서도 받는다 — 아래 「병합 실패에서 Accept」. (v1.41) 검수 대기에서 보류한 change 는 보류를 먼저 풀고 이어서 받는다 — 아래 「판단 보류」.
-  - feedback: 피드백 글(여러 줄 가능). (v1.41) 검수 대기에서는 화면이 이 사건을 「반려」라 부른다 — 사건 · 처리는 같고 `reject`(문서 거절) · `drop`(버림)과 다르다. (v1.19) 끝난(종료 · 버림) change 에도 받는다 — 아래 「끝난 change 의 피드백」. hold: 보류 까닭(없어도 됨). unhold · drop: 없어도 됨.
+  - feedback: 피드백 글(여러 줄 가능). (v1.41) 검수 대기에서는 화면이 이 사건을 「반려」라 부른다 — 사건 · 처리는 같고 `reject`(문서 거절) · `drop`(버림)과 다르다. (v1.19) 끝난(종료 · 버림) change 에도 받는다 — 아래 「끝난 change 의 피드백」. (v1.47) 첫 줄에 `lane=spec` 이나 `lane=arch` 를 실을 수 있다. **보낸 사람이 그 갈래를 정하는 사람일 때만 피드백이고, 아니면 의견이다** — 아래 「저널의 반응 · 의견」. hold: 보류 까닭(없어도 됨). unhold · drop: 없어도 됨.
   - (v1.25) qa-ask: 질문 글(필수, 20000자까지). 작업 지시가 아니다 — 아래 「질문」의 「change 카드의 질문하기」.
   - (v1.3) propose: 아래 「새 요청」의 글 꼴. approve: 첫 줄 `doc=proposal` · `doc=spec` · `doc=design` 가운데 하나(그 밖의 줄은 읽지 않는다).
   - (v1.5) reject: 첫 줄은 approve 와 같은 `doc=<문서>`, 둘째 줄부터 거절 까닭(여러 줄 가능 — **비면 받지 않는다**). 예 `doc=spec\n예외 흐름이 빠졌어요.\n오류 표시도 넣어 주세요`.
@@ -211,7 +218,8 @@ v1.1 보충(수집기가 실제로 따르는 순서 — 위에서 먼저 걸리�
 | accept(멈춤) | `먼저 병합 필요: <owner/repo> <짧은 sha>`(서브모듈 포인터) · `실패: PR #N 에 다른 change 도 있음(<key>, …) — 한 PR 의 여러 change 는 채팅으로` · `실패: 코드 없는 change 는 채팅으로 — 이 저장소는 main 에 바로 올리지 않음`(원격 있는 저장소의 PR 없는 change, `direct_archive` 아님 — v1.2 보충 2026-12-06) · `실패: PR #N 의 diff 에 이 change 가 없음` · `작업 트리에 미커밋 — change 밖 N개` · `실패: <까닭>`(초안 · 충돌 · CI 실패 · CI 시간 초과(60분) · head 가 바뀜 · 푸시 거절 · 병합 실패 …) · `거절: 보류 중` · `이미 진행 중` · (v1.3) `거절: 아직 검수 대기가 아님(<지금 단계>)`(예 `(작업 중)` · `(계획 검토)`, (v1.5) `(구현 중)` · `(proposal 검토)` — 상태 기계를 만들지 않고 inbox 에도 쓰지 않음) |
 | drop | `버림 — PR 닫음` · `버림 — PR 이 이미 닫힘` · `버림 — 닫을 PR 없음` · `실패: 이미 병합됨`. (v1.8.1) 버림이면 뒤에 지우기 결과: ` · 지움(작업 트리 · 가지 · 원격 가지) · 보관본 14일`(지운 것만 — 원격 없는 저장소 · 원격 가지가 없으면 `지움(작업 트리 · 가지)`) · ` · 정리 남음(<까닭>)`(까닭은 앞 둘까지 `; ` 로 — 2026-12-19 전 `지우지 못함(<까닭>)`. 지우지 못해도 버림은 그대로이고 수집기가 다시 지워 봄 · 지우기 처리가 고장 나면 `정리 남음(처리 오류 <예외 이름>)`) · ` · 지울 작업 트리 없음`(main 에만 있는 change 등) · ` · 이미 지움`(흔적 카드를 다시 버림). 예 `버림 — PR 닫음 · 지움(작업 트리 · 가지 · 원격 가지) · 보관본 14일` · `버림 — 닫을 PR 없음 · 정리 남음(쓰는 프로세스: node(4242, cwd))`. dry-run 은 `… · 지울 것: 작업 트리 · 가지 · 원격 가지(dry-run: 하지 않음)` |
 | hold · unhold | `보류함` · `이미 보류 중` · `보류 풀림` · `보류 중이 아님` |
-| feedback | `피드백 받음 — record.md 에 덧붙임` · `피드백 받음 — 따로 둠(작업 트리 · record.md 없음)` · (v1.19) `피드백 받음 — 끝난 change(<종료\|버림>) · 후속 change 로 이어 감`(그 회차 단계가 종료 · 버림 — `feedback/<key>.md` 에 두고 inbox 줄에 `ended`) · (v1.41) 보류도 풀었으면 뒤에 ` · 보류 풀림` |
+| feedback | `피드백 받음 — record.md 에 덧붙임` · `피드백 받음 — 따로 둠(작업 트리 · record.md 없음)` · (v1.19) `피드백 받음 — 끝난 change(<종료\|버림>) · 후속 change 로 이어 감`(그 회차 단계가 종료 · 버림 — `feedback/<key>.md` 에 두고 inbox 줄에 `ended`) · (v1.41) 보류도 풀었으면 뒤에 ` · 보류 풀림` · (2026-12-30) 그 뒤에, 검수 대기에서 「구현 중」으로 옮겼으면 ` · 구현 중으로 돌아감`, Accept 가 진행 중이면 ` · Accept 진행 중이라 단계는 그대로` |
+| accept(2026-12-30 피드백 뒤) | `거절: 피드백 받은 뒤 검수 요청 없음 — 작업자가 다시 검수를 요청한 뒤 Accept 다시 누르기`(피드백과 같은 회차에 온 것도) |
 | propose(v1.3) | 받자마자 `접수 — change 로 만드는 중`(inbox 한 줄) · (v1.4) key 가 `auto` 면 `접수 — 저장소 배분 대기` → 오케스트레이터가 이으면 다음 회차에 `change 만듦 — <key>`(v1.4 여럿이면 `change 만듦 — <key1> · <key2>`) 또는 `실패: <까닭>`(link-request --fail) · `모르는 저장소`(key 가 repos.json 에서 켠 약칭도 `auto` 도 아님) · (v1.4) `실패: 요청 내용이 없음`(글도 첨부도 없음 — v1.3 은 `실패: 요청 글이 없음`) |
 | approve(v1.3) | `승인 — <문서>(<그룹>)`(record.md 「## 승인」에 한 줄, inbox 한 줄 — 예 `승인 — design(아키텍트)`) · 계획 검토 change 의 마지막 승인이면 뒤에 ` · 계획 승인 끝 — 구현 시작`(inbox 에 plan-approved 한 줄 더) · (v1.5) 계획 검토가 아닌 change 가 「접수」 · 「proposal 검토」에서 proposal 승인을 받으면 뒤에 ` · 구현 시작`(inbox 에 plan-approved 한 줄 더 — result `proposal 승인 — 구현 시작`) · `이미 승인됨 — <문서>(<그룹>)` · `실패: 아직 없는 문서 — <문서>` · `실패: 문서 낱말이 없음(doc=proposal · spec · design)` · `실패: 모르는 change` · `실패: 작업 트리가 없음 — 채팅으로` · (v1.5 · v1.6 만) `거절: 아직 차례가 아님 — <앞 문서> 승인 뒤`(예 `— proposal 승인 뒤`) · `거절: 이미 끝난 change(종료|버림)` · (v1.7 누적 승인 — 아래 「누적 승인」) 앞 문서가 함께 승인되면 `승인 — <문서>(<그룹>)` 뒤에 ` · 앞 문서 <문서>[ · <문서>] 함께`(예 `승인 — design(아키텍트) · 앞 문서 proposal · spec 함께 · 계획 승인 끝 — 구현 시작` · `승인 — spec(비즈니스) · 앞 문서 proposal 함께 · 구현 시작`) · `거절: 앞 문서 <문서>(<그룹>)[ · <문서>(<그룹>)] 승인이 먼저 — 그 역할이 없음`(예 `거절: 앞 문서 proposal(PO) 승인이 먼저 — 그 역할이 없음`) · 앞 문서가 없으면 `실패: 아직 없는 문서 — <앞 문서>`(예 `— spec`) |
 | reject(v1.5) | spec · design: `거절 — <문서>(<그룹>) · 작업자에게 되돌림`(예 `거절 — spec(비즈니스) · 작업자에게 되돌림`) · proposal: `거절 — proposal(PO) · <drop 결과>`(`버림 — PR 닫음` · `버림 — PR 이 이미 닫힘` · `버림 — 닫을 PR 없음`, (v1.8.1) 그 뒤 drop 과 같은 지우기 결과 — 예 `거절 — proposal(PO) · 버림 — PR 닫음 · 지움(작업 트리 · 가지 · 원격 가지) · 보관본 14일`) · `실패: 까닭이 없음 — 거절은 까닭을 적어야 함` · `거절: 이미 승인됨 — <문서>(<그룹>)` · `거절: 아직 차례가 아님 — <앞 문서> 승인 뒤` · `거절: 이미 끝난 change(종료|버림)` · `거절: 이 단계에서는 거절하지 않음(스펙 반영 대기)` · drop 의 `실패: 이미 병합됨` · approve 와 같은 `실패: …`(문서 낱말 · 모르는 change · 없는 문서 · 작업 트리 없음 — proposal 거절은 열린 PR 이 있으면 작업 트리가 없어도 PR 을 닫는다) |
@@ -248,8 +256,8 @@ v1.1 보충(수집기가 실제로 따르는 순서 — 위에서 먼저 걸리�
   - 도구: `ask.sh list --open` 은 감춘 요청 뒤에 「(보류 중 — 재생하면 …)」을 붙이고, 보류한 change 에 `ask.sh new` 하면 표준 오류로 알린다. 질문 동기화(`pending-asks.py`)는 장부를 보므로 감춘 요청을 이미 있는 것으로 안다.
   - accept: 다른 거절 까닭(이미 진행 중 · 기다림 …)이 없으면 보류를 풀고 이어서 확인 → archive → 병합으로 간다. 거절되면 보류는 남는다. 보류보다 먼저 보낸 accept(A 칸 시각이 보류보다 이름)는 풀지 않고 `거절: 보류 중`. 다른 단계(구현 중 · 병합 실패 …)의 보류도 `거절: 보류 중`. 풀고 시작한 accept 도 뒤에 온 hold 가 멈춘다.
   - feedback(반려): 검수 대기에서 보류보다 늦게 PO 가 보냈으면 보류를 풀고 결과 뒤에 ` · 보류 풀림` 을 붙인다. PO 가 아니면 피드백만 받고 보류는 둔다(보류 풀기는 PO 의 일).
-- (v1.3) accept 를 받는 차례: 보류 → 이미 진행 중 → (v1.30) 기다림 → **단계** — 그 회차에 수집기가 계산한 단계가 「검수 대기」가 아니면 `거절: 아직 검수 대기가 아님(<지금 단계>)` 만 적고 끝(git · GitHub · openspec 를 부르지 않음, dry-run 도 같은 결과). 보드에 없는 key 는 예전대로 확인에서 `실패: 보드에 없는 change`.
-- 수집기의 이 맥 파일(`<상태 폴더>/` — 시험 · 다른 상태 폴더는 `CHANGEBOARD_STATE_DIR`): `events.json`(처리한 행 지문 · 결과 · (v1.13) 누가(`by` — 「역할」 탭 이름, 없으면 계정 @ 앞 · 메일 주소 아님) · 보낸 때(`sentAt` — A 칸) · 맞은 역할(`role`). v1.12 까지 처리한 줄은 시트 줄로 채운다) · `actions.json`(accept 상태) · `holds.json`(보류 `holds` · 풀린 때 `released`) · `inbox.jsonl`(오케스트레이터 알림, 한 줄 = `{"at","kind","key","status","result",…}` — accept 진행 · 병합 · 멈춤, drop, feedback, (2026-12-29) hold · unhold, (v1.3) propose · approve · plan-approved, (v1.5) reject — (v1.19) 끝난 change 의 feedback 줄에 `ended` · `stage` 등, 아래 「끝난 change 의 피드백」) · `feedback/<key>.md`(작업 트리가 없을 때 · (v1.19) 끝난 change 의 피드백) · (v1.3) `requests.json`(새 요청 줄 → 만든 change 잇기 — (v1.4) key 여럿 · (v1.20) 채팅 · 음성 요청은 번호 열쇠로 같은 파일에 — 아래 「요청 장부」) · (v1.6) `prod_sql.json`(운영 SQL 장부 — `<저장소>:<파일>` 마다 sha256 · 적용 시각 · 확인 여부, 적용하자마자 씀) · `deploy/`(수집기 전용 홈페이지 작업 트리 `deploy/homepage` · 운영 SQL 을 돌린 사본과 화면 사진 `deploy/<key>/<항목>-<시각>/`) · (v1.8) `asks.json` · `qa.json`(승인 요청 · 질문 — 도구 ask.py · qa.py 와 수집기가 `queues.lock` 을 잡고 임시 파일에 쓴 뒤 바꿔 넣음, 0600 · 수집기는 ActionsLock 다음에만 잡고 도구는 겹쳐 잡지 않음) · inbox 줄 종류에 (v1.8) answer · qa-ack · qa-followup · qa-reclass · research, propose 줄에 `hint` · (v1.9) marketing · marketing-skip, answer 줄에 `qa`(걸린 질문 큐 항목). (v1.14) `scout.json`(조사 큐 · 장부 · 회차 · Gemini 사용 · (2026-12-20) 하루 조사를 건너뛴 날 `dailySkip` — 잠금 `scout.lock`) · 조사 회차 폴더(`~/.cache/change-board/scout-runs/<시각>-<종류>/` — 프롬프트 · 후보 · 보고) · `scout-run.lock` · `scout.out`(조사 job 출력), inbox 줄 종류에 (v1.14) scout · scout-request · scout-deepen · scout-drop, propose 줄에 `scout` · `scoutAs` · (v1.8.1) `discarded/<저장소>-<이름>-<YYYYmmdd-HHMMSS>/`(보관본 14일 — 0700) · `dropped.json`(버린 change 흔적 30일) · `cleanup.json`(끝난 작업 트리 정리 — 지운 것 30일 · 미룬 횟수 · 되살려 고정한 경로) — 아래 「버림 · 끝난 작업 트리 지우기」 · (v1.15) `follows.json`(같은 이슈 장부 — 잠금 `follows.lock`, 0600) · 같은 이슈 판정 회차 폴더(`~/.cache/change-board/same-issue-runs/<시각>-<new|scan>/` — 프롬프트 · 답 · 결과) · `scout.json` 의 `issues`(난제 조사 장부) — 아래 「같은 이슈」.
+- (v1.3) accept 를 받는 차례: 보류 → 이미 진행 중 → (v1.30) 기다림 → **단계** — 그 회차에 수집기가 계산한 단계가 「검수 대기」가 아니면 `거절: 아직 검수 대기가 아님(<지금 단계>)` 만 적고 끝(git · GitHub · openspec 를 부르지 않음, dry-run 도 같은 결과). (2026-12-30) 피드백으로 「구현 중」에 돌아가 있는 change 면 그 글 대신 `거절: 피드백 받은 뒤 검수 요청 없음 — 작업자가 다시 검수를 요청한 뒤 Accept 다시 누르기`(PR 이 있어도 같다 — 아래 「검수 대기에서 받은 피드백」). 보드에 없는 key 는 예전대로 확인에서 `실패: 보드에 없는 change`.
+- 수집기의 이 맥 파일(`<상태 폴더>/` — 시험 · 다른 상태 폴더는 `CHANGEBOARD_STATE_DIR`): `events.json`(처리한 행 지문 · 결과 · (2026-12-30) 맨 위 `returned` — 아래 「검수 대기에서 받은 피드백」 · (v1.13) 누가(`by` — 「역할」 탭 이름, 없으면 계정 @ 앞 · 메일 주소 아님) · 보낸 때(`sentAt` — A 칸) · 맞은 역할(`role`). v1.12 까지 처리한 줄은 시트 줄로 채운다) · `actions.json`(accept 상태) · `holds.json`(보류 `holds` · 풀린 때 `released`) · `inbox.jsonl`(오케스트레이터 알림, 한 줄 = `{"at","kind","key","status","result",…}` — accept 진행 · 병합 · 멈춤, drop, feedback, (2026-12-29) hold · unhold, (v1.3) propose · approve · plan-approved, (v1.5) reject — (v1.19) 끝난 change 의 feedback 줄에 `ended` · `stage` 등, 아래 「끝난 change 의 피드백」) · `feedback/<key>.md`(작업 트리가 없을 때 · (v1.19) 끝난 change 의 피드백) · (v1.3) `requests.json`(새 요청 줄 → 만든 change 잇기 — (v1.4) key 여럿 · (v1.20) 채팅 · 음성 요청은 번호 열쇠로 같은 파일에 — 아래 「요청 장부」) · (v1.6) `prod_sql.json`(운영 SQL 장부 — `<저장소>:<파일>` 마다 sha256 · 적용 시각 · 확인 여부, 적용하자마자 씀) · `deploy/`(수집기 전용 홈페이지 작업 트리 `deploy/homepage` · 운영 SQL 을 돌린 사본과 화면 사진 `deploy/<key>/<항목>-<시각>/`) · (v1.8) `asks.json` · `qa.json`(승인 요청 · 질문 — 도구 ask.py · qa.py 와 수집기가 `queues.lock` 을 잡고 임시 파일에 쓴 뒤 바꿔 넣음, 0600 · 수집기는 ActionsLock 다음에만 잡고 도구는 겹쳐 잡지 않음) · inbox 줄 종류에 (v1.8) answer · qa-ack · qa-followup · qa-reclass · research, propose 줄에 `hint` · (v1.9) marketing · marketing-skip, answer 줄에 `qa`(걸린 질문 큐 항목). (v1.14) `scout.json`(조사 큐 · 장부 · 회차 · Gemini 사용 · (2026-12-20) 하루 조사를 건너뛴 날 `dailySkip` — 잠금 `scout.lock`) · 조사 회차 폴더(`~/.cache/change-board/scout-runs/<시각>-<종류>/` — 프롬프트 · 후보 · 보고) · `scout-run.lock` · `scout.out`(조사 job 출력), inbox 줄 종류에 (v1.14) scout · scout-request · scout-deepen · scout-drop, propose 줄에 `scout` · `scoutAs` · (v1.8.1) `discarded/<저장소>-<이름>-<YYYYmmdd-HHMMSS>/`(보관본 14일 — 0700) · `dropped.json`(버린 change 흔적 30일) · `cleanup.json`(끝난 작업 트리 정리 — 지운 것 30일 · 미룬 횟수 · 되살려 고정한 경로) — 아래 「버림 · 끝난 작업 트리 지우기」 · (v1.15) `follows.json`(같은 이슈 장부 — 잠금 `follows.lock`, 0600) · 같은 이슈 판정 회차 폴더(`~/.cache/change-board/same-issue-runs/<시각>-<new|scan>/` — 프롬프트 · 답 · 결과) · `scout.json` 의 `issues`(난제 조사 장부) — 아래 「같은 이슈」.
 
 ## 이 컴퓨터의 대시보드
 `collector/dashboard.py` 가 구글 없이 같은 화면을 이 컴퓨터(127.0.0.1)에서만 내준다. `dashboard/` 의 정해진 파일을 그대로 내주고, 데이터 출처 자리 `<!--CB:SOURCE-->` 에 `dashboard/localhost.js` 만 붙인다. 배포판 · 미리 보기판에는 localhost.js 가 없다.
@@ -267,6 +275,25 @@ v1.1 보충(수집기가 실제로 따르는 순서 — 위에서 먼저 걸리�
 - 누가: 이 컴퓨터의 주인. 줄의 `who` 는 파일에 무엇이 적혀 있든 `owner@this-computer.local`(LOCAL_WHO)로 읽고, PO · UI/UX · 아키텍트 역할을 모두 가진 것으로 본다. **지문이 `local:` 인 줄만** 그렇다(시트 줄이 같은 이름을 써도 예외 없음). 보이는 이름은 `CHANGEBOARD_LOCAL_NAME`, 비면 「이 컴퓨터」.
 - 결과: 처리 시각 · 결과는 `events.json` 의 `processed["local:<id>"]`(`local: true`, `row: null`)에 남고 대시보드가 그 줄에 보인다. accept 의 진행은 `actions.json` 그대로.
 - 오래된 줄(14일)은 읽지 않고 걷어 낸다.
+
+## AI CTO 안의 대시보드 화면(v1.33 · 2026-12-26)
+AI CTO(음성 앞단)는 보드를 따로 그리지 않는다. `/dash/` 가 `dashboard/` 의 `index.html` · `app.js` · `values.*` · `atlas.*` · `journal.*` 등(정해진 이름만)을 그대로 내주고, 데이터 출처 자리 `<!--CB:SOURCE-->` 에 `dashboard/local.js` 만 붙인다(`voice/voicefront/dash.py`). 배포판에는 local.js 가 없다.
+- 출처(`window.CB_SOURCE`)가 대시보드에 주는 것: `read` · `docs` · `atlasDoc` · `send` · `me` · `access` 와, 선택으로 `local` · `kindWhy(kind)`(보낼 수 없으면 까닭) · `hardWhy()` · `idle()` · `onOpen` · `onClose` · `onData`. 대시보드를 고칠 때 이 이름을 바꾸면 local.js 도 함께 고친다(`voice/tests/test_dash.py` · `voice/tests/e2e/dash_flow.py` 가 지킨다).
+- 접속 키는 바깥 화면에만 있다. 끼운 화면은 `parent.__cbHost` 로 읽고 보내며, 앞단은 `window.__cbEmbed`(show · mark · pick …)로 보기를 바꾸고 요소를 짚는다.
+- 자료는 수집기 `snapshot.json` 이다. 외부 접속에는 작업 트리 경로 · 아키텍처를, 이름 붙은 현장 키에는 가치 · 통계 · 검수자 · 조사까지 뺀다.
+
+### AI CTO 보드 화면의 결정 단추
+AI CTO(음성 앞단 `voice/`)의 보드 자세히 보기에도 Accept · 피드백 · 보류 · 보류 풀기 · 버림 · 영상 만들기 단추가 있다. 그 화면은 대시보드의 구글 로그인 · 시트 쓰기를 쓸 수 없으므로 **이 맥 파일**로 사건을 낸다. 시트 「받은 사건」 탭과 열(시각 · 누가 · key · 종류 · 글)이 같고 **같은 처리기**가 처리한다.
+- 파일: `<상태 폴더>/local-events.jsonl`(쓰기 0600 · 덧붙이기만 · 한 줄 = JSON `{"id","at","who","key","kind","text"}`). 쓰는 곳은 음성 앞단(`voicefront/boardactions.py` → `changeboard/localevents.append`) 하나. `id` = 줄마다 다른 12자리 16진, `at` = `+09:00` ISO.
+- 이 화면이 내는 종류: `accept` · `feedback` · `hold` · `unhold` · `drop` · `video` · (v1.25) `qa-ask` · (v1.33) `answer` 여덟(`boardactions.KINDS`). `answer` 의 key 는 승인 요청 번호, 글은 시트와 같은 꼴(「물음과 자동 진행」)이고 PO 에게 온 물음만 받는다 — 답한 사람 「PO · AI CTO 화면」. 그 밖(문서 승인 · 거절 · 새 요청 …)은 대시보드에서 한다.
+- 처리: 수집기가 회차마다(1분) 시트 줄 뒤에 이어 같은 `events.Processor` 로 처리한다 — 종류 · key 확인 · 단계 확인 · 결과 글 · `events.json` 기록 · inbox 줄 · record.md 피드백 · accept 상태 기계가 시트 줄과 같다. 시트를 못 읽어도(`rows=None`) 이 길은 처리한다.
+- 지문 · 중복: 줄의 지문은 `local:<id>`(시트 줄의 내용 지문과 섞이지 않음). 한 번 처리한 줄은 다시 처리하지 않는다. 같은 글을 같은 초에 두 번 눌러도 `id` 가 달라 둘 다 처리된다.
+- 누가 · 받는 종류: 파일과 처리기는 위 「이 컴퓨터의 대시보드」와 같다(`who` 는 LOCAL_WHO). AI CTO 화면은 그 가운데 아래 여덟 종류의 단추만 낸다.
+- 결과: 시트 F · G 칸은 없다(이 줄은 시트에 없다). 처리 시각 · 결과는 `events.json` 의 `processed["local:<id>"]`(`local: true`, `row: null`)에 남고, 음성 앞단이 읽어 카드에 보인다. accept 의 진행은 기존 `actions.json` 그대로. 대시보드 타임라인에는 나오지 않는다(그 효과 — 보류 · 단계 · 영상 요청 — 는 스냅숏 칸으로 보임).
+- accept 글: 시트와 같이 `head=<sha>`(검수한 PR 머리). 음성 앞단이 **지금 스냅숏의 PR 머리**를 서버에서 싣는다(화면이 보낸 값은 쓰지 않음) — 검수 뒤 머리가 바뀌면 수집기가 멈춘다.
+- 정리: `at` 이 14일(KEEP_DAYS) 지난 줄 · 깨진 줄은 읽지 않고 회차 끝에 파일에서 걷어 낸다(오래 묵은 Accept 가 뒤늦게 돌지 않게).
+- 권한(음성 앞단 — 수집기는 모름): 이 맥(127.0.0.1) 화면은 모든 단추. 외부 접속(ngrok 접속 키 · tailnet 머리글)은 Accept · 버림을 까닭과 함께 잠그고 서버도 거부한다(기본) — `VOICE_REMOTE_ACTIONS=accept,drop` 으로 열 수 있다. 피드백 · 보류 · 보류 풀기 · 영상 만들기는 외부에서도 된다. (v1.33) `answer` 도 외부에서 기본으로 거부하고 목록에 `answer` 를 더하면 열린다. 되돌리기 어려운 물음은 그래도 이 맥 화면에서만이고, 확인을 거친 표시(`confirmed`)가 없으면 앞단이 거절한다.
+
 ## 새 요청(v1.3 — 대시보드 「새 요청」 → change)
 대시보드에서 새 요청(= 새 change 의 proposal)을 받는다. 수집기는 change 를 만들지 않는다 — 접수해 inbox 에 알리고, 오케스트레이터(채팅 세션)가 `new-change.sh` 로 만든 뒤 잇는다.
 - 줄: 시각 · 누가 · key = 저장소 약칭(「정보」 등록 저장소의 하나, 예 `app`) 또는 (v1.4) `auto`(저장소 미정) · 종류 = `propose` · 글.
@@ -336,7 +363,7 @@ proposal.md 는 요청 원문만 담지 않는다. 오케스트레이터가 원�
 - 「역할」 탭(역할 데이터베이스): 1행 머리글 `이메일 · 이름(선택) · po — 프로덕트 오너 · uiux — UI/UX 담당 · architect — 아키텍트 · sales — 영업 담당 · cs — 현장 · CS 담당`, 2행부터 한 사람 한 줄. A 이메일(Google 계정, 대소문자 무시) · B 이름(선택 — 승인 줄 · 화면에 메일 주소 대신 보임, 비면 계정의 @ 앞) · C~G 체크박스(체크 = 그 역할, 여러 개 가능 — (v1.23) F = sales, (v1.24) G = cs, 더 옛 시트는 수집기가 F · G 머리글 · 체크박스를 한 번씩 더한다). 체크박스를 쓰는 까닭: 사람이 낱말을 치다 틀릴 일이 없고(po/uiux/architect 오타), 시트가 참 · 거짓만 받게 막는다(데이터 확인).
   - 수집기: 탭이 없으면 머리글과 함께 만들고(체크박스 데이터 확인 C2:E · 보호 = 시트 주인만 고침) **처음 한 번만** `owners.json` 의 계정마다 세 역할을 모두 체크한 줄을 넣는다(이미 사람이 넣은 줄이 있으면 넣지 않음). 그 뒤로는 읽기만 하고(값 그대로 — `UNFORMATTED_VALUE`, 체크 = 참) 고친 것을 덮지 않는다. 이메일 칸에 @ 가 없거나 역할이 하나도 없는 줄은 건너뛴다. 같은 이메일이 두 줄이면 역할을 합친다.
   - 탭이 비었거나(사람 0명) 읽지 못하면 누가 검사는 owners.json 으로 돌아간다(owners 안이면 모든 역할).
-- 사건 종류마다 필요한 역할: accept · drop · hold · unhold · (v1.30) unwait · (v1.32) value · (v1.43) effort · (v1.40) request-drop → po. propose · feedback → 아무 역할. approve → 그 문서의 역할: proposal → po, spec → 비즈니스 그룹(po 또는 uiux — 한 사람이면 됨), design → architect. (v1.5) reject 도 approve 와 같은 역할(그 문서를 승인할 수 있는 사람이 거절할 수 있다). (v1.8) answer → 그 승인 요청의 답할 역할(기본 po). qa-ack · qa-followup · qa-reclass → 아무 역할. research → architect 또는 po. (v1.9) marketing · marketing-skip → po(Accept 와 같음). 거절 글: `거절: 역할 없음(po)` · `거절: 역할 없음(po 또는 uiux)` · `거절: 역할 없음(architect)` · 역할이 하나도 없는 사람은 `거절: 역할 없음(po 또는 uiux 또는 architect)`.
+- 사건 종류마다 필요한 역할: accept · drop · hold · unhold · (v1.30) unwait · (v1.32) value · (v1.43) effort · (v1.40) request-drop → po. propose → 아무 역할. feedback → 아무 역할((v1.47) 바꿈: 스펙은 po, 아키텍처는 architect 의 것만 피드백으로 처리하고 나머지는 의견으로 받는다). (v1.47) opinion-send · opinion-lane → 아무 역할(의견마다 그 갈래를 정하는 역할인지 처리기가 본다). approve → 그 문서의 역할: proposal → po, spec → 비즈니스 그룹(po 또는 uiux — 한 사람이면 됨), design → architect. (v1.5) reject 도 approve 와 같은 역할(그 문서를 승인할 수 있는 사람이 거절할 수 있다). (v1.8) answer → 그 승인 요청의 답할 역할(기본 po). qa-ack · qa-followup · qa-reclass → 아무 역할. research → architect 또는 po. (v1.9) marketing · marketing-skip → po(Accept 와 같음). 거절 글: `거절: 역할 없음(po)` · `거절: 역할 없음(po 또는 uiux)` · `거절: 역할 없음(architect)` · 역할이 하나도 없는 사람은 `거절: 역할 없음(po 또는 uiux 또는 architect)`.
 - approve 줄: key = change key, 글 첫 줄 = `doc=<문서>`. 수집기: 역할 확인 → 그 change 를 이번 회차에 모았는지(아니면 `실패: 모르는 change`) → 그 문서가 있는지(proposal.md · design.md · specs 하나 이상 — 없으면 `실패: 아직 없는 문서 — <문서>`) → 이미 승인됐으면 `이미 승인됨 — …` → 작업 트리의 그 change record.md(없으면 그 change 폴더에 새로 만듦, 작업 트리가 없으면 `실패: 작업 트리가 없음 — 채팅으로`) 「## 승인」 절 끝에 한 줄(절이 없으면 글 끝에 절을 만든다, 커밋하지 않음):
   ```
   ## 승인
@@ -433,15 +460,26 @@ proposal.md 는 요청 원문만 담지 않는다. 오케스트레이터가 원�
 
 ## 검수 요청(v1.3 보충 · 2026-12-06)
 Accept 는 「검수 대기」에서만 받는다. 「검수 대기」를 아는 법은 저장소마다 다르다.
-- PR 이 있는 change: PR 이 열려 있고 초안이 아님(단계 규칙 2 — 예전 그대로). 이 줄과 상관없다.
+- PR 이 있는 change: PR 이 열려 있고 초안이 아님(단계 규칙 2 — 예전 그대로). 이 줄과 상관없다. (2026-12-30) 단, 피드백으로 「구현 중」이 된 뒤에는 PR 이 있어도 이 줄을 새로 써야 돌아온다.
 - PR 이 없는 change(원격 없는 저장소 — 이 보드 저장소 등 — 와 원격 있는 저장소의 코드 없는 change): record.md 에 아래 줄이 있을 때만. record.md 가 있다는 것만으로는 아니다(작업 중에도 쓴다).
   - 줄(글자 그대로, 앞뒤 빈칸만 무시): `- 검수 요청 · <YYYY-MM-DD HH:MM>` — 앞 글자 `- 검수 요청 · ` 로 견주고 뒤에 글이 있어야 한다. 코드 울타리(```) 안의 줄은 보지 않는다(설명에 예로 적은 줄). 여러 줄이면 마지막.
   - 쓰는 이: 일을 마친 오케스트레이터. `.claude/tools/change/review-request.sh <change 폴더> [--at "YYYY-MM-DD HH:MM"]` 가 record.md 끝에 `## 검수 요청` 절과 이 줄을 쓴다(있던 줄 · 절은 지우고 새로 — 줄은 늘 하나, record.md 가 없으면 `# 기록 — <이름>` 머리와 함께 만듦). 커밋하지 않는다 — 작업 커밋에 넣거나, 원격 없는 저장소의 Accept 가 change 폴더 안 미커밋 파일을 archive 커밋에 함께 넣는다.
   - (2026-12-07 보충) review-request.sh 는 줄을 쓰기 전에 그 저장소 `openspec/` 의 임시 사본에서 `openspec archive <이름> --yes` 를 미리 돌린다. 멈춤 신호(위와 같은 글자)가 나오거나 change 폴더가 남으면 스펙 이름 · ✗ 줄 · 고칠 곳을 stderr 에 찍고 종료 코드 2 — 줄을 쓰지 않는다. 실제 파일은 바꾸지 않는다. openspec CLI 가 없으면 알리고 예전처럼 쓴다. `--clear` 는 미리 보지 않는다.
   - (v1.6) change 폴더에 `deploy.json` 이 있으면 review-request.sh 가 archive 미리 보기보다 먼저 본다(아래 「운영 반영」): 꼴(수집기 `parse_deploy` 와 같은 규칙 · 같은 까닭 글) · 운영 SQL 파일과 확인 질의 파일이 저장소에 있는지 · 결과 표시 낱말(`DEPLOY_SQL_MARKS` = 수집기 `deploys.SQL_MARKS`)이 없는지 · 운영 SQL 이 두 번 돌려도 되는 꼴인지(도구 꼴만 — `create … if not exists` · `create or replace` · `drop … if exists` · `add column if not exists` · `insert … on conflict`(또는 `where not exists`) · 이름 있는 제약은 먼저 `drop constraint if exists`, do 블록 · 함수 본문 안은 보지 않음) · 확인 질의가 `raise exception` 을 가지고 바꾸는 문장이 없는지. 실패하면 까닭을 stderr 에 찍고 종료 코드 2 — 줄을 쓰지 않는다. 통과하면 「Accept 하면 운영에 나가는 것」을 한 줄로 찍는다. git 에 아직 없는 파일 · 확인 질의 없는 운영 SQL 은 알리기만 한다. 이 맥 설정이 있는지는 보지 않는다(설정은 Accept 때 수집기가 본다). `collector/tests/test_deploy_precheck.py` 가 수집기와 견준다.
-  - 다시 일을 시작하면(피드백을 받아 고칠 때 등) `review-request.sh <change 폴더> --clear` 로 지운다 → 다음 회차에 「작업 중」((v1.5) 「구현 중」).
+  - 다시 일을 시작하면(피드백을 받아 고칠 때 등) `review-request.sh <change 폴더> --clear` 로 지운다 → 다음 회차에 「작업 중」((v1.5) 「구현 중」). (2026-12-30) 검수 대기에서 피드백을 받은 것이면 저절로 「구현 중」이 되므로 지우지 않아도 된다.
   - 수집기(`collector/changeboard/textutil.py` `REVIEW_REQUEST_PREFIX` · `review_requested`)와 review-request.sh(`REVIEW_REQUEST_PREFIX`)가 이 글자를 따르고, `collector/tests/test_newchange.py` 가 둘을 견준다.
 - 계획 검토가 끝나지 않은 change 는 이 줄이 있어도 「계획 검토」(위 절이 먼저). (v1.5) 문서 차례의 검토 단계. spec · design 거절이 걸린 change 도 이 줄이 있어도 「구현 중」.
+
+## 검수 대기에서 받은 피드백(2026-12-30 — 「구현 중」으로 돌아감)
+「검수 대기」 change 가 피드백(시트 · 로컬 사건 · 음성 검토 · 자동으로 정한 답 「바꾸기」와 `ask.py change`)을 받으면 그 회차에 「구현 중」이 되고, **다시 검수를 요청해야** 「검수 대기」로 돌아온다. PR 이 있든 없든 같다.
+- 기록: `events.json` 맨 위 `returned` = `{"<key>": [{"at": 보낸 때, "got": 처리한 때, "request": 그때의 검수 요청 줄 값(없으면 ""), "by", "fp"[, "undone": {"at", "by"}]}]}`. 고치는 쪽은 `ActionsLock` 을 잡는다. record.md 의 검수 요청 줄은 지우지 않는다.
+- 풀림: 적어 둔 값보다 늦은 검수 요청 줄(값이 없었으면 처리한 분과 같거나 늦은 줄). 커밋 · CI 통과 · `--clear` · 문서를 못 읽음 · 옛 사본의 이른 줄로는 풀리지 않는다. 줄이 분까지만 적히므로 앞 요청과 같은 분에 다시 요청하면 풀리지 않는다 — 1분 뒤 다시 요청한다.
+- 적지 않는 것: 구현 중 · 검토 · 병합 실패 · 끝난 단계에서 받은 피드백, Accept 가 진행 중일 때의 피드백, 「질문하기」. 이 기록이 없는 옛 피드백은 단계를 바꾸지 않는다.
+- 지움: 풀렸거나 change 가 끝나면 그 회차에 지운다. 꼴이 깨진 기록은 읽을 때 버린다(회차는 멈추지 않는다). `events.json` 을 통째로 잃으면 돌아가 있던 카드가 검수 대기로 보인다 — `review-request.sh --clear <change 폴더>` 로 거두거나 피드백을 다시 보낸다.
+- 오케스트레이터: inbox 의 feedback 줄에 `returned: true` 가 있으면 고친 뒤 PR 이 있는 change 도 `review-request.sh <change 폴더>` 를 부른다. `voice/bin/review-feedback` 의 결과 JSON 에도 `returned` 가 있다.
+- 질문이었으면: `python3 tools/feedback-undo.py <약칭>/<이름> [--pick N] [--by <누구>]`. 그 피드백만 취소하고, 다른 것이 없으면 원래 검수 요청 시각 그대로 「검수 대기」로 돌아온다. 인자 없이 부르면 걸린 피드백 목록. 끝 코드 0 · 1(걸린 것이 없음) · 2(인자 · 골라야 함).
+- 작업 진행: 돌아가 있는 동안 `stale` 은 마지막 움직임과 피드백을 보낸 때 가운데 늦은 쪽부터 세고, `now` · `plan` 은 피드백 뒤의 것만이다.
+- 단계 기록: 돌아가 있는 줄에는 넷째 값 `"피드백"` 이 붙고, 통계는 그 줄을 「검수 대기」로 읽는다(돌아간 것만으로 재작업 · 재검수가 늘지 않게).
 
 ## 문서 검토 · 거절(v1.5 · 2026-12-06)
 화면 녹화에서 나온 지적(2026-12-06 20:12): 단계가 문서 검토 순서를 나타내고, 문서는 한 번에 하나씩 순서대로 승인하고, 까닭을 적어 거절할 수 있어야 한다.
@@ -486,8 +524,11 @@ Accept 는 「검수 대기」에서만 받는다. 「검수 대기」를 아는
 - 이 맥 설정 `<설정 폴더>/deploy.json`(커밋하지 않음): `{"prod_sql": {"<저장소 약칭>": {"project_ref": "…"}}, "sql_runner": "~/.claude/tools/notes/run_prod_sql.py", "sql_python": "/usr/bin/python3", "cdp": "http://127.0.0.1:9400", "homepage": {"repo": "<홈페이지 메인 체크아웃>", "worktree": "(기본 <상태 폴더>/deploy/homepage)", "remote": "origin", "branch": "main"}, "dashboard": {"client_id": "…apps.googleusercontent.com", "domain": "example.com", "base": "/factory/", "dir": "factory", "legacy_dirs": ["change-board"], "sheet_id": "(기본 sheet.json)"}, "k8s_repos": ["example-org/app-k8s"]}`. 필요한 칸이 없으면 그 항목이 있는 Accept 만 `실패: 반영 준비 — …` 로 멈춘다(아무것도 바꾸기 전).
   - (2026-12-20 dashboard-factory-url) 대시보드 주소는 `https://www.example.com/factory/`(「소프트웨어 공장」). `dashboard` 의 `base` · `dir` 기본값이 `/factory/` · `factory` 다(이 맥 설정에 옛 값 `/change-board/` · `change-board` 가 적혀 있으면 새 값으로 바꾼다). 옛 주소 `/change-board/` 는 `legacy_dirs`(기본 `["change-board"]`)에 든 폴더로, 배포 때마다 비우고(아이콘만 남김) **넘김 페이지**(`index.html` — 쿼리 · `#` 를 붙여 `/factory/` 로 `location.replace` + meta refresh + 링크) · **마지막 `sw.js`**(설치되면 스스로 등록을 풀고 옛 `change-board-` 캐시를 지우고 열린 창을 새 주소로 넘김) · `manifest.webmanifest` 만 쓴다. 새 판 서비스 워커의 캐시 접두사는 `software-factory-`(같은 출처에서 옛 워커가 `change-board-` 캐시를 지우므로 겹치지 않게). 저장소 이름 · 로컬 · 장부 경로(`<상태 폴더>`)는 그대로. Accept 전 확인: ① 이 맥 `deploy.json` 의 `dashboard.base` · `dir` 을 새 값으로(옛 값이 남으면 넘김이 건너뛰어짐) ② Google OAuth 클라이언트를 redirect 방식(iOS 홈 화면 앱)으로 쓰면 「승인된 리디렉션 URI」에 `https://www.example.com/factory/` 추가(팝업 방식은 출처가 같아 변화 없음). `legacy_dirs` 는 폴더 이름 하나만 받는다.
 - 차례(1분 회차마다 한 걸음 — accept 상태 기계에 `pre` · `post` 걸음이 더해짐):
-  1. 확인 걸음 끝에 deploy.json 을 읽어 항목을 고정한다. 그 뒤 deploy.json 이 바뀌어도 이 Accept 는 고정한 목록대로 간다. 이어서 이 맥 설정 · 운영 SQL 파일 · 홈페이지 가지 · 대시보드 빌드 도구 · k8s PR(허용 목록 · 닫히지 않음)을 읽기만으로 미리 본다. 틀리면 `실패: deploy.json — <까닭>` · `실패: 반영 준비 — <까닭>`.
+  1. 확인 걸음 끝에 deploy.json 을 읽어 항목을 고정하고(그 뒤 deploy.json 이 바뀌어도 이 Accept 는 고정한 목록대로) 읽기만으로 미리 본다 — 이 맥 설정 · 운영 SQL 파일 · 홈페이지 가지 · 대시보드 빌드 도구 · k8s PR(허용 목록 · 닫히지 않음). 틀리면 `실패: deploy.json — <까닭>` · `실패: 반영 준비 — <까닭>`.
   2. **병합 전**(병합 바로 앞): 운영 SQL(파일마다 적용 → 확인 질의, cdp Chrome 의 DB 콘솔 SQL 편집기 — `run_prod_sql.py`) → (대시보드를 바꾼 change 면) 홈페이지 가지 + 대시보드 push. 보드 자신을 고치는 change 는 대시보드를 main 병합보다 먼저 올린다. 하나라도 실패하면 **병합하지 않고** 멈춘다.
+     - (2026-12-30 dashboard-publish-merged-main) 대시보드는 가지가 아니라 **지금 main 과 그 change 를 합친 결과**로 만든다. 합쳐지지 않으면 `실패: 충돌 — …` 로 멈추고 올리지 않는다. 게시 → 병합은 한 번에 change 하나씩이고, 뒤의 것은 `진행 중 — 앞선 대시보드 반영이 끝나기를 기다림(<key>)`. 병합 바로 앞에서 게시된 판이 아직 「지금 main + 이 change」인지 보고 아니면 다시 게시한다.
+     - **맞추기**: 회차 끝에 반영 중인 Accept 가 없고 게시된 판이 병합된 main 과 다르면 main 으로 한 번 게시한다(홈페이지 커밋 「change 보드 대시보드 — main(<sha7>)」). Accept 없이 main 에 들어간 것 · 병합 앞에서 멈춘 것 · 손으로 올린 옛 판이 여기에 든다. 견주는 것은 장부 `dashboard.json`(상태 폴더)의 git tree 둘이라, 같으면 빌드도 네트워크도 없다. 실패는 기록만 하고 10분(`config.DASHBOARD_RETRY_SEC`) 뒤나 main · 홈페이지가 바뀐 뒤에 다시 한다.
+     - `dashboard/` 의 빌드 도구는 그 폴더 밖의 파일을 읽지 않는다(폴더만 꺼내 만든다).
   3. 병합(또는 원격 없는 저장소의 main 합치기 · 코드 없는 change 의 archive) — 예전과 같다.
   4. **병합 뒤**: 홈페이지 가지 push(대시보드가 없을 때) → 배포 확인(병합 sha 의 실행이 15분 안에 보이고 60분 안에 성공 · 번들 글) → k8s PR(초안이면 `gh pr ready` → CI · 병합 가능 기다림 → `gh pr merge --merge --match-head-commit`). (v1.18 · 2026-12-12) k8s PR 은 배포 확인 **뒤** — 병합 커밋의 배포 워크플로가 k8s 저장소에 이미지 태그를 push 하는 사이 k8s PR 을 병합하면 그 push 가 「rejected — fetch first」로 실패했다. 배포 확인이 없으면 병합 바로 뒤.
   - 홈페이지 push: 수집기 전용 작업 트리(홈페이지 메인 체크아웃이 아님 — 다른 사람의 미커밋 작업을 건드리지 않음)에서 원격 main 을 받아 가지마다 `merge --no-ff` → (대시보드면 빌드 · 커밋 「change 보드 대시보드 — <key>(<sha7>)」) → `git push <원격> HEAD:refs/heads/main`(강제 아님). 충돌이면 `merge --abort` 하고 `병합 실패 — 홈페이지 충돌(<가지>)`.
@@ -528,14 +569,15 @@ Accept 는 「검수 대기」에서만 받는다. 「검수 대기」를 아는
 설계: `openspec/changes/question-answer-in-asks/design.md`. 코드: `changeboard/questions.py`.
 - **올리기**: `progress_report.py question "<정할 것>" [--why …]` 이 진행 파일의 줄과 함께 승인 요청 하나를 만든다(줄의 `ask` = 번호). `ask.py new` 도 같은 인자를 받는다: `--option '이름 | 장점 | 단점'`(여러 번) · `--recommend N` · `--choices 파일.json`(`[{"q","options":[{"name","pros","cons","recommended"}]}]`, 결정 8개 · 안 2~5개) · `--body-file` · `--doc 파일#절` · `--reversible` | `--irreversible` · `--touches public|money|customer` · `--effect "<고르면 일어나는 일>"`(되돌리기 어려운 물음이면 필수). `question` 은 더해서 `--kind`(기본 decide) · `--role` · `--ask <이미 올린 번호>`.
   - 같은 change · 같은 제목으로 기다리는 것이 있으면 그 번호. 번호 없는 옛 보고는 수집기가 글로 답하는 요청으로 올린다(그 뒤에 손으로 올린 「결정」 요청이 있으면 그것에 잇는다).
-- **칸**(「승인 요청」 맨 끝에 덧붙임): 고른 것 · 자동 진행(둘 다 사람이 읽는 글) · 물음 자료(JSON — 대시보드 `parseAskData`). `{"v":1,"choices":[…],"picks":[1,2,0],"effect","doc":{"path","section","text"},"hard":true,"touches":["외부 공개"],"due":"<ISO>","autoNo":"old|hard|kind|none|unmarked|held|off|paused","wait":{"at","by","lost"(보낸 답을 처리하지 못함)},"auto":{"waitedMin"},"changed":[{"at","by","picks","text"}]}` — 없는 것은 뺀다. 안을 더하지 않은 1.31 전의 요청은 세 칸이 빈칸이고 예전처럼 승인 · 거절 · 의견이다.
+- **칸**(「승인 요청」 맨 끝에 덧붙임): 고른 것 · 자동 진행(둘 다 사람이 읽는 글) · 물음 자료(JSON — 대시보드 `parseAskData`). `{"v":1,"choices":[…],"picks":[1,2,0],"effect","doc":{"path","section","text"},"hard":true,"touches":["외부 공개"],"due":"<ISO>","autoNo":"old|hard|kind|none|unmarked|held|off|paused","wait":{"at","by","lost"(보낸 답을 처리하지 못함)},"auto":{"waitedMin"},"changed":[{"at","by","picks","text"}]}` — 없는 것은 뺀다. 안을 더하지 않은 1.31 전의 요청은 세 칸이 빈칸이고 예전처럼 승인 · 거절 · 의견이다. (2026-12-30) 비공개로 올린 물음은 `"private":true` 를 싣는다. 안이 없는 물음이면 `{"v":1,"private":true}` 뿐이고, 화면은 이것만 있으면 자료가 없는 것으로 본다. 저널에서 뺄 때만 쓴다.
 - **답**(받은 사건 `answer`): `decision=choose` + 둘째 줄 `picks=1,2,0`(결정마다 · 1부터 · 0 = 글로 답함) + 덧붙일 말 → 답 「고름」. `decision=wait` → 자동 진행만 멈춤(답은 계속 받음). `decision=change` + `picks=…` → 자동으로 정한 것만, 그 change 의 feedback 으로 넘기고 이력에 덧붙임. 역할 검사는 셋 다 그 요청의 답할 역할.
   - 채팅: `ask.py answer <번호> --decision 고름 (--pick N … | --recommended) --by chat` · `ask.py hold <번호>` · `ask.py change <번호> --pick N … [--text …]`.
   - inbox `answer` 줄에 `picks` 와 `text`(고른 것을 풀어 쓴 줄)가 더해진다.
 - **자동 진행**: 자격 = 1.31 로 올린 물음 · 종류 「결정」 · 모든 결정에 추천안 · `--reversible` · 닿는 것 없음 · 멈추지 않음. 마감 = 올린 때(보류했다가 재생했으면 재생한 때) + 설정(기본 60분), 화면에 비친 지 10분은 지나야(비친 때 `postedAt` 은 「승인 요청」 탭 쓰기가 끝난 뒤에만 적는다). 구현 중이 아니거나, 보류거나, 앞 작업을 기다려 멈춘(v1.30 `wait`) change 면 시계가 멈추고 그 시간은 세지 않는다. 끝난 change 의 물음은 「취소」로 닫는다. 사건을 모두 처리한 회차에만 본다(시트를 못 읽었으면 하지 않음). 답한 사람 「자동 · 추천안」, inbox `"via":"auto"` · `"waitedMin"` · `"notice":"A-…#auto"`(재시작해도 한 줄).
   - 설정 `<설정 폴더>/auto-answer.json` `{"on": true, "minutes": 60}`. 없으면 켜짐 · 60분, 꼴이 틀리면 하지 않는다. 다음 회차부터 듣는다.
-- **대시보드**: 카드 · 목록 행 아래 「답하기 · 16:32 에 추천안으로 — …」, 자세히 맨 위 「답할 것」, 승인 요청 칸의 「자동으로 정한 것」과 「바꾸기」. 카드의 「물을 것」은 답이 오면 「답함 … 이어서 진행해요」.
+- **대시보드**: 카드 · 목록 행 아래 「답하기 · 16:32 에 추천안으로 — …」, 자세히의 「답할 것」(탭 줄 위의 한 줄이 가리킨다 — 아래 「자세히 보기의 탭」), 승인 요청 칸의 「자동으로 정한 것」과 「바꾸기」. 카드의 「물을 것」은 답이 오면 「답함 … 이어서 진행해요」.
 - **이 컴퓨터의 대시보드**: 같은 카드로 답하고 답은 로컬 사건 길의 `answer` 로 간다.
+- **AI CTO**(v1.33): 같은 카드로 답하고 답은 로컬 사건 길의 `answer` 로 간다. 말로는 답하지 않는다(화면에서 누름).
 - **호환**: 옛 대시보드는 새 칸을 읽지 않고 새 답 「고름」을 글 그대로 보인다. 옛 수집기의 시트에는 세 칸이 없어 새 대시보드가 새 답을 보내지 않는다.
 
 ## 질문(v1.8 · 2026-12-07 — OpenSpec 없이 답만 하는 요청)
@@ -684,7 +726,7 @@ Accept 가 병합하고 deploy.json 의 홈페이지 가지(튜토리얼 · 제�
   - `Accept 뒤`: Accept 로 끝난 change 에 온 피드백(누가 = 보낸 사람). (v1.19) 단계가 종료 · 버림일 때 온 피드백(events.json `ended`)은 빼고 이슈로만 본다 — 그 피드백으로 만든 후속 change 가 재작업이다(위 「끝난 change 의 피드백」).
   - `후속 change`: 새 change 의 proposal 에 `- 고치는 change: <key>`(`new-change.sh --follows <key>`) — 그 key 의 재작업(때 = 새 change 의 만든 때, 누가 = 새 change 의 요청자). 이 줄이 없으면 세지 않는다. (v1.15) 줄이 없어도 같은 이슈 장부(`follows.json` — 모델 판정 · 오케스트레이터)에 same-problem · same-request 로 적혀 있으면 센다. 사슬이면 뿌리에 모은다 — 아래 「같은 이슈」.
   - 결과가 처음 나온 때(`firstResultAt`) = 단계 기록 · 검수 요청 줄 · 끝난 Accept · PR 병합 가운데 가장 이른 것(날짜만 아는 archive 는 그날 끝). 재작업률 = 재작업 1번 이상 ÷ 결과가 나온 change. (v1.15) **뿌리 기준**: 같은 이슈로 뒤에 온 change 는 분모(결과가 나온 change)에서 빼고 뿌리 하나로 센다 — 재작업률 = 재작업이 1번 이상인 이슈 ÷ 결과가 나온 이슈(이슈 = 뿌리 + 뒤에 온 change, 혼자인 change 는 그 하나). 이슈의 결과가 나온 때 = 묶음 안에서 가장 이른 `firstResultAt`. 같은 이슈를 여러 change 로 냈을 때 재작업률이 낮아 보이지 않게 하려는 것이다.
-  - 단계 기록 `stages.json`(이 맥): 회차마다 change 의 (단계, 검수 요청 줄 시각)이 바뀌면 한 줄(change 마다 200줄 · 120일 안 보이면 지움). v1.13 전의 change 는 이 기록이 없어 검수 요청 줄 · 커밋 시각으로만 본다.
+  - 단계 기록 `stages.json`(이 맥): 회차마다 change 의 (단계, 검수 요청 줄 시각)이 바뀌면 한 줄(change 마다 200줄 · 120일 안 보이면 지움). (2026-12-30) 피드백으로 돌아가 있는 줄은 넷째 값 `"피드백"` 을 더한다. v1.13 전의 change 는 이 기록이 없어 검수 요청 줄 · 커밋 시각으로만 본다.
 - **검수자 평가**(역할별 — `reviewers` · 「검수자 평가」 탭, 거르기와 상관없이 지금까지의 모든 기록 · 옛 보드 board.py `reviewer_stats` 와 같은 셈):
   - 줄 = (사람, 역할) — PO · 비즈니스 · 아키텍트. 승인: PO = proposal 승인 · Accept, 비즈니스 = spec 승인, 아키텍트 = design 승인. 같은 change · 같은 회차(그 승인 전까지의 재작업 수)의 승인은 한 번(가장 이른 때).
   - 놓침: 그 승인 뒤 14일 안에 그 change 의 다음 재작업이 옴 — 그 재작업을 낸 사람이 그 사람이면 놓침 아님. 지켜보는 중: 14일이 안 됐고 다음 재작업이 아직 없음(승인 수에 들어 있음).
@@ -847,7 +889,7 @@ v1.13 까지는 오케스트레이터가 우연히 알아챘을 때만 `--follow
     - `commit`: `git commit` 이 끝난 뒤 그 작업 트리 reflog 의 마지막 줄이 10분 안의 `commit…: <제목>` 이면 제목만((v1.27) `desc` 와 같이 가린 뒤 120자). `push`: `git push` 면 참(어디로 · 무엇을은 남기지 않음).
     - (v1.27) `desc`: Bash · Agent(Task) · Monitor 입력의 `description`, `todo`: 할 일 목록(`todos`)의 `in_progress` 첫 항목. 한 줄 · 120자. **자르기 전에** `textutil.mask` + 이름 붙은 값(`password=…`) · `Bearer …` · 섞인 긴 덩어리 · 32자 넘는 16진수를 가리고 홈 아래 경로는 끝 이름만(`progress_event.short_text`). 옛 줄에는 없다 — 읽는 쪽은 없어도 된다.
     - (v1.28) `items`: 할 일 목록(TodoWrite)의 모든 항목 `[[0 기다림 · 1 하는 중 · 2 마침, "글"], …]`(80개 · 80자), `plan`: 계획 모드(ExitPlanMode)를 끝낸 계획의 첫 줄(160자). `desc` 와 같은 가림.
-    - (v1.28) 도구 호출이 아닌 줄 둘: `{"tool":"report","kind":"plan|change|blocked|question","text","why"?,"ask"?}`((v1.31) `ask` = 물음의 승인 요청 번호) — 에이전트가 `python3 collector/progress_report.py <갈래> "<글>" [--why "<까닭>"] [--change <key>]` 로 남긴 보고(가린 뒤 160자 · `change` · `blocked` 는 까닭 필수 · 못 남기면 끝 코드 2). `{"tool":"doc","base"?,"what"?,"items"?,"sig"?}` — 수집기가 tasks.md 항목 · design.md 가 앞서 본 것과 달라졌을 때 적은 줄(움직임으로 세지 않음).
+    - (v1.28) 도구 호출이 아닌 줄 둘: `{"tool":"report","kind":"plan|change|blocked|question|tried","text","why"?,"ask"?,"end"?}`((v1.31) `ask` = 물음의 승인 요청 번호 · (design-recall) `tried` = 될지 몰라 해 본 것, `end` = `됨|안 됨|모름`(tried 에만 꼭). 카드와 계획에는 보이지 않고 까닭 기록으로 옮겨진다. 옛 수집기는 모르는 갈래를 세지 않는다) — 에이전트가 `python3 collector/progress_report.py <갈래> "<글>" [--why "<까닭>"] [--change <key>]` 로 남긴 보고(가린 뒤 160자 · `change` · `blocked` 는 까닭 필수 · 못 남기면 끝 코드 2). `{"tool":"doc","base"?,"what"?,"items"?,"sig"?}` — 수집기가 tasks.md 항목 · design.md 가 앞서 본 것과 달라졌을 때 적은 줄(움직임으로 세지 않음).
     - `agent` · `aid`: 서브 에이전트의 도구 호출이면 페이로드의 `agent_type` · `agent_id`(본 세션은 없음).
   - 크기: 파일이 200KB 를 넘으면 2000줄 넘는지 보고 뒤 1500줄만 남긴다((v1.28) 첫 움직임과 오래된 계획 줄 100개는 더 남김 · flock 로 덧붙이기 · 줄이기를 막음).
   - 설치 · 제거: `python3 collector/progress_install.py install|uninstall|status [--settings <파일>] [--python <파이썬>] [--dry-run]` — 표지 `changeboard-progress-hook` 가 든 항목만 더하고 바꾸고 뺀다(다른 훅은 그대로 · 몇 번을 해도 같음 · 고치기 전에 `<파일>.bak-progress-hook-<시각>`). 명령은 셸 한 줄 — 훅 파일이나 파이썬이 없으면 입력만 비우고 0.
@@ -857,7 +899,7 @@ v1.13 까지는 오케스트레이터가 우연히 알아챘을 때만 `--follow
   - (v1.28) `plan` = `{"state":"said|missing|early"|null,"since":<첫 움직임>,"now":<줄>|null,"last":<줄>|null,"left":{"from":"할 일 목록|tasks.md","done","total","next"}|null,"history":[<줄>… 이른 것부터],"dropped"}`, 줄 = `{"at","kind":"plan|change|blocked|question|list|doc","text","why","ask"?}`. `now` = 가장 늦은 plan(없으면 change), `last` = 그 뒤의 가장 늦은 change · blocked · question(없으면 그 뒤 저절로 잡은 것) — 새 plan 이 막힘을 내린다. `missing` = 구현 중인데 첫 움직임에서 20분(`CHANGEBOARD_PROGRESS_PLAN_MIN`)이 지나도 plan · change 보고가 없음. 갈래는 인자 · 부른 도구 · 파일로만(글을 읽어 정하지 않음). 보고 12개(지금 계획은 늘 넣음) · 저절로 잡은 것 8개까지.
   - `recent[].text`(사람이 읽는 짧은 글 — 설명 글이 있으면 그 글(시험이면 뒤에 ` · 시험 통과`), 없으면 정해진 낱말로): `고침 <경로>` · `씀 <경로>` · `사진 봄 <경로>` · `영상 봄 <경로>` · `커밋 「<제목>」` · `시험 <꼴>[ · <통과|실패(끝 코드 N)>]` · `실행 <첫 낱말>[ · <배경 실행|중단>]` · 뒤에 ` · push` · `서브 에이전트 <종류>`. 그 밖 도구(Read · Grep · Glob · TodoWrite …)는 `desc` · `todo` 글이 없으면 세기만 하고 보이지 않는다.
   - 시험 상태는 `texit` 로만: 0 → 「통과」(`ok` 참) · 그 밖의 수 → 「실패(끝 코드 N)」 · 없음 → 「끝 코드 모름」. 중단 · 배경 실행이 먼저. 호출 전체의 `exit` 로 시험을 통과로 보지 않는다.
-  - `stale` = 단계가 「구현 중」이고 마지막 움직임에서 30분(`CHANGEBOARD_PROGRESS_STALE_MIN`)이 지남 — **멈춘 듯**. 다른 단계에서는 늘 거짓.
+  - `stale` = 단계가 「구현 중」이고 마지막 움직임에서 30분(`CHANGEBOARD_PROGRESS_STALE_MIN`)이 지남 — **멈춘 듯**. 다른 단계에서는 늘 거짓. (2026-12-30) 피드백으로 돌아가 있으면 피드백을 보낸 때부터도 30분이 지나야 한다.
   - 사진 올리기: change 마다 **10분에 한 번**, 새로 생기거나 바뀐(크기 · 고친 때) 그림(png · jpg · jpeg · webp · gif — 영상은 세기만)을 최근 것부터 **4장씩**, change 마다 모두 **40장까지**, 한 회차에 **change 3개까지**, 한 장 8MB 까지 · 작업 트리 밖으로 가는 링크는 뺀다. `.claude/tools/change/attach.py --change <이름> --title <제목> <파일…>`(그 change 의 드라이브 첨부 폴더 · example.com 만 · MD5 로 겹침 없음, 3분 제한)로 올리고 마지막 줄 JSON 의 파일 주소에서 id 를 읽는다. 올린 사진 가운데 에이전트가 가장 늦게 만지거나 본 한 장이 `thumb`. 장부 `progress/uploads.json`. 실패하면(끝 코드가 0 이 아님 · 답이 JSON 이 아님 · 끝 코드 0 인데 답에 이번 사진이 하나도 없음 — 「올린 파일 없음」) `uploadError`(끝 코드 · 오류 마지막 줄 또는 까닭) 그리고 10분 뒤 다시. attach.py 가 없거나 `CHANGEBOARD_ATTACH=off` 면 올리지 않는다(세기만).
     - **회차는 기다리지 않는다**: 회차는 `progress/uploads.lock` 을 기다리지 않고 잠깐 잡아 일감 `progress/uploads-job.json`(`{"at","script","jobs":[{"key","name","title","items":[{"rel","path","sig","ts"}]}]}`)을 쓰고 정한 change 의 10분 시계를 돌린 뒤, 일꾼 `collector/progress_upload.py <진행 폴더>` 를 새 세션으로 띄우고 곧바로 다음 일로 간다. 일꾼은 그 잠금을 잡은 채 attach.py 를 차례로 부르고 change 마다 장부를 고쳐 쓴 뒤 일감 파일을 지운다(출력 `progress/uploads.log`). 잠금을 못 잡은 회차(일꾼이 도는 중)는 새 일감을 만들지 않는다. 일감이 남았는데 잠금이 비었으면 15분 안의 것은 일꾼만 다시 띄우고, 넘은 것은 버리고 다시 정한다. 끝난 change 의 장부 항목 정리도 그 잠금을 기다리지 않고 잡았을 때만. 결과는 다음 회차 요약에 나온다.
     - 사진 속 글자는 가리지 않는다 — 시험 화면에 고객 자료가 찍힐 수 있으면 `CHANGEBOARD_ATTACH=off`. 이 값은 수집기 **전체**에 걸리고(저장소마다가 아님), 주기 실행 환경에 있어야 들으므로 값을 준 채 `schedule.py install` 을 다시 한다.
@@ -886,7 +928,7 @@ v1.13 까지는 오케스트레이터가 우연히 알아챘을 때만 `--follow
   까닭 <글>
   ```
   첫 줄만 반드시, 나머지는 있을 때만. 최근 일 줄의 때는 마지막 움직임과 같은 날이면 `HH:MM`, 아니면 `MM-DD HH:MM`.
-- **대시보드**: (v1.28) 구현 중 카드 · 목록의 「지금」 글 위에 `계획 …`(없으면 노란 「계획 보고 없음 N시간 전부터 일하는 중」, 뒤의 방향 바꿈이 더 늦은 보고에 밀렸으면 `계획 (그 뒤 방향 N번 바꿈) …`)과 `방향 바꿈 · 막힘 · 물을 것 N분 전 … — 까닭`, 자세히 맨 위에 계획과 바뀌어 온 차례. (v1.27) 구현 중이거나 30분 안에 움직인 카드에 글을 두 줄까지 바로 보인다 — 「지금 …」(멈춘 듯이면 「멈추기 전 …」) → 「마지막 커밋 …」 → 「최근 …」 → 마지막 움직임이 없을 때만 「진행 기록 없음」. 카드(종료 · 버림 빼고)에 「진행」 줄 — `진행 N분 전`(시간이 가면 그 자리에서 바뀜) · 멈춘 듯이면 빨강 「멈춘 듯」 · 마지막 시험 배지는 결과를 알 때만(「시험 통과」 초록 · 「시험 실패 N」 빨강 — 모르면 자세히에만 회색) · 「사진 · 영상 N」(`media.count` — 열어 본 사진과 영상 수). 영상이 없는 카드는 진행 사진 썸네일(`https://drive.google.com/thumbnail?id=<id>&sz=w640` — 회사 계정으로 로그인한 브라우저에서만 보임, 못 받으면 「사진 — 드라이브에서 보기」 글, 누르면 드라이브 새 탭) — 영상 썸네일이 먼저. 목록 보기에 「마지막 움직임 N분 전」(「멈춘 듯 · …」). 자세히 보기 「작업 진행」 칸: 지금 하는 일 · 마지막 움직임 · 마지막 커밋 · 할 일 체크 · 마지막 시험 · 사진 · 영상 수와 「첨부 폴더 열기」 · 사진 올리기 실패 · 진행 사진 · 최근 일(서브 에이전트 배지). 드라이브가 아닌 주소 · 이상한 파일 id 는 그리지 않는다.
+- **대시보드**: (v1.28) 구현 중 카드 · 목록의 「지금」 글 위에 `계획 …`(없으면 노란 「계획 보고 없음 N시간 전부터 일하는 중」, 뒤의 방향 바꿈이 더 늦은 보고에 밀렸으면 `계획 (그 뒤 방향 N번 바꿈) …`)과 `방향 바꿈 · 막힘 · 물을 것 N분 전 … — 까닭`, 자세히 「작업 진행」의 맨 위에 계획과 바뀌어 온 차례(가장 새 보고 하나는 「최근 진행 내용」에도). (v1.27) 구현 중이거나 30분 안에 움직인 카드에 글을 두 줄까지 바로 보인다 — 「지금 …」(멈춘 듯이면 「멈추기 전 …」) → 「마지막 커밋 …」 → 「최근 …」 → 마지막 움직임이 없을 때만 「진행 기록 없음」. 카드(종료 · 버림 빼고)에 「진행」 줄 — `진행 N분 전`(시간이 가면 그 자리에서 바뀜) · 멈춘 듯이면 빨강 「멈춘 듯」 · 마지막 시험 배지는 결과를 알 때만(「시험 통과」 초록 · 「시험 실패 N」 빨강 — 모르면 자세히에만 회색) · 「사진 · 영상 N」(`media.count` — 열어 본 사진과 영상 수). 영상이 없는 카드는 진행 사진 썸네일(`https://drive.google.com/thumbnail?id=<id>&sz=w640` — 회사 계정으로 로그인한 브라우저에서만 보임, 못 받으면 「못 불러왔어요. 눌러 보세요」 글, 누르면 화면 안의 그림 크게 보기 — 첨부 폴더와 원본은 그 안의 단추로) — 영상 썸네일이 먼저. 목록 보기에 「마지막 움직임 N분 전」(「멈춘 듯 · …」). 자세히 보기 「작업 진행」 칸: 지금 하는 일 · 마지막 움직임 · 마지막 커밋 · 할 일 체크 · 마지막 시험 · 사진 · 영상 수와 「첨부 폴더 열기」 · 사진 올리기 실패 · 진행 사진 · 최근 일(서브 에이전트 배지). 드라이브가 아닌 주소 · 이상한 파일 id 는 그리지 않는다.
 - **넣지 않는 것**: 비밀값 · `.env` · 명령 전체 · 파일 내용 · 홈 절대 경로(작업 트리 기준 상대 경로만) · 메일 주소 · 전화번호. 최근 일 글 · 올리기 실패 까닭은 스냅숏에 넣을 때도 가린다(`textutil.mask`).
 - **운영체제**: 훅 명령이 POSIX 셸이라 맥 · 리눅스만 설치한다(Windows 는 설치 도구가 거절 — 끝 코드 2, `progress` 는 구현 중이 아니면 null · 구현 중이면 마지막 커밋이나 「진행 기록 없음」).
 - **호환**: 「작업 진행」은 「변경」 맨 뒤에 덧붙인 칸이라 옛 대시보드는 무시한다. 새 대시보드는 칸이 없으면(옛 수집기) 진행 줄 · 칸을 보이지 않는다(머리글 이름으로 찾음 — 약속 판을 보지 않음). 훅을 설치하지 않은 맥은 기록이 없으므로 구현 중 change 만 「진행 기록 없음」이다. (v1.27) 새 줄(지금 하는 일 · 마지막 커밋 · 체크)은 앞말이 달라 옛 대시보드가 건너뛰고, 새 대시보드는 새 줄이 없는 옛 칸도 읽는다. (v1.28) 계획 줄도 같다.
@@ -909,6 +951,12 @@ PO 12-26: 공장이 다루는 저장소의 스펙을 열어 보고, 구성 요�
   - 모델은 도구 없는 헤드리스 Claude 다. 묶음 · 원칙은 Sonnet, 코드 · 시험은 Haiku(`CHANGEBOARD_ATLAS_TRACE_MODEL`). 한 회차에 저장소마다 코드 · 시험을 `CHANGEBOARD_ATLAS_TRACE_CALLS`(12)번까지 묻고 나머지는 다음 회차에 잇는다. 후보와 읽힌 글은 `atlas/ask`(0600)에만 둔다. `CHANGEBOARD_ATLAS_ABOUT=0` 이면 묻지 않는다.
   - 현황 「스펙 문서」의 요약에 「업무 N」 · 「AI 추정 대기 · 요구 N개」이 붙는다. 화면은 이 글이나 마지막 갱신이 바뀌면 `groups` 를 다시 읽는다. 상태 파일 `atlas.json` 의 저장소마다 `trace`(만든 결과) · `tree`(물은 수 · 비용 · 남은 수)가 더해진다.
   - 「스펙」 칸(`dashboard/specs.js` · `specs.css`)의 주소는 `space=specs` · `sr`(저장소) · `sn`(자리 — `g:` 묶음 · `e:` 스펙 · `b:` 원문 · `q:` 스펙#요구 · `n:` 찾지 못한 요구). 옛 주소 `space=atlas&ad=specs&an=e:…` 도 받는다.
+- **스펙의 이음을 그림으로(v1.45)**: 자료 탭에 이름 둘을 더한다. 둘 다 없을 수 있고, 없으면 화면은 기다리지 않고 나머지만 그린다. 옛 화면은 읽지 않는다.
+  - `rel` — 스펙끼리 · 스펙과 테이블의 이음(그래프 도구 `relate.py`, 모델을 부르지 않음). `v` · `repo` · `commit` · `specs` 경로 · `pairs` [스펙, 스펙, 세기, 까닭…] · `tables` [스펙, 테이블, 길(0 스펙 글에 적힘 · 1 이어진 코드에 적힘), 경로, 줄] · `uses` [경로, 함수, 테이블, 줄]. 까닭은 `["n", 방향, 줄]`(글에 이름) · `["i", 방향, 줄, 번호]`(글에 번호) · `["c", 수, [이름…]]`(같은 코드) · `["t", 수, [테이블…]]` · `["g", 수, [change…]]`(함께 바뀜). 방향 0 은 앞 스펙의 글, 1 은 뒤 스펙의 글이다.
+  - `scopes` — 시험을 고른 결과. change 이름 → `changed` [경로…] · `tests` [{`test`, `file`, `why`, `also` [글…]}…](도구가 `file` 을 적지 않았으면 `module` · `path`) · `selected` · `all` · `widened` · `unmatched` [{`file`, `why`, `tests`}…]. 화면은 이 결과를 그리기만 하고 시험 범위를 셈하지 않는다.
+  - `scopes` 를 채우는 길: 고르는 도구(`affected-tests`)의 답 `affected-tests/1`(칸의 뜻은 `board/affected-test-selection` 이 병합되면 생기는 스펙 `affected-tests` 의 「Key Entities」) 을 그대로 `~/.cache/change-board/atlas/scopes/<약칭>/<change 이름>.json` 에 두면 다음 회차(10분 안)가 꼴을 확인하고 메일 · 전화 · 비밀값을 가린 뒤 싣는다. 바뀐 파일 · 시험 · 지나간 길 · `widened` · `unmatched` 어디에든 절대 경로나 `..` 가 있는 것, 도구가 실패했다고 적은 것(`ok` 거짓), 꼴의 이름이 다른 것(`format` 이 없으면 견주지 않음), 위의 칸만 남겨도 200KB 를 넘는 것은 까닭을 기록에 남기고 버리고, 새것부터 30개까지만 싣는다.
+  - 스펙과 시험의 이음을 읽는 길: `code-graph spec-tests --trace <out>/trace.json [--file 시험 파일] [--spec 스펙]`, 또는 `code_graph.relate.spec_tests()`. 적힌 근거만 나온다.
+  - 주소 `sn=m:<스펙 경로>` 가 관계 그림이고, `so` 에 가운데 것 · 감춘 것 · 펼친 차례를 적는다(1,500자까지. 넘으면 앞의 것만). 그림을 그리는 `specgraph.js` · `specgraph.css` 는 처음 열 때만 받고, 미리 담아 두는 목록에 없다.
 - **호환**: 옛 대시보드는 새 탭을 읽지 않는다. 새 대시보드는 옛 시트(탭 없음)에서 칸을 숨긴다.
 
 ## 기다림(v1.30 · 2026-12-26 — 앞 change 가 정해질 때까지 멈춤)
@@ -921,7 +969,7 @@ PO 12-26: 공장이 다루는 저장소의 스펙을 열어 보고, 구성 요�
 - **판정 도구** `python3 tools/impact.py --key <방향이 바뀐 change> --text-file <글> [--apply]` — 열린 change 의 제목 · 단계 · 요청 · 할 일 · 설계 앞부분 · 지금 계획 · 바뀐 파일을 모델이 읽고 「영향 없음 / 알리기만 / 멈추고 기다림」과 까닭을 JSON 으로 낸다. `--apply` 라야 적는다. 확신 0.7 미만 · 검수 대기 · 고리는 알리기만으로 낮춘다. `--apply` 면 줄마다 `recorded`(적었는지)와 `id` 가 있고, 적지 못한 멈춤은 `notify` 로 낸다. 물은 글과 답은 회차 폴더에 30일 둔다. 모델 호출은 같은 이슈 판정(`tools/same-issue.py`)과 같은 `collector/changeboard/judge.py`. 같은 물음은 6시간 안에 다시 묻지 않는다. 환경 변수(모두 없어도 됨): `IMPACT_MODEL`(기본 `opus`) · `IMPACT_TIMEOUT`(모델 답을 기다리는 초, 기본 600) · `IMPACT_RUNS_DIR`(회차 기록 폴더, 기본 `~/.cache/change-board/impact-runs`) · `IMPACT_CLAUDE`(부를 claude 실행 파일 — 시험용 가짜를 넣는 자리) · `IMPACT_NOW`(지금 시각을 박음 — 시험용).
 - **손으로** `python3 tools/wait.py list | add | notify | release` — 끝 코드 0 됨 · 1 깨진 기록 · 2 거절.
 - **고객 비공개 저장소**: `repos.json` 의 `"customer_private": true` 저장소는 자기 저장소 안에서만 견준다 — 다른 저장소의 판정 재료 · 후보 · 기록 · 카드에 그 글이 들어가지 않고 거꾸로도 같다. 같은 이슈 판정에도 같은 벽이 선다.
-- **대시보드**: 카드 바로 아래 한 줄 「대기 중 — <앞 작업 제목>의 <설계 승인|병합>을 기다림」(누르면 앞 작업 자세히), 앞 작업 카드 아래 「이 작업을 기다리는 것 N개」. 자세히의 「기다림」 칸에 까닭 · 시작 시각 · 앞 작업 링크 · 「지금 풀기」(PO, `unwait` 사건), 앞 작업에는 기다리는 change 목록. 기다리는 동안 「멈춘 듯」과 「계획 보고 없음」은 보이지 않는다. Accept 는 까닭을 보이고 닫힌다. 새 기다림은 종 알림(토스트)으로 까닭과 함께 알린다. 시트 약속 판이 1.30 보다 낮으면 풀기 단추가 없고, 「기다림」 칸이 없는 시트에서는 아무것도 보이지 않는다.
+- **대시보드**: 카드 바로 아래 한 줄 「대기 중 — <앞 작업 제목>의 <설계 승인|병합>을 기다림」(누르면 앞 작업 자세히), 앞 작업 카드 아래 「이 작업을 기다리는 것 N개」. 자세히의 「기다림」 칸에 까닭 · 시작 시각 · 앞 작업 링크 · 「지금 풀기」(PO, `unwait` 사건). 멈추지 않는 알림과 앞 작업의 기다리는 change 목록은 접어 둔 「다른 작업과의 관계」에. 기다리는 동안 「멈춘 듯」과 「계획 보고 없음」은 보이지 않는다. Accept 는 까닭을 보이고 닫힌다. 새 기다림은 종 알림(토스트)으로 까닭과 함께 알린다. 시트 약속 판이 1.30 보다 낮으면 풀기 단추가 없고, 「기다림」 칸이 없는 시트에서는 아무것도 보이지 않는다.
 - **호환**: 새 칸은 맨 끝이라 옛 대시보드는 읽지 않는다. 옛 수집기에 `unwait` 이 가면 `모르는 종류` 로 닫힌다. `inbox.jsonl` 을 읽는 다른 도구는 모르는 `kind` 를 지나친다.
 
 ## 비즈니스 가치(v1.32 · 2026-12-26 — change 마다의 BV 와 누적 가치)
@@ -946,7 +994,7 @@ BV = 지연 비용 = 사용자 · 비즈니스 가치(`user`) + 시간 중요도
 
 ## 예상 시간 · 모델과 생각 깊이(v1.43)
 
-- **장부** `<상태 폴더>/effort.json`(잠금 `effort.lock`): `{"version": 1, "changes": {"<key>": 줄}, "asked": {"<요청 지문>": 고른 것}, "formula": 식, "trials": [견준 기록]}`. 줄 = `facts`(요인) · `advice`(AI 추천 `model` · `effort` · `why`) · `pick`(사람이 고른 것 · `by` · `at`) · `picks`(이력 20개) · `estimate`(`lo` · `mid` · `hi` 분, `basis` ridge | median | few, `n`, `no`, 또는 `none` 까닭) · `was`(앞의 예상) · `similar` · `actual`(`min` 일한 분 · `wait` 기다린 분 · `model` · `effort` · `ok` 참 또는 믿지 않는 까닭) · `mock`(`ask` 승인 요청 번호 · `pics`) · (v1.44) `run`(구현 중에만: `spans` 움직인 구간 · `stops` 끝난 멈춤 구간 · `hold` 지금 보류가 걸린 때 · `show` 화면에 내준 값). 깨진 파일은 덮어쓰지 않고 그 회차의 두 탭만 건너뛴다.
+- **장부** `<상태 폴더>/effort.json`(잠금 `effort.lock`): `{"version": 1, "changes": {"<key>": 줄}, "asked": {"<요청 지문>": 고른 것}, "formula": 식, "trials": [견준 기록]}`. 줄 = `facts`(요인) · `advice`(AI 추천 `model` · `effort` · `why`) · `pick`(사람이 고른 것 · `by` · `at`) · `picks`(이력 20개) · `estimate`(`lo` · `mid` · `hi` 분, `basis` ridge | median | few, `n`, `no`, 또는 `none` 까닭) · `was`(앞의 예상) · `similar` · `actual`(`min` 일한 분 · `wait` 기다린 분 · `model` · `effort` · `ok` 참 또는 믿지 않는 까닭) · `mock`(`ask` 승인 요청 번호 · `pics` = `[{id, name, path?, sig?}]` — `path` · `sig` 는 올린 때의 파일 자리와 크기 · 때로, 이 맥의 원본을 다시 찾는 데만 쓰고 시트에는 싣지 않는다. 없는 옛 줄도 읽는다) · (v1.44) `run`(구현 중에만: `spans` 움직인 구간 · `stops` 끝난 멈춤 구간 · `hold` 지금 보류가 걸린 때 · `show` 화면에 내준 값). 깨진 파일은 덮어쓰지 않고 그 회차의 두 탭만 건너뛴다.
 - **맡길 값** = 고른 것 → 추천 → 도구의 기본값. 읽는 명령은 `tools/effort.py show <key> --json`(`model` · `effort` · `from` · `mockFirst` · `estimate`). inbox 의 propose 줄에는 고른 `model` · `effort` · `ui` 만 실린다(고르지 않은 칸은 없음).
 - **실제 시간**: 그 change 를 맡은 에이전트들의 대화 기록에서 처음 맡긴 때 → 구현 끝까지의 합(겹치면 한 번). 밖에서 온 말 앞의 빈 때는 기다린 시간, 30분 넘게 빈 때는 멈춘 것으로 뺀다.
 - **식**: 로그 시간의 정규화 회귀. 앞서 끝난 일만으로 맞혀 보아 가운데 값보다 덜 틀릴 때만 쓰고, 다시 맞춘 식은 새 일에서 지금 식보다 덜 틀릴 때만 바꾼다. 30건부터 만든다.
@@ -967,6 +1015,11 @@ BV = 지연 비용 = 사용자 · 비즈니스 가치(`user`) + 시간 중요도
   - `saidCut` = `{turns, chars}` — 6,000자를 넘어 앞에서 뺀 마디와 글자 수.
   - `confirm` = 되읽기 뒤에 한 말(확인 답). `added` = 받은 쪽이 덧붙인 것(사람의 말이 아님).
   - `screen` = `{change?, doc?, section?, diagram?, view?, repo?, label}` — 그때 화면에 떠 있던 것. `prev` = 바로 앞에 넘긴 번호.
+  - `pictures` = `[{name, change, kind, at, of, id?, url?}]` — 그 말을 할 때 「그림 보기」로 크게 띄워 둔 그림(aicto-sees-open-picture). 본 차례이고 같은 그림은 한 번, 많으면 뒤의 열둘. `kind` 는 「화면 시안」 같은 이름, `at`/`of` 는 몇 번째 / 몇 장, `url` 은 드라이브 원본. 가린 그림이면 `name` 이 「비공개 그림」 · 「확인되지 않은 그림」이고 `id` · `url` 이 없다. `said` 의 마디에는 그때의 그림 이름과 번호가 `pic` · `picId` 로, `screen` 에는 `picture`(보일 이름)와 `pic`(위와 같은 꼴)이 붙는다. `text` 머리의 `[맥락 <key>]` 는 판서를 함께 넘기면(`review`) 처음 표시한 곳의 change 이고, 아니면 마지막 말을 할 때 떠 있던 그림의 change, 그때 그림이 없었으면 고른 카드다. AI CTO 가 그림을 보았는지와는 상관없다(음성 입력 · 밖에서 접속한 화면의 줄에도 붙는다).
+  - `review` = `{bundle, change, changes?, video, label, moments: [{id, t, at, link, heard, composite, clip, clip_ready, ink, kind, change, changes?, target?, on?, onOf?}]}` — 판서하며 짚은 장면들. `kind: "video"`(없으면 video) 는 데모 영상의 한 장면이고 `at` 은 `1:23`, `link` 는 시점 링크다. `kind: "stage"`(aicto-sees-open-picture) 는 왼편에 띄운 것 위의 판서이고 `at` 은 자리 이름(「보드 칸반」 · 「카드 「…」 design」), `link` · `video` 는 빈 글, `target` = `{kind: board | card | doc | picture | diagram | brief(주간 보고의 장면), change?, title?, doc?, section?, view?, repo?, pic?, i?, n?}`, `on` = 표시한 요소의 이름들, `onOf` = 같은 차례로 그것이 어느 change 의 것인지(빈 글은 어느 카드의 것도 아님, `?` 는 어느 작업의 것인지 모르는 카드). 비공개 물음은 제목 대신 `비공개 물음 <번호>` 로, 가린 그림은 `비공개 그림`(공개해도 되는지 모르면 `확인되지 않은 그림`)으로 적고 번호와 주소를 싣지 않는다. 한 장면에서 여러 change 의 카드에 표시했으면 그 장면의 `change` 는 빈 글이고 `changes` 에 모두 있다. 다른 change 의 기록에 옮길 때는 `onOf` 가 다른 이름을 적지 않는다(`review-feedback` 이 그렇게 한다). 표시한 change 가 둘 이상이면 `changes` 에 모두 있고 `change` 는 그 첫째다. 장면마다의 change 는 `moments[].change` 와 `moments[].changes` 를 본다. `composite` · `clip` 은 이 맥의 파일이고 30일 뒤 지워진다. 음성 입력 줄(`raw`)에도 붙는다.
+  - `voice/bin/review-feedback <번호>` 는 `review` 가 없어도 `pictures` 가 있으면 그 change 의 피드백으로 넣는다. `--change` 는 그림과 표시한 곳을 합쳐 여러 change 의 것일 때(그 change 의 장면과 그림만 적고, 다른 change 의 이름과 주소는 적지 않는다. 되읽은 글과 받아쓴 말에 글자 그대로 든 이름은 「다른 작업」으로 바꾼다. 달리 부른 말은 옮기는 사람이 읽어 확인한다), `--take` 는 음성 입력 줄(`raw`)일 때.
+  - `hush: true`(weekly-briefing) = 고객 비공개 장면이나 그 물음의 답을 보며 한 말. 답은 반드시 `voice/bin/say --ref <그 번호>` 로 보낸다. 앞단은 이 번호로 그 물음과 답을 실시간 대화(외부 엔진)에 넣지 않으므로, 번호 없이 답하면 가려지지 않는다.
+- `want`(묻기에 있을 때만): `diagram` = 그림 요청(글 앞에 「[그림 요청]」) · (design-recall) `why` = 기록에 없는 까닭을 물음(글 앞에 「[까닭 질문]」). `why` 의 답에는 `voice/bin/say --basis "<근거 자리>"` 를 붙인다. 없으면 앞단이 기억에서 온 답이라고 밝히게 한다. 모르는 값이면 보통 질문으로 읽는다.
 - (v1.37) `discussion` = `{change, title, file, turns, from, to, docs, diagrams}` — `file` 은 이 맥의 마크다운(30일 뒤 지움). 오케스트레이터가 이름과 보안 내용을 확인해 그 change 의 record.md 「## 아키텍처 논의」에 넣는다. 지운 줄은 `{ref, change}`.
 - 모든 글은 가림(`mask`)을 거친다. 이름은 가리지 못하므로 공개 저장소에 옮기기 전에 사람이나 오케스트레이터가 읽는다.
 - **호환**: 새 칸이 없는 줄은 전과 같게 읽는다. 감시는 `tools/change-tools/watch.sh.voice-said.patch` 를 대야 새 칸과 종류를 보인다.
@@ -1050,6 +1103,72 @@ BV = 지연 비용 = 사용자 · 비즈니스 가치(`user`) + 시간 중요도
 - 「문서」 탭 이름: `prompts` = 흐름 JSON(`{about, extra, commit, features, texts: [{id, path, name, state, line, kind, size, cut}], runWhy, lacks: [글]}`), `prompt:<번호>` = 전문, `prompt-diff:<번호>` = 달라진 줄(앞 글자 공백 · `-` · `+` · `@`), `prompt-run` = `{trace, light}`. 45,000자를 넘는 글은 자르지 않고 `<이름>+2` · `<이름>+3` 줄로 잇는다. 프롬프트 하나(전문 · 달라진 줄 각각)가 120,000자를 넘으면 앞부분만 싣고 `cut` 으로 알려 화면이 잘렸다고 보인다(찾기와 견주기는 자르지 않은 글로 한다). 대시보드는 문서 탭으로 보이지 않고 「프롬프트와 호출 흐름」에서 자세히를 열 때만 읽는다.
 - **나가지 않는 것**: `"customer_private": true` 와 `"atlas": false` 저장소는 호출의 수와 이름만(코드를 읽지 않는다). git 이 무시하는 파일과 저장소 밖을 가리키는 링크는 읽지 않는다. 모든 글은 가림을 거친다. 이 컴퓨터의 대시보드는 `<상태 폴더>/docs/` 에서 전문을 읽는다.
 - **호환**: 옛 대시보드는 새 칸을 읽지 않는다. `prompt…` 문서는 옛 화면에서 문서 탭으로 보일 수 있다. 칸이 없는 옛 시트에서는 아무것도 보이지 않는다.
+
+### 검수 결과물(2026-12-30)
+PO 가 검수 대기 카드에서 결과를 찾지 못한 데서 나왔다. 검수자가 열어 볼 것을 record.md 에 적게 하고, 적은 것을 카드와 자세히 보기의 「결과」 탭에 보인다(자리는 「자세히 보기의 탭」). **새 열은 맨 끝에 덧붙이기만 하므로 약속 판은 그대로다.** 읽기는 `collector/changeboard/results.py` 하나이고 수집기와 관문(`tools/results.py`)이 함께 쓴다.
+
+- **적는 곳**: record.md 의 이름이 `영상` · `결과물` · `결과` 인 `##` 절(괄호나 ` — ` 뒤의 덧붙임은 있어도 된다). 다른 절과 코드 울타리 안의 링크는 결과물이 아니다. 유튜브 링크만은 어느 절에 있든 예전처럼 보인다.
+  ```md
+  - 데모: <유튜브나 드라이브 주소> · 이전 버전: <앞 회차 주소>
+  - 고친 것 · <피드백을 받고 달라진 것>
+  - 사진 · <무엇인지>: <드라이브 주소>
+  - 문서 · <무엇인지>: <드라이브 주소, 또는 `research/<보고서>.md`>
+  - 결과물 없음 · <까닭>
+  ```
+- **세는 것**: 유튜브, 드라이브 파일 · 폴더, 구글 문서 · 시트 · 슬라이드, 이 change 의 `research/<보고서>.md`. PR 주소 · 시험 기록 · 저절로 올라간 진행 사진은 세지 않는다. 한 change 에 24개, 고친 것 6개까지.
+- **종류**: 링크 글이나 앞 글에 있는 파일 확장자 → 약속한 줄 머리(`데모` · `사진 ·` · `문서 ·`) → 링크에 가장 가까운 낱말(데모 · 영상 · 사진 · 그림 · 보고서 …) → 「영상」 절이면 영상 → `file`.
+- **이전 버전**: 링크 앞이나 제목의 한 조각이 `이전 버전` · `이전 판` · `이전 영상` · `예전` · `첫 회차` · `지난 회차` · `지난 판` · `옛판` 으로 시작해 이름처럼 끝나면(`이전 버전:` · `첫 회차 사진 ·`) 그 줄 끝까지, 또는 그 제목 아래가 이전 것. 「지난 회차와 견준 사진」은 새것이다. 같은 파일이 한 곳에서라도 지금 것이면 지금 것. `### 재작업 …` 아래의 것은 맨 앞으로 온다.
+- **고친 내용**: `- 고친 것 · …` 줄. `### 재작업 — <제목>` 아래면 앞에 제목을 붙이고, 그 제목 아래 고친 것 줄이 없으면 제목만 쓴다.
+- **없는 까닭**: `결과물 없음` · `영상 없음` · `만들지 않음` · `만들지 않았다` · `없음 — ` 로 시작하는 줄의 뒷글. 까닭이 비었거나 `<까닭>` 그대로면 없는 것으로 본다. PO 승인은 받지 않는다. 까닭이 카드에 보이는 것으로 갈음한다.
+- **`results`** = `{"items": [{"kind": "video|image|doc|folder|file", "src": "yt|drive|folder|document|presentation|spreadsheets|report", "id", "name", "old"?: true}], "fixed": ["고친 것"…], "none": "까닭" | ""}`. 새것이 먼저다. 메일 · 전화 · 비밀값 꼴은 가린다. 읽다 틀리면 그 change 만 `null` 이고 회차는 이어진다.
+- **관문**: `review-request.sh` 가 `tools/results.py check` 를 부른다. 지금 볼 결과물도 까닭도 없으면(이전 버전만 있는 것 포함) 적는 법과 옮겨 적을 줄을 보이고 끝 코드 4. 피드백 뒤에 새 결과물이 없거나 고친 것을 적지 않았으면 알리기만 한다. 이미 검수 대기인 change 는 그대로이고, 다시 요청할 때부터 본다. 드라이브 파일이 열리는지는 보지 않는다.
+- **섞여 도는 동안**: 옛 화면은 모르는 열을 지나친다. 새 화면은 열이 없으면 유튜브만으로 예전처럼 그리고 「결과물 없음」이라 하지 않는다. 옛 수집기로 되돌리면 열의 옛 값이 다른 행에 남을 수 있어, JSON 의 `key` 가 그 행과 다르면 화면이 버린다.
+- **보는 사람**: 링크만 보이고 파일을 옮기거나 공유 범위를 바꾸지 않는다. 그림은 보는 사람의 구글 로그인으로 드라이브에서 바로 받는다. 비공개 저장소의 record.md 도 이미 「문서」 탭에 실리므로 보는 사람이 늘지 않는다. 영업이 보는 「연결」 탭에는 드라이브 링크를 싣지 않는다.
+
+### 저널(2026-12-30)
+보드 왼쪽에 늘 떠 있는 「저널」 패널의 자료다. **새 열은 맨 끝에 덧붙이기만 하므로 약속 판은 그대로다.** 새 탭은 없다. 답 · 승인 요청 · 방향 바꿈 · 막힘은 화면이 있던 탭과 칸에서 읽고, 때를 알 수 없던 것만 「소식」 열에 싣는다.
+- **칸**(「변경」 「소식」 · 수집기 `collector/changeboard/journal.py`):
+  ```
+  <key> · 소식 3
+  2026-12-30T13:20:00+09:00 · 사진 · <드라이브 id>[:<묶음의 첫 사진 id>] · 새 화면.png
+  2026-12-30T12:10:00+09:00 · 결과물 · 영상:drive:<id> · 데모
+  2026-12-30T11:00:00+09:00 · 단계 · 검수 대기
+  ```
+  결과물의 자리는 `<영상|문서|폴더|파일>:<yt|drive|folder|…>:<id>`, 단계는 `검수 대기` · `반영됨` · `병합 실패` · `버림` · `proposal 검토` · `spec 검토` · `design 검토` 뿐이다. 이름은 가린 뒤 60자까지. 14일 안의 것만, change 마다 사진 12 · 결과물 8 · 단계 8.
+- **때**: 사진 = 올린 때(`progress/uploads.json`) · 단계 = 단계 기록(`stages.json`), 검수 대기는 검수 요청 줄의 시각 · 결과물 = 수집기가 처음 본 때. 처음 보는 change 에 이미 있던 결과물과 단계 기록의 첫 줄은 때를 모르는 것이라 싣지 않는다.
+- **기록** `<상태 폴더>/journal.json`: `{"version":1,"changes":{"<key>":{"seen":"<날짜>","results":{"<곳>:<id>":<epoch 초>|null},"groups"?:{"<사진 id>":"<묶음의 첫 사진 id>"}}}}`(`null` = 때 모름 · 묶음은 앞 사진과 한 시간 안). 120일 보이지 않은 change 는 지운다. 지워져도 다음 회차에 다시 만들어진다. 그때까지의 결과물 글이 빠지고, 첫 사진이 이미 빠진 묶음은 글 번호가 새로 정해진다. 있는데 읽지 못하면 덮어쓰지 않고 그 회차에만 결과물을 싣지 않는다.
+- **싣지 않는 것**: 고객 비공개 저장소와 등록되지 않은 저장소는 `<key> · 비공개` 한 줄뿐이다. 화면은 그 change 에 걸린 승인 요청 · 질문과 비공개 물음도 뺀다. 칸이 비었거나 첫 줄의 key 가 그 행과 다르거나, 걸린 change 를 보드에서 찾을 수 없을 때도 같다. 걸린 change 가 아예 없는 물음 · 질문은 싣는다. 카드 · 승인 요청 칸 · 질문 칸은 전과 같다.
+- **글 번호**(바뀌지 않음 — 다른 기록이 가리킨다): `p:<key>:<묶음의 첫 사진 id>` · `r:<key>:<곳>:<파일 id>` · `s:<key>:<단계>:<epoch 밀리초>` · `n:<key>:<change|blocked>:<분까지의 epoch 밀리초>:<글의 지문>` · `a:<물음 번호>`(답해도 같음) · `q:<질문 번호>:<답한 때>`. 화면의 `data-journal`. 자세한 규칙은 `dashboard-journal-panel` 의 design.md 2.9.
+- **대시보드**: `journal.js` · `journal.css`. 브라우저의 `localStorage` `change-board-journal` = `{"fold","seen":[본 글의 표시 — 지금 있는 글은 모두, 빠진 글은 최근 1000]}`. 폭 1100px 이상은 고정 열, 좁으면 옆에서 나오는 패널. AI CTO 에서는 접힌 채 시작하고 편 것을 남기지 않는다. 저널의 새 진행 사진은 숨긴 탭 「미리보기」의 마지막 차례로 담긴다(change 마다 네 장).
+- **TV 모드**: `tv.js` · `tv.css` 가 위 글을 일마다 하나로 모아 차례로 보인다. 시트에 더하는 것은 없다. 브라우저의 `localStorage` `change-board-tv` 에 방송한 글의 표시만 둔다(지워지면 처음부터 다시 나옴). AI CTO 에서 물은 것이 작업 채팅으로 가면 `voice-inbox.jsonl` 줄에 `"tv": true` 가 붙고, 글은 `[맥락 <key>] [저널 TV] <질문>` 이다.
+- **섞여 도는 동안**: 옛 화면은 모르는 열을 지나친다. 새 화면은 「소식」 열이 하나도 채워지지 않았으면 저널을 보이지 않는다. 그래서 「운영 반영」의 차례대로 대시보드가 먼저 나가도 된다.
+
+### 저널의 반응 · 의견(v1.47)
+저널 글마다 좋아요 · 싫어요와 짧은 의견을 남긴다. **반응과 의견만으로는 어떤 일도 시작되거나 바뀌지 않는다.** 스펙은 PO, 아키텍처는 아키텍트가 보내야 공식 피드백이 된다. 코드: `changeboard/opinions.py`(장부 · 규칙) · `seats.py`(쓰는 자리) · `tools/opinion-answer.py`(AI 답) · `dashboard/talk.js`. 설계: `openspec/changes/journal-votes-opinions/design.md`.
+
+- **바꾼 약속**(v1.46 까지 → v1.47)
+  - 카드의 `feedback`: 역할이 있으면 누구 것이나 피드백 → 그 갈래를 정하는 사람의 것만 피드백, 나머지는 의견. 검수 대기에서 UI/UX 가 보낸 반려도 의견이라 카드가 「구현 중」으로 돌아가지 않는다.
+  - 영업 탭의 `feedback`: 바로 피드백 → 언제나 의견.
+  - 역할 없는 사람: 아무것도 보낼 수 없음 → 반응과 의견은 남길 수 있음(아래 자리에서만. 「받은 사건」의 줄은 지금처럼 거절).
+  - change 가 끝나면 남은 물음을 취소함 → 의견에서 온 승인 요청은 취소하지 않음.
+  - 그대로인 것: 채팅과 음성으로 온 PO 의 피드백(`feedback.py` · 로컬 사건 길), AI CTO 의 피드백, 이미 처리한 줄. 갈래가 없는 옛 화면의 줄은 보낸 사람이 정하는 갈래의 말로 본다.
+- **누가 정하나**: 스펙 → po, 아키텍처 → architect. 「역할」 탭에 architect 가 한 사람도 없으면 아키텍처도 po. 역할을 읽지 못한 회차에는 없다고 보지 않는다. 역할이 여럿이면 그 갈래를 모두 정한다.
+- **갈래의 차례**: 넘긴 것 → 쓴 사람이 고른 것 → AI 의 추천.
+- **켜기**: `sheet.json` 의 `"journal_opinions": true` 일 때만 아래 두 탭을 만든다(기본 꺼짐 · 참 · 거짓 값만). `python3 tools/journal-opinions.py on|off|status`. 끄면 마지막으로 한 번 받은 뒤 두 탭을 지우고 장부는 남긴다. 카드의 의견은 켜지 않아도 받는다. 사람들이 쓰려면 `domain_edit` 도 켜져 있어야 한다.
+- **장부** `<상태 폴더>/opinions.json`(잠금 `opinions.lock`, 승인 요청 잠금을 먼저): `{"version":1,"items":{"O-MMDD-NN":의견},"posts":{"<글 번호>":{"key","at","r":{"<계정 @ 앞>":{"do","name","at","cid"}}}},"refused":{},"cids":{},"spent":{"<날짜>":{"calls","usd"}}}`. 의견 = `text` · `u` · `name` · `at` · `key` · `post` · `src`(journal · card · sales) · `pick` · `ai` · `hand` · `reply` · `same` · `ask` · `state` · `need` · `end`. 메일 · 전화 · 비밀값은 적기 전에 가린다.
+- **탭 「저널 의견 쓰기」**(회사 사람이 쓰는 자리): A 열 2~200행은 자리 신청(자기 메일). B 열부터 한 사람에 한 열이고 1행이 그 사람의 메일, 2~51행이 쓰는 칸이다. 열마다 편집자는 그 사람과 시트 주인뿐이다. **누가 썼는지는 열로 안다.** 회차마다 보호를 확인하고, 달라진 열은 고친 뒤 다음 회차에 읽는다. 받은 칸은 비운다.
+  - 칸 하나 = `{"v":1,"id":"c…","at","post":"<글 번호>","do":"up|down|none|say","text"?,"lane"?:"spec|arch"}`. 그 밖의 `do` 는 받지 않는다. 같은 `id` 는 한 번만 받는다. 의견은 1,000자, 한 사람이 하루 20개까지다.
+  - 의견은 change 에 걸린 글에만, 반응은 모든 글에 남긴다. 고객 비공개 저장소의 글에는 둘 다 받지 않는다.
+- **탭 「저널 의견」**(수집기만 씀): 종류(`반응` · `의견` · `받지 않음` — 번호는 보낸 표시, 자리 300개가 다 찼으면 `자리`. 자리는 하나씩 비우지 않는다. `tools/journal-opinions.py off` 뒤 `on` 이면 모두 비우고 새로 신청받는다) · 번호 · 글 · change · 누가 · 때 · 내용 · 갈래 · AI 답 · 상태 · 누가 정하나 · 자료(JSON). 상태 = `AI 가 읽는 중`(new) · `승인 기다림`(ask) · `보내기 전`(own) · `공식 피드백으로 보냄`(sent) · `거절`(no). 메일 주소는 싣지 않는다. 스냅숏에는 `talk` 로 싣는다.
+- **받은 사건**
+  - `opinion-send`(key = change): 첫 줄 `opinions=O-…,O-…`, 그 아래 작업자가 고칠 내용(필수). 모두 그 change 의 것이고 보낸 사람이 모두의 갈래를 정할 때만 피드백 하나로 만든다. 하나라도 아니면 아무것도 보내지 않는다.
+  - `opinion-lane`(key = 의견 번호): `lane=spec` · `lane=arch`. 지금 그 의견을 정하는 사람만. 기다리던 승인 요청에서 빠지고 새로 정할 사람에게 다시 올라간다.
+  - 결과 글: `의견으로 받음 — O-… · AI 가 읽는 중` → `… · PO 승인을 기다림(A-…)` → `공식 피드백으로 보냄 — O-… · <이름>` 또는 `거절 — O-… · <이름> · 까닭: …`(의견이 나아가면 같은 줄의 결과가 바뀐다) · `공식 피드백으로 보냄 — 의견 N개 · <피드백 처리 결과>` · `<갈래> 의견으로 넘김` · `그대로 — 이미 … 의견` · `거절: <갈래> 의견은 … 만 보낼 수 있음(O-…)` · `거절: 이미 보낸 의견(O-…)` · `거절: 갈래가 아직 정해지지 않음(O-…)` · `실패: 의견 번호가 없음` · `실패: 작업자에게 시킬 내용이 없음` · `실패: 모르는 의견(O-…)`.
+- **승인 요청**(`origin: "opinion"`, 답할 역할은 갈래를 정하는 역할): 물음 자료 = `{"v":1,"opinions":[{"id","by","at","text","reply"}]}`. 답은 `decision=approve` + 둘째 줄 `seen=O-…,O-…`(화면에서 본 의견) + 덧붙일 말, 또는 `decision=reject` + 둘째 줄 `seen=…` + 까닭(필수, `seen=` 이 없으면 요청에 담긴 의견 모두를 거절). 본 적 없는 의견은 새 요청으로 다시 올라간다. **저절로 진행되지도 닫히지도 않는다.** `ask.py` 로는 답하거나 취소하지 못한다. 같은 change · 같은 갈래 · 같은 뜻(AI 가 정함)의 의견은 기다리는 요청 하나에 모은다.
+- **공식 피드백의 글**: 권한자의 말이 먼저고, 그 아래 「바탕이 된 의견」에 번호 · 남긴 사람 · 때 · 원문이 인용으로 붙는다. 그 뒤는 지금의 `feedback` 과 같다. 사람 통계는 이것만 피드백으로 센다.
+- **AI 답**: 도구 없이 그 change 의 문서와 의견만 읽는다. 하루 한도 `<설정 폴더>/opinions.json` `{"calls": 40, "usd": 3}`(환경 변수 `CHANGEBOARD_OPINION_CALLS` · `_USD`, 끄기 `CHANGEBOARD_OPINION_AUTO=off`). 모델은 `OPINION_MODEL`(기본 sonnet), 한 번에 기다리는 시간은 `OPINION_TIMEOUT`(기본 240초)이다. 답하지 못하거나 한도를 넘으면 답 없이 승인 요청을 올린다. 갈래도 모르면 po 에게 간다.
+- **대시보드**: 방금 남긴 것은 `localStorage` `change-board-journal-out` 에 두고 시트에 실릴 때까지 먼저 보인다. AI CTO 에서는 보기만 하고, 이름 붙은 현장 키에는 `talk` 를 내주지 않는다.
+- **섞여 도는 동안**: 약속 판이 1.47 보다 낮으면 새 화면은 갈래를 묻지 않고 예전처럼 보낸다. 「저널 의견」 탭이 없으면 저널에 단추가 없다. 옛 화면은 새 탭을 읽지 않고, 의견에서 온 승인 요청을 승인하면 `seen=` 이 없어 `거절: 화면을 새로 고친 뒤 …` 가 된다.
 
 ### 컨스티튜션
 - 저장소마다 `openspec/constitution.md` 하나. 머리에 `- **버전**` · `- **확정한 날**`(날짜가 아니면 초안) · `- **고친 날**` · 선택 `- **바탕**: <약칭>`(그 저장소의 원칙을 앞에 이어받음). `## 원칙` 아래 `### P1. 이름` 과 규칙 · 까닭 · 확인 · 출처. 끝에 `## 고친 이력` 표.
@@ -1136,6 +1255,29 @@ BV = 지연 비용 = 사용자 · 비즈니스 가치(`user`) + 시간 중요도
   - 보내는 단추는 없다(새 요청은 머리의 「새 요청」). 미리 보기판은 스냅숏 `requests` 로 같은 칸을 보인다.
   - 약속 판이 1.20 보다 낮은 시트 · 「요청」 탭이 없는 시트에서는 칸을 숨기고 `?space=requests` 는 「변경」으로 연다.
 
+### 자세히 보기의 탭(2026-12-30 — 첫 탭은 「결과」, 새 칸은 맞는 탭에 더한다)
+PO 가 카드를 열었을 때 결과보다 가정 · 영향 수준 · 가치 점수가 먼저 보인 데서 나왔다. 기능마다 칸을 하나씩 위에 더한 결과였다. **그래서 카드를 탭으로 나누고, 모든 단계에서 「결과」를 먼저 연다. 탭 줄 위에는 아무것도 더하지 않는다.** 탭과 그 안의 칸은 `dashboard/app.js` 의 `TABS` 한 곳에만 있고 `dashboard/tools/detail-order.test.mjs` 가 지킨다. AI CTO 의 보드와 목록 보기의 펼친 카드도 같다. 시트의 열과 약속 판은 그대로다.
+
+| 자리 | 그 안에(이 차례로) |
+|---|---|
+| 탭 줄 위 | 단계 · `BV 21` · 영향 수준 표시 한 줄, 그 아래 사람이 할 일 한 줄씩 |
+| **결과**(늘 먼저 열림) | 결과물(고친 것 · 보고서의 결론이나 영상 · 사진 · 문서 · PR · 이전 버전) → 끝난 change 의 반영 결과 → 답할 것 → 지금 일을 멈추게 한 기다림 → Accept 하면 운영에 나가는 것 → 검수 · 피드백 → 마케팅 → 영상 만들기 |
+| proposal | (승인할 차례면) 문서 승인 → 요청 → 앞선 설계와 이어진 작업 → 문서 |
+| design | (승인할 차례면) 문서 승인 → 문서 |
+| spec | (승인할 차례면) 문서 승인 → 가정 · 모르는 것 · 구현 전 확인 → 문서(여럿이면 고르는 줄) |
+| 중간 결과 | 진행 사진 → 계획 · 방향 바꿈 → 지금 하는 일 · 시험 · 커밋 → 접힌 명령 기록 → 예상 시간 · 모델 |
+| 연구 보고서 · tasks · record | 문서마다 탭 하나 |
+| 더 보기 | 문서 승인(승인할 차례가 아닐 때) · 정한 것 · 다른 작업과의 관계 · 추가 연구 · 프롬프트 · 출처 · 정보 |
+
+- **있는 것만**: 문서가 없으면 그 탭도 없다. spec 문서가 아직 없어도 가정이 있으면 spec 탭이 있다. 결과가 없으면 「아직 결과가 없어요」와 지금 하는 일 한 줄이다.
+- **조사 결과**: 이 change 의 연구 보고서가 결과물이면 결론의 첫머리를 「결과」 탭에 글로 보이고 전체 보고서로 잇는다. 글은 시트 「문서」의 `research:` 행에서 읽는다. **보고서는 결론을 이 꼴로 적는다**: 첫 `## ` 앞에 `결론: …`(굵게 · 인용 · 목록이어도 됨)이나 `**결론**` 으로 시작하는 줄, 또는 `## 결론` 절(`## 0. 결론` 처럼 번호가 붙거나 뒤에 말이 이어져도 됨). 화면은 이 꼴만 결론으로 읽고, 없으면 보고서의 첫 글을 보인다.
+- **머리의 작은 표시**: 비즈니스 가치는 숫자만, 영향 수준은 표시 하나만 보인다. 예상과 다르거나 코드와 다르면 표시 옆에 「!」가 붙는다. 누르면 바로 아래에 근거가 펴지고, 비슷한 지난 작업은 그 안에서 한 번 더 편다.
+- **사람이 할 일**: 문서 승인 · 답할 것 N건 · 대기 중 · 막힘 · Accept 후 멈춤 · 병합 실패 · 검수할 차례(또는 판단 보류). 누르면 그 탭을 열고 그 자리로 간다. 탭 안에만 두지 않는다. 끝난 change 에는 없다.
+- **여는 자리**: 카드를 열면 늘 「결과」다. 카드의 「답하기」는 답하는 칸에서, 「이 작업을 기다리는 것」은 「더 보기」의 그 칸에서, 보고서 단추는 보고서 탭에서, 가정 의견은 피드백 칸에서 열린다. AI CTO 가 칸을 짚으면 그 탭을 연다(`reveal`).
+- **접는 칸**: 접힌 줄에 짧은 값이 있다(`FOLDS` 의 `brief`). 편 칸은 종류마다 그 브라우저에 남는다(`localStorage` `change-board-folds`, 편 것만). 저절로 편 문서 승인, 띠나 AI CTO 의 짚기로 편 칸, 고른 탭은 남기지 않는다.
+- **1분 읽기**: 다시 그려도 고른 탭 · 편 칸 · 읽던 자리가 그대로이고, 글을 쓰는 중이면 다시 그리지 않는다(목록에서 펼친 카드는 다 쓴 뒤의 다음 읽기에).
+- **새 칸을 더할 때**: `PARTS`(펴 둠)나 `FOLDS`(접음)에 적고 `TABS` 의 맞는 탭에 이름을 넣는다. 탭 줄 위나 「결과」의 앞쪽에 두려면 PO 가 정하고 이 표와 시험을 함께 고친다. 칸은 `<section class="d-part" data-part>`, 탭은 `[data-tab]` · `[data-panel]`, 제목은 `.sec-title[data-sec]` 이다(AI CTO 가 이 이름으로 짚는다).
+
 ## 영업 연결(v1.23 · 2026-12-20 — 영업 비서의 고객 이슈 ↔ change)
 요청: PO 음성 V-1220-05 「영업 대시보드 통합작업에 대해서 "다" 안으로 구현시작」. 조사 `sales-dev-process-integration-proposal` 의 (다) 중간안 앞 세 단계 중 이 약속이 다루는 부분이다 — 영업 비서(`example-org/sales-assistant`)와 공장은 따로 두고, **ID · 「개발로 보내기」 줄 · 「연결」 탭**으로 잇는다. 각자 자기 장부만 쓰고(영업 시트는 영업 비서, 공장 시트는 수집기) 상대 쪽 거울을 읽는다. 시트를 합치지 않는다.
 
@@ -1145,6 +1287,7 @@ BV = 지연 비용 = 사용자 · 비즈니스 가치(`user`) + 시간 중요도
 ### 역할 `sales`
 - 「역할」 탭 F 열 체크. 할 수 있는 것은 **「영업 받은 사건」 탭의 `propose` · `feedback` 둘뿐**이다(`roles.SALES_KIND_ROLES`). 그 밖의 종류는 영업 탭에서 `거절: 영업 탭은 propose · feedback 만 받음`, 공장 「받은 사건」 탭에서는 `거절: 역할 없음(…)`(필요한 역할 글은 공장 안 역할만 — `po` · `po 또는 uiux 또는 architect` 등). 역할이 sales 하나뿐인 사람이 어떤 줄이든 보내면 member 검사는 지나고(역할이 있음) 종류 검사에서 걸린다.
 - (v1.23) **영업 담당 · 에이전트는 「영업 받은 사건」 탭만 편집한다. 공장 「받은 사건」 탭 편집자는 공장 안 역할(po · uiux · architect)을 가진 사람과 주인뿐이다**(`domain_edit` 의 보호가 탭마다 다르다 — 「영업 받은 사건」 편집자 = 주인 + 「역할」 탭 모든 사람). 공장 「받은 사건」 탭에 쓴 sales 줄은 종류와 상관없이 `거절: 역할 없음(…)`(공장 안 역할만).
+- (v1.47) 바꿈: 영업 탭의 `feedback` 은 피드백이 아니라 **의견**이 된다. 모든 change 에 받는 것은 그대로지만, 권한자가 승인하기 전에는 record.md · inbox · 단계가 바뀌지 않는다. `propose` 는 그대로다.
 - (v1.23) **「영업 받은 사건」 탭은 영업 권한으로만 처리한다**: 종류는 propose · feedback 만 받고, 그 밖은 「누가」에 PO 를 써도 `거절: 영업 탭은 propose · feedback 만 받음`. 이 탭의 propose · feedback 은 PO 가 써도 `po` 거짓(proposal 승인을 건너뛰지 않음). 줄 지문은 탭 이름이 섞여 다른 탭의 같은 줄과 따로다. inbox 줄에는 `"tab": "영업"`.
 - 영업 담당의 propose 는 `po` 거짓 — **proposal 승인이 필요하다**(v1.18 규칙 그대로, 새 규칙 없음). PO 가 대시보드에서 proposal 을 승인하면 구현이 시작된다.
 - 영업 비서가 대신 쓰는 줄의 「누가」(B 칸)는 **질문한 영업 담당의 메일**이다(수집기가 그 메일의 역할을 검사). 에이전트 계정은 「역할」 탭에 sales 로 있어 「영업 받은 사건」을 덧붙일 수 있어야 한다(`domain_edit` 규칙). 「누가」 칸을 남의 계정으로 적을 수 있는 위험은 **이 탭 안에 가둔다** — 어느 계정을 적어도 propose · feedback 밖은 거절이라 accept · 승인으로 번지지 않는다(PO 결정 2026-12-20, 보기 (다)).

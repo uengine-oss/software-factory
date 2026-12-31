@@ -1,0 +1,16 @@
+/* 데스크톱 앱(voice/desktop · desktop.js)에서만 쓰는 모양 — 브라우저에는 #pageDlg 가 생기지 않는다 */
+/* 「페이지」 칸: 앞단이 연 바깥 페이지를 앱의 보기로 — PC 는 그림 무대 자리(왼쪽 · 대화는 오른쪽 기둥), 좁으면 위 */
+.page-dlg { position: fixed; z-index: 55; top: var(--rv-top, 76px); left: 16px; right: calc(max(30%, 340px) + 28px); bottom: 92px;
+  display: flex; animation: fade-in .2s ease both; }
+.page-dlg[hidden] { display: none; }
+.page-box { flex: 1; display: flex; flex-direction: column; min-width: 0; border-radius: 24px; padding: 10px; box-shadow: var(--shadow-card); }
+.page-bar { display: flex; align-items: center; gap: 8px; padding: 2px 4px 10px 10px; }
+.page-title { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.page-slot { flex: 1; min-height: 120px; border-radius: 14px; overflow: hidden; background: #fff; }
+@media (max-width: 1000px) {
+  .page-dlg { left: 8px; right: 8px; bottom: auto; height: 58vh; }
+}
+/* 페이지 칸이 떠 있으면 대화는 오른쪽 기둥(PC) — 그림 무대와 같은 폭 */
+@media (min-width: 1001px) {
+  body.page-open .app .log { margin-left: auto; width: max(30%, 340px); }
+}

@@ -1,0 +1,33 @@
+/* 도구를 찾는 동안의 「찾는 중」 표시(waitcue.js) — 노트 앱 진행 표시의 모양을 따른다:
+   LocalConversation.vue 의 실행 중 점(.tool.run .dot · 8px 둥근 점 · pulse 1.2s) + base.css 의 .shimmer-text(글자 위를 빛이 지나감 · 2.2s).
+   입력 줄 바로 위(.dock) 알약 하나 + 그림 무대 머리(.stage-bar) 작은 알약 하나. 같은 글을 둘 다 보인다. */
+.wait-cue { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; height: 30px; padding: 0 13px 0 11px; border-radius: 9999px;
+  font-size: 12.5px; font-weight: 500; white-space: nowrap; animation: blur-in .3s var(--spring) both; }
+.wait-cue[hidden] { display: none; }
+.wait-cue .wc-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: wc-pulse 1.2s ease-in-out infinite; }
+.wait-cue .wc-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: transparent;
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%, var(--muted) 100%);
+  background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; animation: wc-shimmer 2.2s linear infinite; }
+@keyframes wc-pulse { 0%, 100% { opacity: .45; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
+@keyframes wc-shimmer { from { background-position: -150% 0; } to { background-position: 250% 0; } }
+
+/* 입력 줄 근처 — 받아쓴 글 알림(.dict-hint)과 같은 자리(둘이 겹치지 않게 서로 비켜 감: 받아쓴 글이 보이면 그쪽이 위) */
+.dock .wait-cue.wc-dock { background: color-mix(in srgb, var(--panel) 94%, transparent); position: absolute; left: 50%; top: -38px; translate: -50% 0; z-index: 2; box-shadow: var(--shadow-card); }
+.dock:has(.dict-hint:not([hidden])) .wait-cue.wc-dock { top: -76px; }
+/* 무대 머리 — 제목 옆 작은 알약(무대가 열려 있을 때만 보임) */
+.wait-cue.wc-stage { height: 24px; padding: 0 10px 0 9px; font-size: 12px; flex: none; background: var(--chip); }
+.stage[hidden] .wait-cue { display: none; }
+@media (max-width: 480px) {
+  .wait-cue { height: 28px; font-size: 12px; }
+  .dock .wait-cue.wc-dock { top: -34px; max-width: calc(100% - 20px); }
+  .wait-cue.wc-stage { max-width: 46vw; }
+}
+
+/* 정보 메뉴의 효과음 끄기 */
+.wait-sound { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--muted); cursor: pointer; }
+.wait-sound input { width: 16px; height: 16px; accent-color: var(--dark-btn); }
+
+@media (prefers-reduced-motion: reduce) {
+  .wait-cue, .wait-cue .wc-dot { animation: none; }
+  .wait-cue .wc-text { animation: none; color: var(--ink); background: none; -webkit-background-clip: border-box; background-clip: border-box; }
+}

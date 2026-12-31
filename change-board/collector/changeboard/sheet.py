@@ -23,11 +23,15 @@ from . import releases   # (CS) 릴리즈 탭
 from . import throughput   # (v1.21) 처리 현황
 from . import progress   # (v1.26) 작업 진행
 from . import atlas   # (v1.29) 아키텍처 현황
+from . import returns   # 피드백으로 구현 중에 돌아감
 from . import waits   # (v1.30) 기다림
 from . import values   # (v1.32) 비즈니스 가치
 from . import effort   # (v1.43) 예상 시간
 from . import constitution, impactlevel, preflight, prior   # (v1.35) 컨스티튜션 · 구현 전 확인 · (v1.36) 기존 설계 · (v1.38) 영향 수준
 from . import prompts   # (v1.39) 프롬프트
+from . import results   # 검수 결과물
+from . import journal   # 저널의 소식
+from . import opinions   # (v1.47) 저널의 반응 · 의견
 from .core import STAGES
 
 TAB_CHANGES, TAB_DOCS, TAB_EVENTS, TAB_INFO = "변경", "문서", "받은 사건", "정보"
@@ -65,7 +69,9 @@ HEADERS = {
     TAB_REVIEWERS: people.REVIEWER_HEADER,
 }
 TABS = [TAB_CHANGES, TAB_DOCS, TAB_EVENTS, TAB_SALES_EVENTS, TAB_INFO, TAB_ROLES, TAB_ASKS, TAB_QA, TAB_STATS, TAB_REVIEWERS]
-HEADERS[TAB_CHANGES].append(prompts.COL)                 # v1.39 뒤에 덧붙임(prompts.cell) — 늘 맨 끝, change_row 도 같은 차례
+HEADERS[TAB_CHANGES].append(prompts.COL)                 # v1.39 뒤에 덧붙임(prompts.cell) — change_row 도 같은 차례
+HEADERS[TAB_CHANGES].append(results.COL)                 # (2026-12-30) 뒤에 덧붙임(results.cell) — 약속 판은 그대로, 화면은 이 열이 있는지로 안다
+HEADERS[TAB_CHANGES].append(journal.COL)                 # (2026-12-30) 뒤에 덧붙임(journal.cell) — 맨 끝, 약속 판은 그대로
 TYPE_COL = HEADERS[TAB_CHANGES].index("유형") + 1       # (v1.13) 「변경」 「유형」 칸 번호(사람이 고른 값을 읽는 곳)
 HEADERS[TAB_SCOUT] = scout.HEADER       # (v1.14)
 TABS.append(TAB_SCOUT)                  # (v1.14)
@@ -97,6 +103,7 @@ TAB_THROUGHPUT = "처리 현황"
 HEADERS[TAB_THROUGHPUT] = throughput.HEADER
 TABS.append(TAB_THROUGHPUT)
 PEOPLE_TABS = (TAB_STATS, TAB_REVIEWERS, TAB_THROUGHPUT)   # people_rows 로 함께 쓰는 탭(지문 peopleHash)
+HEADERS[opinions.TAB] = opinions.HEADER     # (v1.47) TABS 에는 넣지 않는다 — 켰을 때만 만든다(seats.py mirror)
 PROTECT_DESC = "change 보드 수집기만 씀(사람은 고치지 않음)"
 PROTECT_DESC_ROLES = "시트 주인만 고침(역할 데이터베이스)"
 SCOPES = "https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/spreadsheets"
@@ -153,7 +160,9 @@ def ci_text(pr):
 
 
 def change_row(c):
-    return _change_row(c) + [prompts.cell(c.get("prompts"))]                      # (v1.39) 프롬프트 — 수와 바뀐 수
+    return _change_row(c) + [prompts.cell(c.get("prompts")),                      # (v1.39) 프롬프트 — 수와 바뀐 수
+                             results.cell(c),                                     # (2026-12-30) 결과물
+                             journal.cell(c)]                                     # (2026-12-30) 저널의 소식
 
 
 def _change_row(c):
@@ -168,14 +177,14 @@ def _change_row(c):
         docs_text(d), ("%d/%d" % (tasks[0], tasks[1])) if tasks else "",
         "\n".join(("%s %s" % (v["id"], v["label"])).strip() for v in c.get("videos") or []),
         c.get("request") or "", _num(w.get("dirtyAll")), c.get("archivedAt") or "",
-        pr.get("head") or "", (c.get("hold") or {}).get("at") or "", action_text(c.get("action")),
+        pr.get("head") or "", (c.get("hold") or {}).get("at") or "", returns.cell(c) or action_text(c.get("action")),
         c.get("archivePath") or "",
         "먼저" if c.get("planReview") else "", approvals_text(c.get("approvals")),
         rejections_text(c.get("rejections")),
         deployplan.deploy_text(c.get("deploy")),
         textutil.research_text(c.get("research")),
         cleanup_text(c.get("cleanup")),
-        textutil.video_state_text(c.get("videos"), c.get("videoReq")),
+        textutil.video_state_text(results.videos(c), c.get("videoReq")),
         c.get("type") or "", c.get("requester") or "", _num(c.get("rework")),     # (v1.13)
         progress.progress_text(c.get("progress")),                                # (v1.26) 작업 진행
         waits.cell(c),                                                            # (v1.30) 기다림 · 영향 알림
@@ -218,7 +227,7 @@ def approvals_text(approvals):
 
 
 def action_text(a):
-    """「사건 진행」 칸: `accept: <결과>`."""
+    """「사건 진행」 칸: `accept: <결과>`. 피드백으로 돌아가 있는 동안에는 이 글 대신 returns.cell."""
     return ("%s: %s" % (a.get("kind") or "accept", a.get("result") or "")) if a else ""
 
 
@@ -713,7 +722,7 @@ class RestSheets:
         return d["spreadsheetId"], d.get("spreadsheetUrl")
 
     def get_meta(self, sid):
-        f = "sheets(properties(sheetId,title,gridProperties),protectedRanges(protectedRangeId,range,description,warningOnly,editors))"
+        f = "sheets(properties(sheetId,title,gridProperties),protectedRanges(protectedRangeId,range,description,warningOnly,editors,unprotectedRanges))"
         return self._call("GET", "%s/%s?fields=%s" % (self.BASE, sid, urllib.parse.quote(f)))
 
     def batch_update(self, sid, requests):
@@ -795,7 +804,7 @@ class GapiSheets(RestSheets):
 
     def get_meta(self, sid):
         return self._s().get(spreadsheetId=sid, fields="sheets(properties(sheetId,title,gridProperties),"
-                                                       "protectedRanges(protectedRangeId,range,description,warningOnly,editors))").execute(num_retries=2)
+                                                       "protectedRanges(protectedRangeId,range,description,warningOnly,editors,unprotectedRanges))").execute(num_retries=2)
 
     def batch_update(self, sid, requests):
         return self._s().batchUpdate(spreadsheetId=sid, body={"requests": requests}).execute(num_retries=2)

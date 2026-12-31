@@ -5,6 +5,7 @@
   code-graph find   "<question or code fragment>" [--context <repo/change | change | repo>] [--judge none|stub|llm] [--diagram] [--md]
   code-graph query  <node> [--rel specs,code,deps,callers,tables,users,fk,cross,path] [--to NODE] [--md]
   code-graph gaps   [--repo R] [--cap C] [--limit N] [--all] [--md]
+  code-graph spec-tests --trace trace.json [--file TEST ...] [--spec ID ...]    # which tests check which requirements (written facts)
   code-graph status | stop | schedule install|uninstall|status
 
 JSON on stdout by default (--md for markdown). Exit codes: 0 ok · 1 error · 2 ambiguous node · 3 no graph yet.
@@ -79,6 +80,13 @@ def cmd_atlas(a):
     print(json.dumps(meta, ensure_ascii=False))
     return 0 if all(p['ok'] for p in meta['parts'].values()) else 1
 
+def cmd_spec_tests(a):
+    from .relate import spec_tests
+    with open(a.trace, encoding='utf-8') as f:
+        tr = json.load(f)
+    print(json.dumps({'ok': True, 'commit': tr.get('commit'), 'links': spec_tests(tr, a.file, a.spec)}, ensure_ascii=False))
+    return 0
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog='code-graph', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = p.add_subparsers(dest='cmd', required=True)
@@ -102,6 +110,8 @@ def main(argv=None):
     q.add_argument('--rel', help='comma list'); q.add_argument('--to'); q.add_argument('--repo'); q.add_argument('--limit', type=int, default=12)
     g = sub.add_parser('gaps'); common(g)
     g.add_argument('--repo'); g.add_argument('--cap'); g.add_argument('--limit', type=int, default=20); g.add_argument('--all', action='store_true')
+    st = sub.add_parser('spec-tests', help='test <-> requirement, from a trace.json made by `atlas`'); st.add_argument('--trace', required=True)
+    st.add_argument('--file', action='append', help='only this test file (repeatable)'); st.add_argument('--spec', action='append', help='only this spec id (repeatable)')
     s = sub.add_parser('status'); common(s)
     sub.add_parser('stop')
     sc = sub.add_parser('schedule'); sc.add_argument('action', choices=['install', 'uninstall', 'status']); sc.add_argument('--every', type=int, default=60)
@@ -113,6 +123,8 @@ def main(argv=None):
         return cmd_build(a, False)
     if a.cmd == 'atlas':
         return cmd_atlas(a)
+    if a.cmd == 'spec-tests':
+        return cmd_spec_tests(a)
     if a.cmd == 'find':
         ctx = None
         if a.context:

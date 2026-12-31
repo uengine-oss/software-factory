@@ -129,6 +129,13 @@ window.CB_EFFORT = function (h) {
     return n
   }
 
+  // 접힌 줄 — 걸린 · 남은 시간(시계가 함께 간다) · 끝났으면 실제와 예상 · 모델
+  function brief(c) {
+    const v = get(c.key), e = v && v.est, r = v && v.real, m = v && (v.used ? FAMILY(v.used.model) : ko('model', v.pick.model || v.advice.model || ''))
+    const time = pill(c) || (r ? dur(r.min) + ' 걸림' + (e ? SEP + '처음 예상 약 ' + dur(e.mid) : '') : v && v.lost ? '걸린 시간 기록 없음' : e ? '예상 약 ' + dur(e.mid) : '아직 예상하지 않음')
+    return [time, m ? el('span', { text: m }) : null]
+  }
+
   /* ── 자세히 ── */
   function box(key) { const n = el('div', { class: 'ef-box', 'data-ef-box': key }); fill(n, key); return n }
   const link = (key, title) => (h.findChange(key) ? el('button', { type: 'button', class: 'wt-link', 'data-ef-ref': key, title: key, onclick: () => h.openDetail(key, S.opener) }, title) : el('span', { 'data-ef-ref': key, title: key, text: title }))
@@ -172,7 +179,7 @@ window.CB_EFFORT = function (h) {
     const v = get(key) || norm({ key }), c = h.findChange(key), pend = h.eventsOf(key).filter((e) => e.kind === 'effort' && h.evStatus(e) === 'pending').pop(), busy = !!pend || S.sending[key] === 'effort'
     const ended = !c || h.ended(c), why = !h.contractAtLeast(CONTRACT) ? '수집기를 새 판으로 올린 뒤에 바꿀 수 있어요.' : h.sendWhy(['po'])
     add(n, [estimateBox(v), similarBox(v), modelBox(v)])
-    if (v.mock && v.mock.pics.length) n.appendChild(el('div', null, [el('h4', { class: 'ef-h', text: '화면 시안' }), pics(v.mock.pics)]))
+    if (v.mock && v.mock.pics.length) n.appendChild(el('div', null, [el('h4', { class: 'ef-h', text: '화면 시안' }), h.picRow(v.mock.pics, 'mock:' + key)]))
     if (busy) n.appendChild(el('p', { class: 'va-note', 'data-ef-busy': '1' }, [el('span', { class: 'pill wait', text: '처리 중' }), ' 고른 내용을 1분 안에 저장해요.']))
     else if (!ended && why) n.appendChild(el('p', { class: 'va-note', text: '모델과 생각 깊이를 바꿀 수 없어요 — ' + why }))
     else if (!ended && S.efEdit[key]) n.appendChild(editor(key, v))
@@ -198,10 +205,8 @@ window.CB_EFFORT = function (h) {
   }
 
   /* ── 화면 시안 사진 — 승인 요청 카드와 자세히 ── */
-  const thumb = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w
-  const pics = (list) => el('div', { class: 'ef-pics' }, list.map((p) => el('a', { class: 'ef-pic', href: 'https://drive.google.com/file/d/' + encodeURIComponent(p.id) + '/view', target: '_blank', rel: 'noopener', title: p.name + ' — 눌러서 크게' }, [
-    el('img', { src: thumb(p.id, 800), alt: p.name, loading: 'lazy' }), el('span', { text: p.name.replace(/\.\w+$/, '') })])))
-  function askPics(a) { const v = a.change && get(a.change); return v && v.mock && v.mock.ask === a.id && v.mock.pics.length ? pics(v.mock.pics) : null }
+  const mockPics = (a) => { const v = a.change && get(a.change); return v && v.mock && v.mock.ask === a.id ? v.mock.pics : [] }
+  function askPics(a) { const l = mockPics(a); return l.length ? h.picRow(l, 'ask:' + a.id) : null }
 
   /* ── 통계: 예상이 얼마나 맞나 ── */
   function fitOf() {
@@ -286,5 +291,5 @@ window.CB_EFFORT = function (h) {
       }))]))
   }
   S.efEdit = {}; S.effort = null; S.effortFit = null; S.effortOf = {}
-  return { COLS, FIT_COLS, norm, normFit, apply, on, get, fitOf, pill, box, refresh, render, words, isToken, reset, draft, say, askPics, dur, form, tick }
+  return { COLS, FIT_COLS, norm, normFit, apply, on, get, fitOf, pill, brief, box, refresh, render, words, isToken, reset, draft, say, askPics, mockPics, dur, form, tick }
 }

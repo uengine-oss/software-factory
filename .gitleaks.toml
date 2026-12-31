@@ -10,4 +10,7 @@ regexes = [
   '''sk-proj-Abc123Def456Ghi789''',
   '''sk-live-AbCdEf0123456789ZzYyXx''',
   '''password = Abc123def456ghi789''',
+  '''"key": "voice-front-phase1"''',
 ]
+# 묶어 넣은 공개 라이브러리(Mermaid) — 줄인 코드의 tokens: … 가 걸린다. 다시 묶는 법은 change-board/voice/web-src/package.json
+paths = ['''change-board/voice/web/vendor/mermaid\.js''']

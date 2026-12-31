@@ -259,11 +259,11 @@ class SummaryTest(Base):
             self.assertNotIn(bad, dump)
 
     def test_sheet_column(self):
-        self.assertEqual(HEADERS[TAB_CHANGES][-6:], ["작업 진행", "기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트"])   # (v1.30 이 뒤에 덧붙임)
+        self.assertEqual(HEADERS[TAB_CHANGES][-8:], ["작업 진행", "기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트", "결과물", "소식"])   # (v1.30 이 뒤에 덧붙임)
         c = dict(ch("board/x", wt=self.wt), progress=progress.summarize([ev(NOW, "Edit", "a.py")], "구현 중", NOW))
         row = change_row(c)
         self.assertEqual(len(row), len(HEADERS[TAB_CHANGES]))
-        self.assertEqual(row[-6], "마지막 움직임 2026-12-05 21:00\n지금 하는 일 2026-12-05 21:00 · 고침 a.py\n계획 보고 전 · 첫 움직임 2026-12-05 21:00\n- 21:00 고침 a.py")
+        self.assertEqual(row[-8], "마지막 움직임 2026-12-05 21:00\n지금 하는 일 2026-12-05 21:00 · 고침 a.py\n계획 보고 전 · 첫 움직임 2026-12-05 21:00\n- 21:00 고침 a.py")
         self.assertEqual(change_row(ch("board/y"))[-3:], ["", "", ""])
 
 
@@ -411,6 +411,15 @@ class ReportCommandTest(Base):
 
     def lines(self, name="board__a.jsonl"):
         return progress.read_events(os.path.join(self.pdir, name))
+
+    def test_tried_needs_its_result_and_leaves_the_plan_alone(self):
+        self.assertEqual(self.run_cmd("plan", "화면에서 막는다")[0], 0)
+        self.assertEqual(self.run_cmd("tried", "화면에서 막아 봄")[0], 2)
+        self.assertEqual(self.run_cmd("plan", "다음", "--end", "됨")[0], 2)
+        self.assertEqual(self.run_cmd("tried", "화면에서 막아 봄", "--end", "안됨", "--why", "창이 둘이면 두 번 울림")[0], 0)
+        rows = self.lines()
+        self.assertEqual([(e["kind"], e.get("end")) for e in rows], [("plan", None), ("tried", "안 됨")])
+        self.assertEqual(progress.plan_history(rows), progress.plan_history(rows[:1]))   # 카드의 계획 줄은 그대로다
 
     def test_report_lands_in_the_stream_masked_and_capped(self):
         os.makedirs(os.path.join(self.wt, "sub"))

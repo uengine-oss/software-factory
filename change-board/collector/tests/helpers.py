@@ -112,6 +112,7 @@ class TempEnv:
         # (v1.32) 진짜 모델로 채점기를 띄우지 않게
         self.saved_auto = os.environ.get("CHANGEBOARD_VALUE_AUTO")
         os.environ["CHANGEBOARD_VALUE_AUTO"] = "off"
+        os.environ["CHANGEBOARD_OPINION_AUTO"] = "off"     # (v1.47) 진짜 모델로 의견에 답하지 않게
         os.environ["CHANGEBOARD_EFFORT_AUTO"] = "off"      # (v1.43) 진짜 대화 기록을 읽으러 가지 않게
         # (v1.8.1) 버림 지우기의 안전 확인 — 진짜 lsof · ps · docker 대신 가짜(FakeProcs.users 로 「쓰는 중」을 꾸밈)
         from changeboard import discard, scheduler
@@ -643,6 +644,14 @@ class FakeSheets:
         while out and not out[-1]:
             out.pop()
         return out
+
+    def values_batch_clear(self, sid, ranges):
+        self.calls.append(("values_batch_clear", list(ranges)))
+        for rng in ranges:
+            tab, r1, r2 = self._parse(rng)
+            cells = self.sheets[tab]["cells"]
+            for k in [k for k in cells if r1 <= k[0] <= r2]:
+                del cells[k]
 
     def values_batch_get(self, sid, ranges):
         """(v1.13) 여러 범위(칸 글자 그대로 — 「'변경'!AF2:AF」)를 한 번에. 읽기는 reads 에."""

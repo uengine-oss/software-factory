@@ -16,13 +16,14 @@ Not in the input: secret files, configuration files and media (`skip_input`). Fr
 collector's masking before it is written. File bodies, default values and inserted rows are never written to these documents.
 
     trace.json  requirement -> function and test, with why (trace.py) · ask.json  what a model may be asked about it
+    rel.json    spec <-> spec and spec <-> table, with why (relate.py)
     ctx.json    not a document: the lines a description may be written from (evidence.py), for the job that asks the model
 """
 import ast, contextlib, hashlib, json, os, posixpath, shutil, subprocess, time
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import build as B, evidence, pipeline, schema, trace
+from . import build as B, evidence, pipeline, relate, schema, trace
 from .mask import mask
 
 VERSION = 1
@@ -282,7 +283,7 @@ def make_specs(G, repo, src, git, commit, out):
     total += _write(out, 'specs', {'repo': repo, 'specs': [{k: v for k, v in r.items() if k != 'n' and v not in (None, '')} for r in rows]})
     return rows, mentions, total
 
-def make_map(G, repo, src, specs, tables, gh):
+def make_map(G, repo, src, specs, tables, gh, read):
     files = sorted((n['path'], nid) for nid, n in G.nodes.items() if n['kind'] in ('file', 'test') and n['repo'] == repo and not n['path'].endswith('.sql'))
     fidx, rows = {}, []
     syms = defaultdict(list)
@@ -355,14 +356,11 @@ def make_map(G, repo, src, specs, tables, gh):
             fi = fidx.get(of_file(s))
             if fi is not None:
                 tuse.append([tables[G.nodes[d]['name']], fi, int(ev.split(':L')[1].split()[0]) if ':L' in (ev or '') and ev.split(':L')[1].split()[0].isdigit() else 0])
-    tspec = sorted({(spec_i[s if G.nodes[s]['kind'] == 'capability' else f"cap:{repo}:{G.nodes[s].get('cap')}"], tables[G.nodes[d]['name']])
-                    for s, d, rel, conf, ev in G.edges if rel == 'uses_table' and G.nodes[d]['name'] in tables and G.nodes[s]['kind'] in ('capability', 'requirement')
-                    and (s if G.nodes[s]['kind'] == 'capability' else f"cap:{repo}:{G.nodes[s].get('cap')}") in spec_i})
     modules = cut_modules([r[0] for r in rows if not r[4]])
     core = {'v': VERSION, 'repo': repo, 'gh': gh, 'files': rows, 'uses': [x for (a, b), w in sorted(use.items()) for x in (a, b, w)], 'modules': modules,
             'about': folder_titles(src, [m['path'] for m in modules] + sorted({posixpath.dirname(r[0]) for r in rows})),
             'specs': [r['p'] for r in specs], 'changes': chg, 'links': links,
-            'tableUse': dedupe(tuse), 'tableSpec': [list(x) for x in tspec]}
+            'tableUse': dedupe(tuse), 'tableSpec': [list(x) for x in sorted(relate.tables_said([relate.documents_of(r['p'], read) for r in specs], tables))]}
     return core, {'syms': srows, 'calls': [x for (a, b), w in sorted(calls.items()) for x in (a, b)]}
 
 def dedupe(rows):
@@ -485,7 +483,7 @@ def _export(r, out, gh, log):
             B.link_table_uses(G, r['repo'], {n['name']: nid for nid, n in G.nodes.items() if n['kind'] == 'table' and n['name'] in tables and '_' in n['name'] and len(n['name']) >= 6})
             if not src.is_dir():
                 raise RuntimeError('읽는 도중에 풀어 둔 폴더가 없어짐')
-            core, sy = make_map(G, r['repo'], str(src), specs, tables, gh)
+            core, sy = make_map(G, r['repo'], str(src), specs, tables, gh, lambda p: _loads(src / p))
             core['commit'] = sy['commit'] = r['commit']
             size = _write(out, 'core', core) + _write(out, 'symbols', sy)
             said.update(core=core, syms=sy)
@@ -505,6 +503,14 @@ def _export(r, out, gh, log):
                 meta['trace'] = {'ok': True, 'bytes': size, 'seconds': round(time.time() - t, 1), 'reqs': sum(len(s['reqs']) for s in tr['specs']), 'links': len(tr['links'])}
             except Exception as e:
                 meta['trace'] = {'ok': False, 'error': mask(f'{type(e).__name__}: {e}')[:300]}
+            else:
+                t = time.time()
+                try:
+                    rl, n = relate.collect(G, r['repo'], specs, core, tr, tables, lambda p: _loads(src / p))
+                    rl['commit'] = r['commit']
+                    meta['rel'] = {'ok': True, 'bytes': _write(out, 'rel', rl), 'seconds': round(time.time() - t, 2), **n}
+                except Exception as e:                # the trace stands without it
+                    meta['rel'] = {'ok': False, 'error': mask(f'{type(e).__name__}: {e}')[:300]}
         if erd is not None or core is not None:
             t = time.time()
             try:

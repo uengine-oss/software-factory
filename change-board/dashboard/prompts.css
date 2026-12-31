@@ -1,6 +1,5 @@
 /* (v1.39) 프롬프트와 호출 흐름 — 색은 index.html 의 변수만 쓴다. */
 .pm-box { margin: 14px 0 4px; padding: 2px 14px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.pm-box > .sec-title { margin-top: 10px; flex-wrap: wrap; }
 .pm-feat + .pm-feat, .pm-run { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
 .pm-h { margin: 0 0 4px; font-size: 14px; } .pm-h .small { font-weight: 400; }
 .pm-note { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); line-height: 1.55; }

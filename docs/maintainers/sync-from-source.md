@@ -10,6 +10,9 @@
 | change 보드 저장소 main(`collector/` · `dashboard/` · `docs/CONTRACT.md` · `tools/*.py`) | `change-board/` (`tools/` 포함, `dashboard/shots/` 는 빼고) | 지난 기준 커밋과의 3-way 병합(아래 「다시 맞추는 법」) → 충돌난 곳과 새 파일에 「change 보드 — 일반화한 곳」 다시 적용 |
 | `~/.claude/tools/change/new-change.sh` · `review-request.sh` · `attach.py` · `transcribe.py` | `.claude/tools/change/` | 복사 → 「change 도구 — 일반화한 곳」 다시 적용 |
 | `~/.claude/tools/change/ask.sh` · `qa.sh`(보드 v1.8 — 원본은 보드 저장소 `tools/ask.py` · `qa.py` 를 절대 경로로 부르는 두 줄) | `.claude/tools/change/ask.sh` · `qa.sh` | 템플릿에서 새로 씀 — `_env.sh` 를 source 하고 `change-board/tools/ask.py` · `qa.py` 를 부름 |
+| change 보드 저장소 `voice/`(AI CTO) | `change-board/voice/` | 위와 같은 3-way 병합. 공개 판은 비공개 저장소의 `replace-public.json` 을 먼저 거친다(회사 이름 · 채널 · 캐릭터 이름). 빼는 파일은 `maintainers/sync-map.json` 의 `exclude` |
+| `~/.claude/tools/change/watch.sh` 의 `vfmt()`(음성 줄) | `.claude/tools/change/watch.sh` 의 `vfmt()` | 함수째 옮긴다. 「· 붙인 것:」 줄과 `review-feedback` 경로는 템플릿 쪽을 남긴다. `change-board/voice/tests/test_grounded.py` 가 꼴을 지킨다 |
+| (원본에 없음) | `install/ai_cto.py` · `change-board/voice/voicefront/wsenv.py` · `change-board/voice/README.md` · `docs/tutorial/14-ai-cto.md` | 템플릿에서 새로 씀 — 켜기 · 끄기 · 기본값(엔진 없음 · 이 컴퓨터에서만 · 올리지 않음) |
 | `~/.claude/skills/tech-spike/`(보드 v1.8 「추가 연구」) | `.claude/skills/tech-spike/` | 복사 → 「tech-spike — 일반화한 곳」 다시 적용 |
 | (원본에 없음) | `.claude/tools/change/_env.sh` · `watch.sh` | 템플릿에서 새로 씀 — 원본 감시 스크립트(작업 보드 시절)를 change 보드 `inbox.jsonl` · `collector.log` 용으로 |
 | 원본 오케스트레이터가 따르는 절차(메모리 · 대화로 굳어진 것) | `.claude/skills/change-board/` | 템플릿에서 새로 씀 — 원본 메모리 change-first-requests · change-review-roles · merge-on-review 를 절차로 |
@@ -136,7 +139,8 @@ done
 ```bash
 python3 maintainers/sync.py --src <원본 보드 저장소> plan    # 바뀐 파일 · 새 파일 · 빼는 파일(아무것도 바꾸지 않음)
 python3 maintainers/sync.py --src <원본 보드 저장소> apply   # 합치기 — 충돌은 파일 안에 표시로 남음
-python3 maintainers/sync.py check                            # 남은 충돌 표시 찾기
+python3 maintainers/sync.py check                            # 남은 충돌 표시 찾기(--src 를 주면 옮긴 결과도 견준다)
+#   --rules <파일> 은 여러 번 줄 수 있고 차례대로 적용한다. 지난 기준에 없던 폴더를 처음 옮길 때는 --fresh <경로>
 python3 maintainers/sync.py --src <원본 보드 저장소> mark    # 끝났으면 기준 커밋을 옮김(maintainers/sync-map.json)
 python3 maintainers/leakcheck.py --strict                    # 새는 값 — 회사 · 고객 · 사람 이름, 메일, 시트 · 드라이브 주소, 이 컴퓨터 경로, 키 꼴
 gitleaks dir . -c .gitleaks.toml --redact                    # 비밀값 — 가림 시험의 가짜 값만 넘긴다
@@ -160,9 +164,12 @@ gitleaks dir . -c .gitleaks.toml --redact                    # 비밀값 — 가
 | 초기 설정 안내 | 없음 | `install/setup.py` · `setup.sh` |
 | 저절로 모델을 부르는 일 | 켜져 있음 | 가치 · 예상 시간 · 질문 동기화는 `.env` 에서 켰을 때만 |
 | 조사 · 점검의 제품 목록과 원칙 | 코드 안 | `<설정 폴더>/products.md` · `scout/arch-rules/example.md` · `constitutions/example.md` |
+| AI CTO(`voice/`) | 회사 채널 · 실시간 엔진 · 드라이브 올리기가 켜져 있고 launchd 로 늘 돎 | 엔진 없음 · 이 컴퓨터에서만 · 올리지 않음이 기본이고, 사람이 `install/ai_cto.py on` 할 때만 돎 |
 | 요청 첨부의 저절로 지우기 | 있음(다른 도구의 드라이브 연결) | 없음 — 작업 공간 밖의 연결을 쓰지 않는다 |
 
 ### 가져오지 않은 것
+
+- AI CTO 의 얼굴 화면(`web/face/` · three.js)과 얼굴 자료, 목소리 기준 녹음과 그 녹음으로 만든 시험 소리, 현장(CS) · 영업 창구 모듈, 원본의 `voice/README.md`(새로 씀), 원본 자리 도구에 대는 패치 시험, 측정 틀의 결과. 이것을 부르던 줄은 템플릿 쪽에서만 지웠다.
 
 - 원본 보드 저장소의 `openspec/specs/`(보드 자체의 스펙). 템플릿을 쓰는 회사가 보드를 고쳐 쓸 때 필요하면 그때 옮긴다.
 

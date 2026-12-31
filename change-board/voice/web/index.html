@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>AI CTO 와 대화하기</title>
+  <meta name="theme-color" content="#8aa3d3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b1026" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="stage.css">
+  <link rel="stylesheet" href="boardview.css">
+  <link rel="stylesheet" href="boardpanel.css">
+  <link rel="stylesheet" href="boardcollapse.css">
+  <link rel="stylesheet" href="media.css">
+  <link rel="stylesheet" href="remote.css">
+  <link rel="stylesheet" href="review.css">
+  <link rel="stylesheet" href="desktop.css">
+  <link rel="stylesheet" href="dictation.css">
+  <link rel="stylesheet" href="waitcue.css">
+  <link rel="stylesheet" href="talkcards.css">
+  <link rel="stylesheet" href="persona.css">
+  <link rel="stylesheet" href="briefing.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="brand">
+        <p class="org">소프트웨어 공장</p>
+        <h1>AI CTO 와 대화하기</h1>
+        <!-- 음성 입력 방식 안내(dictation.js) — 리얼타임 엔진을 쓰지 않고 글 그대로 작업 채팅(오케스트레이터)으로 넘긴다 -->
+        <p class="mode-note" id="modeNote" hidden>음성 입력 — 리얼타임 해석 없음(비용 0)</p>
+      </div>
+      <div class="top-right">
+        <!-- 주간 보고(briefing.js) — 좁은 화면에서는 「주간 보고」 탭 -->
+        <button class="brief-open glass" id="briefOpen" type="button" title="지난 7일 동안 한 일을 가상 직원이 하나씩 보여 드려요">주간 보고</button>
+        <!-- 방식(dictation.js) — 음성 입력(이 맥에서 받아쓰고 글로 답함 · 값쌈, 기본) ↔ 실시간 대화(OpenAI 소리 · 비쌈). 사람마다 기억 -->
+        <div class="mode-switch glass" id="modeSwitch" role="radiogroup" aria-label="대화 방식" hidden>
+          <button type="button" role="radio" data-mode="dictation" aria-checked="true" title="음성 입력 — 이 맥에서 받아쓰고(0원) 리얼타임 해석 없이 작업 채팅으로 바로 넘겨요. 답은 글로 와요"><span class="ms-long">음성 입력</span><span class="ms-short">입력</span></button>
+          <button type="button" role="radio" data-mode="realtime" aria-checked="false" title="실시간 대화 — OpenAI 와 말로 주고받아요(소리 토큰 비용)"><span class="ms-long">실시간 대화</span><span class="ms-short">대화</span></button>
+        </div>
+        <!-- 비용 칩(추정) — 사용량을 주는 엔진에서만 보임. 누르면 자세히 -->
+        <button class="cost-chip glass" id="costChip" type="button" aria-label="추정 비용 자세히" aria-expanded="false" aria-controls="costPop" hidden>
+          <span class="cost-long">이번 대화 <b id="costSession">$0</b> · 오늘 <b id="costToday">$0</b></span>
+          <span class="cost-short" id="costShort">$0</span>
+        </button>
+        <div class="cost-pop glass" id="costPop" role="dialog" aria-label="추정 비용" hidden>
+          <p class="cost-head">토큰 비용(추정)</p>
+          <table><tbody id="costRows"></tbody></table>
+          <p class="cost-note" id="costNote"></p>
+        </div>
+        <!-- 가상 직원 — 얼굴 · 목소리(persona.js). 이 맥 화면이고 차려져 있을 때만 보임 -->
+        <button class="aj-btn glass" id="ajBtn" type="button" aria-label="가상 직원 얼굴과 목소리" aria-expanded="false" aria-controls="ajPop" title="가상 직원 얼굴과 목소리" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span>가상 직원 설정</span>
+        </button>
+        <div class="aj-pop" id="ajPop" role="dialog" aria-label="가상 직원 얼굴과 목소리" hidden>
+          <fieldset id="ajFaceRow"><legend>얼굴</legend>
+            <label><input type="checkbox" id="ajFaceOn"><span>가상 직원 얼굴 보기<small id="ajFaceNote"></small></span></label>
+          </fieldset>
+          <fieldset id="ajVoiceBox"><legend>실시간 대화 목소리</legend>
+            <label><input type="radio" name="ajVoice" value="builtin"><span>기존 목소리<small>OpenAI가 답을 소리로 들려줘요. 소리 토큰 비용이 들어요</small></span></label>
+            <label><input type="radio" name="ajVoice" value="persona"><span>가상 직원 목소리<small>이 맥에서 답을 소리로 들려주는 비용은 0원이에요. 말을 듣고 답을 쓰는 비용은 들어요</small></span></label>
+          </fieldset>
+          <fieldset id="ajReadBox"><legend>음성 입력</legend>
+            <label><input type="checkbox" id="ajRead"><span>답을 가상 직원 목소리로 읽어 주기<small>짧은 답과 그림의 단계 설명만 읽어요. 문서 본문과 테이블은 화면에서 보세요</small></span></label>
+          </fieldset>
+          <p class="aj-note" id="ajVoiceNote" role="status" hidden></p>
+        </div>
+        <!-- 외부 접속(ngrok)이 열려 있는 동안만 보이는 작은 표시 — 누르면 정보 메뉴(remote.js) -->
+        <button class="tunnel-badge glass" id="tunnelBadge" type="button" hidden aria-label="외부 접속 열림 — 자세히"><span class="tdot" aria-hidden="true"></span>외부<span class="tb-more"> 열림</span></button>
+        <!-- 접속 방식 · 엔진은 기본 화면에 보이지 않는다 — 정보 단추 안에만 -->
+        <button class="icon-btn glass" id="infoBtn" type="button" aria-label="연결 정보" aria-expanded="false" aria-controls="infoPop" title="연결 정보">i</button>
+        <button class="icon-btn glass" id="theme" type="button" aria-label="밤 테마 바꾸기" title="밤 테마">◐</button>
+        <div class="info-pop glass" id="infoPop" role="dialog" aria-label="연결 정보" hidden>
+          <p><b>접속</b> <span id="who">확인 중…</span></p>
+          <p><b>엔진</b> <span id="engine"></span></p>
+          <p><b>소리</b> <span id="via">연결 전</span></p>
+          <p><b>방식</b> <span id="modeInfo"></span></p>
+          <label class="wait-sound" for="waitSound"><input type="checkbox" id="waitSound" checked> 도구를 찾을 때 짧은 효과음(실시간 대화)</label>
+          <p class="hist-note" id="histNote">대화는 연결이 끊겨도 이어져요</p>
+          <button class="clear-hist" id="clearHistory" type="button">이 대화 지우기</button>
+          <!-- 외부 접속(ngrok) — 이 맥에서 연 화면만 열 수 있고, 닫기는 어디서나(remote.js · tunnel.py) -->
+          <div class="tunnel" id="tunnelBox" data-state="closed" hidden>
+            <p class="tunnel-head"><b>외부 접속</b> <span id="tunnelState">닫힘</span></p>
+            <div class="tunnel-open" id="tunnelOpen" hidden>
+              <img class="tunnel-qr" id="tunnelQr" alt="휴대폰으로 찍으면 열리는 QR" width="156" height="156">
+              <p class="tunnel-url" id="tunnelUrl"></p>
+              <button class="tunnel-copy" id="tunnelCopy" type="button">링크 복사</button>
+              <p class="tunnel-hint">링크(QR)에 이번 키가 들어 있어요. 닫거나 다시 열면 이 키는 더 쓰이지 않아요.</p>
+            </div>
+            <p class="tunnel-left" id="tunnelLeft" hidden></p>
+            <p class="tunnel-delegate" id="tunnelDelegate" hidden>외부에서는 일 맡기기가 꺼져 있어요(읽기 · 묻기만).</p>
+            <p class="tunnel-note" id="tunnelNote"></p>
+            <button class="tunnel-btn" id="tunnelBtn" type="button" hidden>외부 접속 열기</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="key-gate glass" id="keyGate" hidden>
+      <h2>접속 키</h2>
+      <p>이 맥의 음성 앞단을 켠 사람이 알려 준 키를 넣어 주세요. 키는 이 브라우저에만 저장됩니다.</p>
+      <form id="keyForm">
+        <input id="keyInput" type="password" autocomplete="off" placeholder="접속 키" aria-label="접속 키">
+        <button type="submit">저장</button>
+      </form>
+      <p class="err" id="keyErr" hidden></p>
+    </section>
+
+    <!-- 그림 무대 — 그림이 든 답이 오면 화면 대부분을 쓴다(stage.js). 대화는 아래(휴대폰) · 옆(PC)으로 접힌다. -->
+    <section class="stage glass" id="stage" hidden aria-label="그림 무대">
+      <div class="stage-bar">
+        <div class="stage-title" id="stageTitle"></div>
+        <!-- 도구를 찾는 동안 「찾는 중」(waitcue.js) -->
+        <span class="wait-cue wc-stage glass" role="status" aria-live="polite" data-test="wait-cue-stage" hidden><span class="wc-dot" aria-hidden="true"></span><span class="wc-text">찾는 중</span></span>
+        <div class="stage-steps" id="stageSteps" aria-label="설명 단계"></div>
+        <div class="stage-tools">
+          <button type="button" id="stageZoomOut" aria-label="축소" title="축소">−</button>
+          <button type="button" id="stageFit" aria-label="화면에 맞춤" title="화면에 맞춤">맞춤</button>
+          <button type="button" id="stageZoomIn" aria-label="확대" title="확대">+</button>
+          <!-- 「전체 화면」(말풍선 그림의 「크게 보기」와 구별) — 그림만 화면 가득(브라우저 전체 화면, 안 되면 창 가득). 다시 누르거나 Esc 로 돌아옴(stage.js) -->
+          <button type="button" id="stageBig" class="big-btn" aria-pressed="false" aria-label="전체 화면" title="전체 화면 — 그림만 화면 가득"><span class="ico" aria-hidden="true"></span><span class="lbl">전체 화면</span></button>
+          <button type="button" id="stageClose" class="close" aria-label="무대 닫기" title="닫기">✕</button>
+        </div>
+      </div>
+      <div class="stage-view" id="stageView" tabindex="0" aria-label="그림 — 끌어서 이동, 바퀴 · 두 손가락으로 확대">
+        <div class="stage-canvas" id="stageCanvas"></div>
+      </div>
+      <p class="stage-caption" id="stageCaption" aria-live="polite"></p>
+    </section>
+
+    <section class="log" aria-live="polite">
+      <div class="empty" id="empty">
+        <p class="empty-org">소프트웨어 공장</p>
+        <p class="empty-title">무엇이든 물어보세요</p>
+        <p class="hint">공장 상태 · 끝난 일 · 설계를 묻거나(「voice-front 아키텍처 어떻게 됐어?」) 일을 맡기세요. 맡기기 전에 화면에 되읽어 확인을 받습니다. Accept · 버림 같은 결정은 화면에서 합니다. 그림이 든 답은 크게 띄우고, 말하는 대목에 맞춰 그 부분을 짚어 줍니다.</p>
+        <button class="brief-empty" id="briefEmpty" type="button">주간 보고 보기</button>
+      </div>
+      <ol id="lines"></ol>
+    </section>
+
+    <!-- 아래 한 줄 — 상태 점 · 글 입력 · 마이크(눌러서 말하기 · 끊기) -->
+    <div class="dock">
+      <!-- 가상 직원 얼굴 — 켰을 때만(persona.js). 보드 · 그림을 가리지 않게 대화 칸 안에 -->
+      <section class="aj-face" id="ajFace" data-state="off" aria-label="가상 직원" hidden>
+        <div class="aj-view"></div>
+        <p class="aj-wait" role="status">얼굴을 불러오는 중이에요</p>
+        <button type="button" id="ajFaceOff" aria-label="얼굴 끄기" title="얼굴 끄기">✕</button>
+      </section>
+      <button class="aj-hush" id="ajHush" type="button" hidden>그만 읽기</button>
+      <button class="stage-reopen glass" id="stageReopen" type="button" hidden>그림 다시 열기</button>
+      <!-- 도구를 찾는 동안 「찾는 중」(waitcue.js) — 입력 줄 바로 위 -->
+      <span class="wait-cue wc-dock glass" role="status" aria-live="polite" data-test="wait-cue-dock" hidden><span class="wc-dot" aria-hidden="true"></span><span class="wc-text">찾는 중</span></span>
+      <!-- 받아쓴 글을 보내기 전 잠깐(고칠 틈) — dictation.js -->
+      <div class="dict-hint glass" id="dictHint" role="status" hidden><span id="dictHintText"></span><button type="button" id="dictHintCancel">지우기</button></div>
+      <!-- 음성 입력 방식의 안내 · 보낸 뒤 상태(dictation.js) — 「리얼타임 해석 없음 — 작업 채팅으로 바로 넘겨요(비용 0)」 → 「작업 채팅에 넘겼어요 — 답이 오면 여기 보여요」 -->
+      <p class="relay-note" id="relayNote" data-state="idle" role="status" hidden><span id="relayNoteText">리얼타임 해석 없음 — 작업 채팅으로 바로 넘겨요(비용 0)</span></p>
+      <!-- 되읽기 확인을 기다리는 동안(talkcards.js) — 되읽는 글은 소리로 나오지 않으므로 늘 보이는 자리에 -->
+      <button class="rb-bar" id="rbBar" type="button" hidden aria-label="확인을 기다리는 되읽기 — 카드로 가기"><b>확인을 기다려요</b><span class="rb-bar-text"></span><span class="rb-bar-say">맞으면 「응」</span></button>
+      <section id="mediaTray" class="glass" aria-label="첨부 자료" hidden>
+        <div id="mediaList"></div><div id="mediaNote" role="status"></div>
+      </section>
+      <form class="typebar glass" id="typeForm">
+        <!-- 연결 상태는 점(색 · 깜박임)으로만 — 글은 화면 읽기 프로그램 · 마우스 올림에만 -->
+        <div class="state" id="state" data-state="idle" title="연결 안 됨" role="status">
+          <span class="dot" aria-hidden="true"></span>
+          <span class="sr" id="stateText">연결 안 됨</span>
+        </div>
+        <input type="file" id="mediaFiles" multiple hidden accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.mov,.webm,.m4v">
+        <button type="button" id="mediaAdd" title="이미지 또는 영상 첨부 · 붙여넣기도 가능" aria-label="이미지 또는 영상 첨부" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11 11 20a6 6 0 0 1-8-8l10-10a4.3 4.3 0 0 1 6 6L9 18a2.1 2.1 0 0 1-3-3l9-9"/></svg>
+        </button>
+        <input id="typeInput" type="text" autocomplete="off" enterkeyhint="send" placeholder="글로 말하기(시끄러운 곳)" aria-label="글로 말하기" disabled>
+        <button type="submit" class="send" id="typeSend" aria-label="보내기" title="보내기" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+        </button>
+        <button class="mute" id="mute" type="button" aria-label="마이크 끄기" title="마이크 끄기" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/><path class="slash" d="M4 4l16 16"/></svg>
+        </button>
+        <!-- 음성 입력 모드의 마이크(dictation.js) — 누르고 있으면 뗄 때까지, 짧게 누르면 말이 끝날 때까지. 실시간 대화에서는 숨김 -->
+        <button class="dict" id="dictBtn" type="button" aria-pressed="false" aria-label="말하기" data-state="idle" disabled>
+          <svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+          <span class="spin" aria-hidden="true"></span>
+          <span class="label" id="dictLabel">말하기</span>
+        </button>
+        <button class="talk" id="talk" type="button" aria-pressed="false" title="눌러서 말하기">
+          <svg class="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+          <svg class="hang" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.5"/></svg>
+          <span class="label" id="talkLabel">눌러서 말하기</span>
+        </button>
+      </form>
+    </div>
+  </main>
+  <!-- 영상 팝업(유튜브 퍼가기 · youtube-nocookie) — 장부의 영상 ID 만 -->
+  <div class="video-dlg" id="videoDlg" role="dialog" aria-label="영상" hidden>
+    <div class="video-box glass">
+      <div class="video-bar">
+        <span class="video-title" id="videoTitle"></span>
+        <button type="button" id="videoBig" class="vbtn">크게</button>
+        <button type="button" id="videoClose" class="vbtn close" aria-label="영상 닫기">닫기</button>
+      </div>
+      <div class="video-frame"><iframe id="videoFrame" title="영상" src="about:blank" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    </div>
+  </div>
+  <audio id="botAudio" autoplay playsinline></audio>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -64,7 +64,7 @@ class HookBase(unittest.TestCase):
         wts = worktrees if worktrees is not None else [{
             "path": self.wt, "changes": [{"key": "board/my-change", "file": "board__my-change.jsonl", "dir": "openspec/changes/my-change"},
                                          {"key": "board/side-change", "file": "board__side-change.jsonl", "dir": "openspec/changes/side-change"}],
-            "tests": ["node dashboard/tools/test.mjs"]}]
+            "tests": ["node dashboard/tools/test.mjs", "node dashboard/tools/test-all.mjs"]}]
         with open(os.path.join(self.pdir, pe.INDEX), "w", encoding="utf-8") as f:
             json.dump({"version": 1, "worktrees": wts}, f)
 
@@ -264,6 +264,7 @@ class CommandTest(HookBase):
             ("pytest -q tools/tests", "pytest"),
             ("npm install && node ./dashboard/tools/test.mjs --shots /tmp/s", "node dashboard/tools/test.mjs"),   # repos.json 등록 명령
             ("~/.claude/tools/notes/reclock.sh run t -- npx playwright test", "npx playwright test"),
+            ("RECLOCK_LOCK=test RECLOCK_BV=16 ~/.claude/tools/notes/reclock.sh run t -- node dashboard/tools/test-all.mjs", "node dashboard/tools/test-all.mjs"),
         ]
         for cmd, label in cases:
             ev = self.run_hook(fail("Bash", {"command": cmd}, self.wt, "Exit code 1"))

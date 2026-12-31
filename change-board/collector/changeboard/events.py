@@ -59,6 +59,9 @@ from . import impactlevel   # (v1.38) 영향 수준 — impact-report(상세 보
 from . import values   # (v1.32) 비즈니스 가치 — PO 가 세 항목 점수를 정함
 from . import walls
 from . import reqledger
+from . import returns   # (2026-12-30) 검수 대기에서 받은 피드백 → 구현 중
+from . import results   # (2026-12-30) 검수 결과물
+from . import opinions   # (v1.47) 저널의 의견 · 누가 공식 피드백을 보내는지
 from . import effort   # (v1.43) 예상 시간 · 모델과 생각 깊이 — 새 요청의 고르기 · PO 가 카드에서 바꾸기
 from .sheet import TAB_EVENTS, TAB_SALES_EVENTS, _q, load_json, save_json
 
@@ -75,6 +78,7 @@ KINDS = KINDS + ("unwait",)                                                     
 KINDS = KINDS + (values.KIND,)                                                   # (v1.32 비즈니스 가치 점수)
 KINDS = KINDS + (effort.KIND,)                                                   # (v1.43 모델 · 생각 깊이 · 화면 시안 바꾸기)
 KINDS = KINDS + (impactlevel.KIND,)                                              # (v1.38 상세 영향도 보고서 만들기)
+KINDS = KINDS + opinions.KINDS                                                   # (v1.47 의견을 공식 피드백으로 · 갈래 넘기기)
 REQ_DROP = "request-drop"                                                         # (v1.40 새 요청 버리기)
 KINDS = KINDS + (REQ_DROP,)
 ROW_KEY = re.compile(r"^row:([1-9]\d{0,6})$")
@@ -157,6 +161,9 @@ NO_SALES_ROLE = "거절: 역할 없음(「역할」 탭에 sales 등을 등록�
 NO_SALES_KIND = "거절: 영업 탭은 propose · feedback 만 받음"
 RELEASED = " · 보류 풀림"                          # (v1.41) 판단 보류 중 PO 가 반려한 때 피드백 결과 뒤에
 NOT_READY = "거절: 아직 검수 대기가 아님"           # + (지금 단계)
+NOT_READY_FB = "거절: 피드백 받은 뒤 검수 요청 없음 — 작업자가 다시 검수를 요청한 뒤 Accept 다시 누르기"
+RETURNED = " · 구현 중으로 돌아감"                   # 검수 대기에서 받은 피드백 결과 뒤에
+ACCEPT_WINS = " · Accept 진행 중이라 단계는 그대로"
 # (v1.9) 마케팅 · 홍보 — 「종료」 · Accept 반영이 끝난 change 에만
 MK_STAGE = "종료"
 NO_MK_STAGE = "거절: 종료된 change 만(지금 %s)"
@@ -418,6 +425,9 @@ class Processor:
         self.events = load_json(config.events_file(), {}) or {}
         self.events.setdefault("version", 1)
         self.events.setdefault("processed", {})
+        self.returned = returns.book_of(self.events)
+        for c in changes:             # 모으는 사이 음성 검토가 적은 피드백까지 — 같은 회차의 Accept 가 고치기 전 판을 병합하지 않게
+            returns.apply(c, self.returned)
         # 한 회차 안의 재전송과 다음 회차의 재전송 모두 원래 요청 하나에 잇는다.
         # runner 가 ActionsLock 안에서 장부를 읽고 이 처리기를 실행 · 저장한다.
         self.maintenance_fps = {
@@ -440,9 +450,11 @@ class Processor:
             for fp, rec in self.events["processed"].items()
             if rec.get("siteRegistration")
         }
+        self.said = None              # (v1.47) 이 회차에 읽은 의견 장부(결과 칸을 쓸 때 한 번)
         self.local_fps = set()        # (v1.22) 이 회차의 로컬 사건 줄 지문 — 이 지문의 줄만 접속 키 주인(PO)으로 본다
         self.inbox = []
         self.machine = AcceptMachine(self.ops, repos, changes, now=self.now, log=self.log)
+        self.machine.actions = self.actions["actions"]
 
     # -- 한 회차
     def run(self, rows, local=None, sales_rows=None):
@@ -479,6 +491,9 @@ class Processor:
                 continue
             self.events["processed"][fp] = rec
         self._advance_actions(skip=started)
+        if not self.dry_run:            # (2026-12-30) 게시된 대시보드가 병합된 main 과 다르면 맞춤 — 못 해도 사건 처리는 그대로
+            from . import deploys
+            deploys.sync_dashboard(self.machine)
         writes = []
         for i, (row, fp) in enumerate(zip(sales_rows or [], sfps)):
             rec = self.events["processed"].get(fp)
@@ -501,6 +516,14 @@ class Processor:
         (v1.3) propose 줄은 link-request 로 이어졌으면 「change 만듦 — <key>」(v1.4 key 여럿은 「 · 」) · 「실패: <까닭>」."""
         if rec.get("kind") in LINKABLE:
             return linked_result(rec, self.requests.get(rec.get("fp")))
+        if rec.get("kind") == opinions.KIND and rec.get("opinion"):      # (v1.47) 의견이 지금 어디까지 왔는지
+            if self.said is None:
+                try:
+                    self.said = opinions.load()
+                except opinions.Broken:
+                    self.said = {}
+            if self.said:
+                rec["result"] = opinions.result(self.said, rec["opinion"])
         if rec.get("kind") == "accept":
             a = self.actions["actions"].get(rec.get("key"))
             if a and a.get("fp") == rec.get("fp"):
@@ -663,6 +686,9 @@ class Processor:
         elif kind_l == "answer":      # (v1.8) key = 승인 요청 번호
             if not queues.ASK_ID.match(key):
                 return self._done(rec, "모르는 번호")
+        elif kind_l == opinions.LANE:   # (v1.47) key = 의견 번호
+            if not opinions.OP_ID.match(key):
+                return self._done(rec, "모르는 번호")
         elif kind_l in QA_KINDS:      # (v1.8) key = 질문 번호
             if not queues.QA_ID.match(key):
                 return self._done(rec, "모르는 번호")
@@ -719,7 +745,15 @@ class Processor:
                 return atlas.on_event(self, rec, key)
             if kind_l in scout.KINDS:   # (v1.14) 조사
                 return scout.on_event(self, rec, kind_l, key, text, at, who, role)
+            if kind_l == opinions.SEND:
+                return self._on_opinion_send(rec, key, name, text, at, who)
+            if kind_l == opinions.LANE:
+                return self._on_opinion_lane(rec, key, text, who)
             if kind_l == "feedback":    # (v1.19) 끝난 change 의 줄에 보낸 사람이 PO 인지(po)를 싣는다
+                # (v1.47) 그 갈래를 정하는 사람의 말만 피드백, 나머지는 의견. 접속 키 주인(로컬 — 음성 · AI CTO)은 PO 라 그대로 피드백
+                lane, text = opinions.split_lane(text)
+                if sales or not (is_local or opinions.official(self.gate, who, lane, key)):
+                    return self._on_opinion(rec, key, text, lane, who, sales)
                 return self._on_feedback(rec, key, name, text, at, who)
             return getattr(self, "_on_" + kind_l)(rec, key, name, text, at)
         except Planned:
@@ -777,6 +811,8 @@ class Processor:
         # (v1.11) 「병합 실패」(열린 PR 의 충돌 · CI 실패)에서도 받는다 — 검수는 끝난 것으로 두고 상태 기계가 「blocked」 걸음에서
         # 풀리기를 기다린다(main 합치기 커밋만 더해지면 다시 검수하지 않음 · actions._pr_blocked). 검수 대기로 되돌아가지 않게.
         c = self.changes.get(key)
+        if c is not None and c.get("returned"):
+            return self._done(rec, NOT_READY_FB)
         if c is not None and c.get("stage") not in ACCEPT_STAGES:
             return self._done(rec, "%s(%s)" % (NOT_READY, c.get("stage") or "?"))
         if c is not None and c.get("stage") == "병합 실패" and not ((c.get("pr") or {}).get("state") == "OPEN"):
@@ -979,9 +1015,153 @@ class Processor:
         if po and key in self.holds["holds"] and self._can_release(key, at):
             self._release_hold(key, "반려", rec)
             result += RELEASED
+        # 검수 대기에서 받았으면 곧바로 「구현 중」 — 보류 풀기가 단계를 보므로 그 뒤에. 기록은 rec 이 아니라 장부에(바꾸기 답은 rec 의 사본을 넘긴다)
+        if c and not ended:
+            a, was = self.actions["actions"].get(key), c.get("stage")
+            busy = bool(a and a["step"] not in TERMINAL)
+            request = textutil.review_requested(gitlocal.read_text(path)) if result.startswith(feedback.RESULT_RECORD) else c.get("reviewRequest")
+            if returns.take(self.returned, c, request, at, rec.get("by"), rec.get("fp"), self.now, busy=busy):
+                result += RETURNED if was != c["stage"] else ""
+                extra["returned"] = True      # 오케스트레이터에게: 고친 뒤 검수를 다시 요청해야 검수 대기로 온다(PR 이 있어도)
+            elif busy:
+                result += ACCEPT_WINS
         if not self.dry_run:
             self._notify("feedback", key, "받음", result, text=text, path=path, **extra)
         return self._done(rec, result)
+
+    # (v1.47) 카드 · 영업 탭에서 온 의견 — 장부에만 적는다. record.md · 단계 · 보류 · inbox 는 건드리지 않는다.
+    # 기록의 종류를 opinion 으로 바꿔, 사람 통계와 재작업 셈이 피드백으로 세지 않게 한다. 보류 풀기 · 검수에서 되돌리기도 없다.
+    def _on_opinion(self, rec, key, text, lane, who, sales):
+        rec["kind"] = opinions.KIND
+        if not text.strip():
+            return self._done(rec, "실패: 의견 글이 없음")
+        try:
+            if self.dry_run:
+                self.out("  할 일: 의견 장부에 한 줄(작업은 그대로)")
+                return self._done(rec, "의견으로 받음")
+            c, short = self.changes.get(key) or {}, key.partition("/")[0]
+            with opinions.editing() as data:
+                o = next((x for x in data["items"].values() if x.get("fp") == rec["fp"]), None)      # 도중에 꺼진 회차의 줄을 두 번 적지 않게
+                if not o:
+                    name = rec["by"]
+                    o = opinions.add(data, text, self.now, key=key, post="c:" + key, src="sales" if sales else "card", u=(who or "").split("@")[0].strip().lower(),
+                                     name="영업 · %s" % name if sales else name, pick=lane, private=bool((self.repos.get(short) or {}).get("customer_private")))
+                    o["fp"] = rec["fp"]
+                    if not c:                        # 보드에서 빠진 change — AI 가 읽을 문서가 없다
+                        o.update(tries=opinions.TRIES, note="작업이 보드에서 내려가 AI가 읽을 문서가 없어요. AI 답 없이 PO나 아키텍트에게 승인을 요청했어요.")
+                rec["opinion"] = o["id"]
+                self.said = None
+                return self._done(rec, opinions.result(data, o["id"]))
+        except opinions.Broken as e:
+            return self._done(rec, "실패: %s" % e)
+
+    def _send_opinions(self, data, ops, rec, key, text, at, who, by):
+        """고른 의견들을 공식 피드백 하나로 — 그 뒤는 지금의 피드백 길 그대로. → 처리 결과 글."""
+        got = self._on_feedback(dict(rec, kind="feedback"), key, key.partition("/")[2], opinions.official_text(text, ops), at, who)["result"]
+        opinions.close(ops, opinions.SENT, by, self.now, text=text, fp=rec["fp"])
+        self.said = None
+        return got
+
+    # (v1.47) opinion-send: 글 첫 줄 `opinions=O-…,O-…`, 그 아래 권한자의 말. 의견마다 보낸 사람이 그 갈래를 정하는 사람인지 다시 본다.
+    def _on_opinion_send(self, rec, key, name, text, at, who):
+        first, _, say = (text or "").partition("\n")
+        ids = list(dict.fromkeys(x.strip() for x in first.partition("opinions=")[2].split(",") if x.strip()))
+        if not first.startswith("opinions=") or not ids or not all(opinions.OP_ID.match(x) for x in ids):
+            return self._done(rec, "실패: 의견 번호가 없음")
+        if not say.strip():
+            return self._done(rec, "실패: 작업자에게 시킬 내용이 없음")
+        mine = opinions.lanes_of(self.gate, who, key)
+        try:
+            with queues.locked(), opinions.editing() as data:
+                ops = [data["items"].get(x) for x in ids]
+                for num, o in zip(ids, ops):
+                    if not o or o["key"] != key:
+                        return self._done(rec, "실패: 모르는 의견(%s)" % num)
+                    if o["state"] == opinions.SENT and not opinions.again(o, rec["fp"]):
+                        return self._done(rec, "거절: 이미 보낸 의견(%s)" % num)
+                    lane = opinions.lane_of(o)
+                    if not (lane in mine if lane else len(mine) == len(opinions.LANES)):
+                        return self._done(rec, "거절: %s" % ("%s 의견은 %s 만 보낼 수 있음(%s)" % (
+                            opinions.LANES[lane], roles.ROLE_KO[opinions.need_of(self.gate, lane, key)], num) if lane else "갈래가 아직 정해지지 않음(%s)" % num))
+                if self.dry_run:
+                    self.out("  할 일: 의견 %d개를 공식 피드백으로" % len(ops))
+                    return self._done(rec, "공식 피드백으로 보냄")
+                by, asks = self.gate.name_of(who), queues.load(queues.ASKS)
+                for o in ops:
+                    opinions.leave(data, asks, o, self.now, "%s 이(가) 공식 피드백으로 보냄" % by)
+                got = self._send_opinions(data, ops, rec, key, say.strip(), at, who, by)
+                queues.save(queues.ASKS, asks)
+        except opinions.Broken as e:
+            return self._done(rec, "실패: %s" % e)
+        return self._done(rec, "공식 피드백으로 보냄 — 의견 %d개 · %s" % (len(ops), got))
+
+    # (v1.47) opinion-lane: 지금 그 의견을 정하는 사람이 다른 갈래로 넘긴다 — 기다리던 승인 요청에서 빠져 새로 정할 사람에게 다시 올라간다.
+    def _on_opinion_lane(self, rec, key, text, who):
+        to = opinions.LANE_TOKENS.get((text or "").strip())
+        if not to:
+            return self._done(rec, "실패: 갈래 낱말이 없음(lane=spec · arch)")
+        try:
+            with queues.locked(), opinions.editing() as data:
+                o = data["items"].get(key)
+                if not o:
+                    return self._done(rec, NO_NUMBER)
+                lane = opinions.lane_of(o)
+                if lane == to:
+                    return self._done(rec, "그대로 — 이미 %s 의견" % opinions.LANES[to])
+                if o["state"] not in (opinions.ASK, opinions.OWN):
+                    return self._done(rec, "거절: 넘길 수 없는 의견(%s)" % opinions.STATE_KO[o["state"]])
+                if lane not in opinions.lanes_of(self.gate, who, o["key"]):
+                    return self._done(rec, "거절: %s 의견은 %s 만 넘길 수 있음" % (opinions.LANES.get(lane, "이"), roles.ROLE_KO[opinions.need_of(self.gate, lane, o["key"])]))
+                if not self.dry_run:
+                    asks = queues.load(queues.ASKS)
+                    opinions.leave(data, asks, o, self.now, "%s 의견으로 넘김" % opinions.LANES[to])
+                    o.update(hand=to, handBy=self.gate.name_of(who), state=opinions.NEW, same="")
+                    queues.save(queues.ASKS, asks)
+        except opinions.Broken as e:
+            return self._done(rec, "실패: %s" % e)
+        return self._done(rec, "%s 의견으로 넘김" % opinions.LANES[to])
+
+    # (v1.47) 의견에서 온 승인 요청의 답 — 승인이면 답한 사람이 본 의견들(`seen=`)을 공식 피드백으로, 거절이면 까닭을 의견 낸 사람에게.
+    # 승인하는 사이에 더 모인 의견은 섞지 않는다: 본 적 없는 말이 승인된 것이 되지 않게, 새 승인 요청으로 다시 올라간다.
+    def _on_opinion_answer(self, rec, asks, item, dec, body, by, at, who):
+        if dec == "의견":
+            return self._done(rec, "거절: 의견에서 온 요청은 승인 · 거절로만 답함")
+        first, _, rest = body.partition("\n")
+        seen = None
+        if first.startswith("seen="):
+            seen, body = [x.strip() for x in first[len("seen="):].split(",")], rest.strip()
+        if dec == "승인" and not seen:
+            return self._done(rec, "거절: 화면을 새로 고친 뒤 의견을 보고 다시 승인해 주세요")
+        if dec == "거절" and not body:
+            return self._done(rec, NO_REASON)
+        with opinions.editing() as data:
+            ops = opinions.in_ask(data, item["id"]) + [o for o in data["items"].values() if o.get("ask") == item["id"] and opinions.again(o, rec["fp"])]      # 뒤엣것 = 처리하다 꺼진 줄이 다시 옴
+            mine = [o for o in ops if o["id"] in seen] if seen else ops
+            if not mine:
+                return self._done(rec, "거절: 본 의견이 이 요청에 없음 — 새로 고친 뒤 다시")
+            if self.dry_run:
+                self.out("  할 일: 의견 %d개 %s" % (len(mine), dec))
+                return self._done(rec, dec)
+            if dec == "승인":
+                got = self._send_opinions(data, mine, rec, item["change"], body, at, who, by.partition(" · ")[2] or by)
+            else:
+                opinions.close(mine, opinions.NO, by.partition(" · ")[2] or by, self.now, why=opinions.clean(body, 2000), fp=rec["fp"])
+                got = "의견을 낸 사람에게 까닭을 보임"
+            for o in ops:
+                if o not in mine:
+                    o.update(state=opinions.NEW, ask="", same="")
+            item.update(opinions=[opinions.shown(o) for o in mine], fp=rec["fp"])
+            queues.apply_answer(item, dec, body, by, "dashboard", at or iso(self.now))
+            item.update(handled=queues.HANDLE_DONE, result=got, handledAt=iso(self.now))
+            queues.save(queues.ASKS, asks)
+            self.said = None
+        c = self.changes.get(item["change"]) or {}
+        if c and c.get("stage") not in END_STAGES:
+            try:
+                queues.write_record_line((c.get("where") or {}).get("worktree"), item["change"], queues.ask_record_line(item), once=True)
+            except OSError as e:
+                self.log("승인 요청 %s: record.md 에 쓰지 못함(%s)" % (item["id"], type(e).__name__))
+        return self._done(rec, "%s · %s" % (queues.answer_result(item), got))
 
     # (v1.8) research: 추가 연구 · 기술 검증 요청(우려 · 질문 글 필수, 첨부는 propose 와 같은 꼴) → record.md 「## 연구」 절에
     # `- 연구 요청 · <시각> · <역할> · <글 첫 줄>`(커밋하지 않음) + inbox 한 줄(오케스트레이터가 tech-spike 로 에이전트를 띄운다).
@@ -1022,8 +1202,9 @@ class Processor:
         stage = c.get("stage") or "?"
         if stage not in VIDEO_STAGES:
             return self._done(rec, NO_VIDEO_STAGE % stage)
-        if c.get("videos"):
-            return self._done(rec, HAS_VIDEO % len(c["videos"]))
+        have = results.videos(c)             # 유튜브 · 드라이브
+        if have:
+            return self._done(rec, HAS_VIDEO % len(have))
         vr = c.get("videoReq") or {}
         if vr.get("state") in (textutil.VIDEO_REQUESTED, textutil.VIDEO_RUNNING):
             return self._done(rec, VIDEO_BUSY % (vr["state"], vr.get("at") or "?"))
@@ -1383,12 +1564,17 @@ class Processor:
             if not item:
                 return self._done(rec, NO_NUMBER)
             refusal = queues.answer_refusal(item)
-            if refusal:
+            if refusal and not (item.get("origin") == opinions.ORIGIN and item.get("fp") == rec["fp"]):      # (v1.47) 처리하다 꺼진 줄이 다시 온 것은 마저 한다
                 return self._done(rec, refusal)
             err, role = self._ask_check(rec, item, who)
             if err:
                 return self._done(rec, err)
             by = "%s · %s" % (roles.ROLE_KO.get(role, role), self.gate.name_of(who))
+            if item.get("origin") == opinions.ORIGIN:      # (v1.47) 작업자에게 답을 전하지 않고, 승인을 피드백으로 바꾼다
+                try:
+                    return self._on_opinion_answer(rec, data, item, dec, body, by, at, who)
+                except opinions.Broken as e:
+                    return self._done(rec, "실패: %s" % e)
             if self.dry_run:
                 self.out("  할 일: asks.json %s → %s · inbox answer 한 줄%s" % (
                     key, dec, " · record.md 「## 승인 요청」 한 줄" if item.get("change") else ""))
@@ -1421,6 +1607,8 @@ class Processor:
             if err:
                 return self._done(rec, err)
             by = "%s · %s" % (roles.ROLE_KO.get(role, role), self.gate.name_of(who))
+            if item.get("origin") == opinions.ORIGIN:
+                return self._done(rec, "거절: 의견에서 온 요청은 승인 · 거절로만 답함")
             auto = item.get("via") == "auto"
             refusal = queues.answer_refusal(item)
             if verb == "wait":
@@ -1546,6 +1734,9 @@ class Processor:
             data.setdefault("version", 1)
             data["requests"] = self.requests
             save_json(config.requests_file(), data)
+        returns.prune(self.returned, self.change_list, self.now, config.KEEP_DAYS * 86400)
+        if not self.returned:
+            self.events.pop(returns.FIELD, None)
         save_json(config.events_file(), self.events)
         keep = self.now - config.HOLD_RELEASED_KEEP_DAYS * 86400
         self.holds["released"] = {k: v for k, v in self.holds["released"].items() if (to_epoch(v) or 0) >= keep}

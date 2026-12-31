@@ -409,7 +409,7 @@ class RoundTripTest(ProcessorBase):
         self.assertEqual(self.stage(), "proposal 검토")
         info = dict((r[0], r[1]) for r in self.client.grid(TAB_INFO)[1:])
         self.assertEqual(info["등록 저장소"], "board")
-        self.assertEqual(info["약속 판"], "1.44")
+        self.assertEqual(info["약속 판"], "1.47")
         self.assertEqual(info["단계별 수"], "proposal 검토 1")
         self.client.append_event("2026-12-05T21:01:00+09:00", "po@example.invalid", "board", "propose",
                                  propose_text("새 기능", "plan"))

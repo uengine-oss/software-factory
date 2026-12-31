@@ -349,12 +349,13 @@ def plan_history(events):
     return out
 
 
-def plan_summary(events, moves, stage, now_ts, tasks_now=None):
+def plan_summary(events, moves, stage, now_ts, tasks_now=None, since=None):
     """「계획」 요약. events = 문서 줄까지 모두, moves = 에이전트의 움직임만, tasks_now = 지금 tasks.md 의 항목들."""
     hist = plan_history(events)
     said = [h for h in hist if h["kind"] in ("plan", "change")]
-    now = next((h for h in reversed(said) if h["kind"] == "plan"), said[-1] if said else None)
-    after = [h for h in hist if h is not now and (not now or h["ts"] >= now["ts"])]
+    fresh = [h for h in said if h["ts"] >= (since or 0)]
+    now = next((h for h in reversed(fresh) if h["kind"] == "plan"), fresh[-1] if fresh else None)
+    after = [h for h in hist if h is not now and h["ts"] >= (now["ts"] if now else since or 0)]
     last = next((h for h in reversed(after) if h["kind"] in ("change", "blocked", "question")), after[-1] if after else None)
     left = None
     todo = next((e for e in reversed(moves) if "items" in e), None)
@@ -364,8 +365,9 @@ def plan_summary(events, moves, stage, now_ts, tasks_now=None):
             left = {"from": src, "done": len(items) - len(rest), "total": len(items), "next": textutil.mask(_names([t for _, t in rest], 2))}
             break
     state = "said" if said else None
-    if not said and stage == IMPL and moves:
-        state = "missing" if now_ts - moves[0]["ts"] >= config.PROGRESS_PLAN_SEC else "early"
+    first = next((m for m in moves if m["ts"] >= (since or 0)), None)
+    if not said and stage == IMPL and first:
+        state = "missing" if now_ts - first["ts"] >= config.PROGRESS_PLAN_SEC else "early"
     if not (state or hist or left):
         return None
     rep = [h for h in hist if h["kind"] not in ("list", "doc")][-config.PROGRESS_PLAN_REPORTS:]
@@ -373,7 +375,7 @@ def plan_summary(events, moves, stage, now_ts, tasks_now=None):
         rep = [now] + rep[1:]
     keep = sorted(rep + [h for h in hist if h["kind"] in ("list", "doc")][-config.PROGRESS_PLAN_TRACES:], key=lambda h: h["ts"])
     pub = lambda h: dict({"at": _iso(h["ts"]), "kind": h["kind"], "text": h["text"], "why": h["why"]}, **({"ask": h["ask"]} if h.get("ask") else {})) if h else None
-    return {"state": state, "since": _iso(moves[0]["ts"]) if moves else None, "now": pub(now), "last": pub(last), "left": left,
+    return {"state": state, "since": _iso(first["ts"]) if first else None, "now": pub(now), "last": pub(last), "left": left,
             "history": [pub(h) for h in keep], "dropped": len(hist) - len(keep)}
 
 
@@ -454,13 +456,14 @@ def watch_docs(c, rows, events, now, path):
     return new
 
 
-def summarize(events, stage, now, up=None, commit=None, tasks=None, tasks_now=None):
+def summarize(events, stage, now, up=None, commit=None, tasks=None, tasks_now=None, since=None):
     """진행 줄들 → 요약. up = 그 change 의 올린 사진 기록(uploads.json 한 항목), commit = 가지의 마지막 커밋 {at, subject},
-    tasks = tasks.md (체크, 전체), tasks_now = 그 항목들. 줄이 없으면 구현 중일 때만 아는 것(커밋 · 체크)을 담은 요약(lastAt = None), 아니면 None."""
+    tasks = tasks.md (체크, 전체), tasks_now = 그 항목들, since = 피드백으로 구현 중에 돌아간 때(그 전의 일은 「지금」 · 「계획」이 아니고, 멈춘 듯도 그때부터 센다).
+    줄이 없으면 구현 중일 때만 아는 것(커밋 · 체크)을 담은 요약(lastAt = None), 아니면 None."""
     known = {"commit": {"at": commit["at"], "subject": textutil.mask(commit["subject"])[:SUBJECT_MAX]} if commit else None,
              "tasks": {"done": tasks[0], "total": tasks[1]} if tasks and tasks[1] else None}
     every, events = events, [e for e in events if e.get("tool") != DOC]     # 수집기가 적은 문서 줄은 에이전트의 움직임이 아니다
-    known["plan"] = plan_summary(every, events, stage, now, tasks_now)
+    known["plan"] = plan_summary(every, events, stage, now, tasks_now, since)
     if not events:
         if stage != IMPL:
             return None
@@ -486,10 +489,10 @@ def summarize(events, stage, now, up=None, commit=None, tasks=None, tasks_now=No
     if up.get("thumb") and files.get(up["thumb"], {}).get("id"):
         f = files[up["thumb"]]
         thumb = {"id": f["id"], "name": up["thumb"], "at": _iso(f.get("ts") or f.get("at"))}
-    stale = stage == IMPL and now - last["ts"] >= config.PROGRESS_STALE_SEC
+    stale = stage == IMPL and now - max(last["ts"], since or 0) >= config.PROGRESS_STALE_SEC
     out = {
         "lastAt": _iso(last["ts"]), "lastTool": last.get("tool"), "events": len(events),
-        "now": current(events), "recent": timeline(events, config.PROGRESS_RECENT), "test": test,
+        "now": current([e for e in events if e["ts"] >= (since or 0)]), "recent": timeline(events, config.PROGRESS_RECENT), "test": test,
         "media": {"count": len(media), "images": sum(1 for m in media if m.lower().endswith(IMAGE_EXT)),
                   "uploaded": len([k for k in files if files[k].get("id")]), "latest": latest,
                   "folder": up.get("folder") or None},
@@ -720,10 +723,10 @@ def start_uploads(changes, events_by_key, now, log, pdir=None, runner=None, spaw
     return max(n, 0)
 
 
-def _spawn_worker(pdir):
-    """일꾼을 새 세션으로 띄운다 — 수집기(launchd 작업)가 끝나도 함께 죽지 않게. 출력은 진행 폴더의 uploads.log."""
-    script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "progress_upload.py")
-    logp = os.path.join(pdir, UPLOAD_LOG)
+def _spawn_worker(pdir, name="progress_upload.py", log=UPLOAD_LOG):
+    """일꾼을 새 세션으로 띄운다 — 수집기(launchd 작업)가 끝나도 함께 죽지 않게. 출력은 진행 폴더의 log(uploads.log · previews.log)."""
+    script = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), name)
+    logp = os.path.join(pdir, log)
     try:
         if os.path.getsize(logp) > 256 * 1024:
             with open(logp, "rb") as f:
@@ -810,7 +813,8 @@ def cycle(changes, repos, now, log, upload=False, pdir=None, runner=None, spawn=
         if c.get("stage") not in SKIP_STAGES:
             c["progress"] = summarize(evs or [], c.get("stage"), now, ups.get(c["key"]),
                                       (c.get("where") or {}).get("lastCommit"), (c.get("docs") or {}).get("tasks"),
-                                      tasks_items(next((r[2] for r in (docs or {}).get(c["key"]) or () if r[1] == "tasks"), None)))
+                                      tasks_items(next((r[2] for r in (docs or {}).get(c["key"]) or () if r[1] == "tasks"), None)),
+                                      since=_epoch((c.get("returned") or {}).get("at")))
     try:
         prune(changes, now, pdir)
     except OSError as e:

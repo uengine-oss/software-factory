@@ -1,0 +1,9 @@
+#!/bin/bash
+# 코드 · 스펙 그래프 명령줄(tools/code-graph) — 오케스트레이터 · 채팅이 질문에 근거를 붙일 때 쓴다.
+#   voice/bin/code-graph find "습관 저장하는 데" [--context notes/<change>] [--md] [--diagram]
+#   voice/bin/code-graph query <파일 | 함수 | 테이블 | change> [--rel specs,code,deps,callers,tables,users,fk,cross] [--md]
+#   voice/bin/code-graph gaps [--repo notes] [--md]
+#   답할 때: voice/bin/code-graph find "<질문>" --md --diagram > /tmp/cg.md; voice/bin/say "<한두 문장>" --md /tmp/cg.md --ref V-…
+# 처음이면 먼저 `python3 tools/code-graph/install.py`(그래프 만들기). 자세한 쓰임은 tools/code-graph/README.md.
+HERE="$(cd "$(dirname "$0")/../.." && pwd)"
+exec python3 "$HERE/tools/code-graph/bin/code-graph" "$@"

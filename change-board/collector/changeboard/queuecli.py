@@ -9,7 +9,7 @@ import os
 import sys
 import time
 
-from . import feedback, questions, queues
+from . import events, feedback, questions, queues, returns
 from .core import iso
 
 ASK_EPILOG = """본문 견본(네 줄 — 마크다운):
@@ -134,7 +134,7 @@ def _ask_parser():
     p.add_argument("--role", default="PO", help="답할 역할: PO(기본) · UI/UX · 아키텍트")
     p.add_argument("--from", dest="source", default=queues.DEFAULT_FROM, help="올린 쪽(역할 이름 — 계정 이름은 쓰지 않음, 기본 오케스트레이터)")
     p.add_argument("--qa", help="(v1.9) 걸린 질문 큐 항목(Q-MMDD-NN — 마케팅 미리 보기 승인) — 대시보드에서 그 홍보가 「미리 보기」로 보임")
-    p.add_argument("--private", action="store_true", help="걸린 change 의 record.md 에는 번호만 남긴다(제목 · 안 · 답 글은 보드에만) — 공개 저장소의 보안 물음")
+    p.add_argument("--private", action="store_true", help="걸린 change 의 record.md 에는 번호만 남긴다(제목 · 안 · 답 글은 보드에만) — 공개 저장소의 보안 물음 · 고객에게 비공개인 물음. 대시보드의 저널에도 싣지 않는다")
     questions.add_args(p)
     p = sub.add_parser("list", help="번호 · 답 · 처리 · 제목")
     p.add_argument("--open", action="store_true", help="답 기다림 · 답을 받고 아직 처리 대기만")
@@ -253,6 +253,8 @@ def _ask(r, argv):
             refusal = queues.answer_refusal(item)
             if refusal:
                 raise Fail(3, refusal)
+            if item.get("origin") == "opinion":      # (v1.47) 권한자의 승인을 도구가 대신 적지 못하게 — 답한 사람을 시트 계정으로 확인한다
+                raise Fail(3, "의견에서 온 승인 요청은 권한자가 대시보드에서 답함")
             if dec == queues.PICKED:
                 questions.choose(item, _picks(a, item, text), text, "채팅", "chat", iso(r.t()))
             else:
@@ -284,7 +286,7 @@ def _ask(r, argv):
     if a.cmd == "change":
         text = (a.text or "").strip()
         _refuse(text)
-        with queues.locked():
+        with events.ActionsLock(), queues.locked():     # 차례는 수집기와 같게(ActionsLock 먼저)
             data = queues.load(queues.ASKS)
             item = data["items"].get(num)
             if not item:
@@ -298,8 +300,13 @@ def _ask(r, argv):
             stage = snap.get("stage")
             path, result, add = feedback.plan(key, key.partition("/")[2], (snap.get("where") or {}).get("worktree"), say, iso(r.t()),
                                               ended_stage=stage if stage in feedback.END_STAGES else None)
+            extra = {}
+            if snap and stage not in feedback.END_STAGES and returns.take_direct(
+                    snap, path, result != feedback.RESULT_RECORD, iso(r.t()), "채팅", "%s#%d" % (num, len(item["changed"])), r.t()):
+                extra["returned"] = True
+                result += events.RETURNED if stage != snap["stage"] else ""
             feedback.append(path, add)
-            queues.append_inbox([{"at": iso(r.t()), "kind": "feedback", "key": key, "status": "받음", "result": result, "text": say, "path": path, "via": "chat"}])
+            queues.append_inbox([dict({"at": iso(r.t()), "kind": "feedback", "key": key, "status": "받음", "result": result, "text": say, "path": path, "via": "chat"}, **extra)])
             queues.save(queues.ASKS, data)          # 피드백을 보낸 뒤에 — 사이에 꺼지면 다시 부르면 된다
         r.out("바꿈 — %s" % item["title"])
         r.kick()
@@ -337,6 +344,8 @@ def _ask(r, argv):
             raise Fail(3, "모르는 번호: %s" % num)
         if item.get("answer") != queues.WAIT:
             raise Fail(3, "답을 기다리는 요청만 취소함(지금: %s)" % item.get("answer"))
+        if item.get("origin") == "opinion":
+            raise Fail(3, "의견에서 온 승인 요청은 권한자가 답해야 닫힘 — 도구로 취소하지 않음")
         item.update(answer=queues.CANCELLED, handled=queues.HANDLE_NONE, result="취소: " + reason, handledAt=iso(r.t()))
         queues.save(queues.ASKS, data)
     r.out("%s 취소" % num)

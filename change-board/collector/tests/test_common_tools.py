@@ -1,4 +1,4 @@
-"""(v1.35) change 도구(.claude/tools/change) — 검증의 원칙 판정 · 구현 전 확인 관문 · Spec Kit 꼴 archive 미리 보기 · (v1.36) 기존 설계 관문 · (v1.37) 영향 수준 관문.
+"""(v1.35) change 도구(.claude/tools/change) — 검증의 원칙 판정 · 구현 전 확인 관문 · Spec Kit 꼴 archive 미리 보기 · (v1.36) 기존 설계 관문 · (v1.37) 영향 수준 관문 · (2026-12-30) 검수 결과물 관문.
 
 임시 사본으로 시험한다. 모델은 가짜 명령으로 바꾼다."""
 import json
@@ -105,7 +105,13 @@ class CommonToolsTest(unittest.TestCase):
         with open(self.prompt, encoding="utf-8") as f:
             return f.read()
 
-    def review(self, *more):
+    def review(self, *more, results=True):
+        rec = os.path.join(self.ch, "record.md")
+        if results:                                                 # 다른 관문을 보는 시험이 결과물 관문에 걸리지 않게
+            with open(rec, "a+", encoding="utf-8") as f:
+                f.seek(0)
+                if "결과물 없음" not in f.read():
+                    f.write("\n## 결과물\n\n- 결과물 없음 · 시험이라 보여 줄 것이 없다\n")
         p = subprocess.run([H.BASH, os.path.join(self.tools, "review-request.sh"), self.ch, *more], env=self.osenv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
         self.out = p.stdout + p.stderr
         return p.returncode
@@ -207,6 +213,25 @@ class CommonToolsTest(unittest.TestCase):
         H.write(os.path.join(self.ch, "record.md"), "# 기록\n\n## 영향 수준\n\n- 실제 · 2026-12-05 20:00 · 코드 안 · 함수만 고침\n")
         self.assertEqual(self.review(), 0, self.out)
         self.assertIn("영향 수준: 코드 안 — 함수만 고침", self.out)
+
+    def test_results_gate(self):
+        """(2026-12-30) 검수자가 열어 볼 결과물도 없는 까닭도 없으면 적는 법을 보이며 거절한다. 검수 요청 줄은 쓰지 않는다."""
+        rec = os.path.join(self.ch, "record.md")
+        def read():
+            with open(rec, encoding="utf-8") as f:
+                return f.read()
+        self.assertEqual(self.check(self.OK + "| P3 | 지킴 | 코드 | - |"), 0)
+        self.assertEqual(self.review(results=False), 4)
+        for s in ("검수 요청 거절 — 검수자가 열어 볼 결과물이 record.md 에 없습니다", "- 결과물 없음 · <까닭>"):
+            self.assertIn(s, self.out)
+        self.assertNotIn("## 검수 요청", read())
+        H.write(rec, read() + "\n## 영상\n\n- 데모: https://youtu.be/firstVideo1\n")
+        self.assertEqual(self.review(results=False), 0, self.out)
+        self.assertIn("결과물: 영상 1", self.out)
+        H.write(rec, "# 기록\n")
+        self.assertEqual(self.review("--clear", results=False), 0, "거두는 일은 막지 않는다")
+        self.osenv["CHANGEBOARD_ROOT"] = self.env.root              # 도구가 없는 맥에서는 보지 않는다
+        self.assertEqual(self.review(results=False), 0, self.out)
 
     @unittest.skipUnless(shutil.which("openspec"), "openspec CLI 없음")
     def test_new_change_leaves_pending_line(self):

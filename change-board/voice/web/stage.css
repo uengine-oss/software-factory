@@ -1,0 +1,144 @@
+/* 그림 무대(stage.js) · 실시간 포커스(focus.js) — 무대가 열리면 .app.staged:
+   PC(1000px 넘음) 무대 왼쪽 크게 · 대화는 오른쪽 기둥으로, 좁은 화면(휴대폰) 무대 위 · 대화 아래로 접힌다. */
+:root { --focus: #005ad7; --focus-glow: rgba(0 90 215 / .55); }
+:root[data-theme="dark"] { --focus: #8cc4ff; --focus-glow: rgba(140 196 255 / .6); }
+
+.stage { grid-area: stage; display: flex; flex-direction: column; min-height: 0; margin: 4px 16px 8px; border-radius: 24px; overflow: hidden;
+  box-shadow: var(--shadow-card); animation: stage-in .4s var(--spring) both; }
+/* 무대가 열릴 때 칸반 자리가 한 프레임이라도 하늘만 남지 않게 — 투명에서 시작하지 않는다(12-20 깜빡임) */
+@keyframes stage-in { from { opacity: .72; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.stage[hidden] { display: none; }
+.app.staged { grid-template-rows: auto auto minmax(0, 64fr) minmax(0, 36fr) auto; grid-template-areas: "top" "gate" "stage" "log" "dock"; }
+.app.staged .log { padding-top: 2px; }
+.app.staged .empty { display: none; }
+@media (min-width: 1000px) {
+  .app.staged { grid-template-columns: minmax(0, 1fr) minmax(340px, 30%); grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "gate gate" "stage log" "dock dock"; }
+  .app.staged .stage { margin: 4px 0 8px 20px; }
+  .app.staged .log { padding: 4px 20px 12px 14px; }
+  .app.staged .line { max-width: 94%; font-size: 15px; }
+}
+
+.stage-bar { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 10px 8px 18px; }
+.stage-title { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stage-steps { flex: none; display: flex; gap: 5px; }
+.stage-dot { width: 26px; height: 26px; border: 0; border-radius: 9999px; background: var(--chip); color: var(--muted); font-size: 12px; font-weight: 600; cursor: pointer;
+  transition: background-color .3s, color .3s, transform .3s var(--spring); }
+.stage-dot.done { color: var(--ink); }
+.stage-dot.on { background: var(--focus); color: #fff; transform: scale(1.12); }
+:root[data-theme="dark"] .stage-dot.on { color: #0b1026; }
+.stage-tools { flex: none; display: flex; gap: 4px; }
+.stage-tools button { height: 32px; min-width: 32px; padding: 0 10px; border: 0; border-radius: 9999px; background: var(--chip); color: var(--ink); cursor: pointer; font-size: 14px; }
+.stage-tools .close { background: var(--dark-btn); color: var(--dark-btn-ink); }
+
+.stage-view { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; touch-action: none; cursor: grab; outline: none;
+  background: rgba(255 255 255 / .38); margin: 0 10px; border-radius: 18px; }
+:root[data-theme="dark"] .stage-view { background: rgba(11 16 38 / .55); }
+.stage-view:active { cursor: grabbing; }
+.stage-view:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+.stage-canvas { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
+.stage-canvas.glide { transition: transform .75s cubic-bezier(.22, .8, .25, 1); }
+.stage-canvas svg { display: block; }
+.stage-canvas pre { margin: 16px; white-space: pre-wrap; }
+
+.stage-caption { flex: none; margin: 0; min-height: 46px; padding: 10px 18px 12px; font-size: 15.5px; line-height: 1.5; color: var(--ink); }
+.stage-caption:empty { min-height: 10px; padding: 0; }
+.stage-caption[data-step]::before { content: attr(data-step); display: inline-block; margin-right: 10px; padding: 1px 9px; border-radius: 9999px;
+  background: var(--focus); color: #fff; font-size: 12px; font-weight: 700; vertical-align: 1px; }
+:root[data-theme="dark"] .stage-caption[data-step]::before { color: #0b1026; }
+
+.stage-reopen { position: absolute; left: 50%; top: -38px; translate: -50% 0; height: 34px; padding: 0 16px; border: 0; border-radius: 9999px;
+  font-size: 13.5px; font-weight: 500; color: var(--ink); cursor: pointer; box-shadow: var(--shadow-card); z-index: 2; }
+.stage-reopen[hidden] { display: none; }
+.app:has(#stageReopen:not([hidden])) .log { padding-bottom: 52px; scroll-padding-bottom: 52px; } /* 「그림 다시 열기」가 마지막 말풍선을 가리지 않게 */
+.stage-reopen.pulse-once { animation: reopen-pop .9s var(--spring) both; }
+@keyframes reopen-pop { 0% { transform: scale(.9); opacity: 0; } 60% { transform: scale(1.06); opacity: 1; } 100% { transform: none; } }
+
+/* ---- 실시간 포커스: 짚지 않은 요소는 그대로(흐리게 하지 않음) · 테두리 맥박 · 간선 흐름 ---- */
+.stage svg g.node.vf-on { animation: vf-pulse 1.6s ease-in-out infinite; }
+.stage svg g.node.vf-on :is(rect, polygon, circle, ellipse, path) { stroke: var(--focus) !important; stroke-width: 3.5px !important; }
+.stage svg g.cluster.vf-on > rect { stroke: var(--focus) !important; stroke-width: 2.5px !important; stroke-dasharray: 6 4; }
+.stage svg :is(path, line).vf-on, .stage svg .vf-on > path { stroke: var(--focus) !important; stroke-width: 2.6px !important; }
+.stage svg .vf-flow:not(g.message), .stage svg .vf-on:is(.messageLine0, .messageLine1) { stroke-dasharray: 9 7; animation: vf-flow .9s linear infinite; }
+.stage svg text.messageText.vf-on { fill: var(--focus) !important; font-weight: 700; }
+/* 순서도(V-1219-08 — 「각 참여자 · 흐름 연결선을 잘 보여 주지 못했어」): 메시지는 선 · 화살촉 · 글을 강조색으로, 선만 흐르게(화살촉은 그대로),
+   참여자는 위 · 아래 상자 테두리와 세로줄을 강조색으로 */
+.stage svg g.message.vf-on :is(line, path) { stroke: var(--focus) !important; stroke-width: 2.8px !important; stroke-dasharray: 9 7; animation: vf-flow .9s linear infinite; }
+.stage svg g.message.vf-on polygon { fill: var(--focus) !important; stroke: var(--focus) !important; }
+.stage svg g.message.vf-on text.messageText { fill: var(--focus) !important; font-weight: 700; }
+.stage svg :is(g.participant, g.actor-top, g.actor-bottom).vf-on :is(rect, path, polygon, circle, ellipse) { stroke: var(--focus) !important; stroke-width: 3px !important; }
+.stage svg :is(g.actor-top, g.actor-bottom).vf-on { animation: vf-pulse 1.6s ease-in-out infinite; }
+.stage svg line.actor-line.vf-on { stroke: var(--focus) !important; stroke-width: 2px !important; }
+.stage svg g.edgeLabel.vf-on { animation: vf-pulse 1.6s ease-in-out infinite; }
+@keyframes vf-pulse { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 12px var(--focus-glow)); } }
+@keyframes vf-flow { to { stroke-dashoffset: -32; } }
+@media (prefers-reduced-motion: reduce) {
+  .stage svg g.node.vf-on, .stage svg g.edgeLabel.vf-on, .stage svg .vf-flow, .stage svg g.message.vf-on :is(line, path),
+  .stage svg :is(g.actor-top, g.actor-bottom).vf-on { animation: none; }
+  .stage-canvas.glide { transition: none; }
+}
+
+@media (max-width: 640px) {
+  .stage { margin: 2px 10px 6px; border-radius: 20px; }
+  .stage-bar { padding: 8px 8px 6px 14px; gap: 6px; }
+  .stage-title { font-size: 13.5px; }
+  .stage-dot { width: 22px; height: 22px; font-size: 11px; }
+  #stageZoomIn, #stageZoomOut { display: none; }
+  .stage-view { margin: 0 6px; border-radius: 14px; }
+  .stage-caption { font-size: 14px; padding: 8px 12px 10px; min-height: 40px; }
+}
+
+/* ---- 전체 화면 보기(V-1219-11 — stage.js enterBig): 머리 · 대화 · 입력 줄을 걷고 그림만 화면 가득 ----
+   무대 머리(제목 · 단계 점 · 확대 단추)는 남기고, 지금 단계의 말은 아래 작은 자막, 오른쪽 아래는 작은 단추 묶음(상태 점 · 마이크 끄기 ·
+   말하기/끊기 — 아래 줄을 줄인 것). 브라우저 전체 화면이든 창 가득이든 같은 틀이다. */
+.stage-tools .big-btn { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+/* 그림(아이콘)은 CSS 가림막으로 — 무대 안의 <svg> 는 그림(Mermaid) 하나뿐이게(시험 · 다른 화면이 「#stage svg」로 그림을 찾음) */
+.big-btn .ico { flex: none; width: 16px; height: 16px; background: currentColor;
+  -webkit-mask: var(--ico-in) center / contain no-repeat; mask: var(--ico-in) center / contain no-repeat;
+  --ico-in: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'/%3E%3C/svg%3E");
+  --ico-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5'/%3E%3C/svg%3E"); }
+.big-btn[aria-pressed="true"] .ico { -webkit-mask-image: var(--ico-out); mask-image: var(--ico-out); }
+/* .app.app — boardpanel.css(뒤에 읽힘)의 .app.has-board.staged 배치보다 앞서게(main 합치기 12-20) */
+.app.app.staged.stage-big { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); grid-template-areas: "stage"; padding: 0; }
+.app.stage-big > :is(.key-gate, .log) { display: none; }
+.app.app.app.stage-big :is(.bp, .bp-tabs) { display: none; } /* 늘 보이는 칸반 · 휴대폰 「보드 · 대화」 탭(boardpanel) */
+/* 머리는 걷되 「외부 열림」 보안 표시(remote.js — 외부 접속이 열려 있는 동안)는 남긴다: 오른쪽 아래 작은 단추 묶음 왼쪽. 누르면 정보 메뉴가 그 위에 뜬다.
+   제목 · 비용 칩 · 「i」 · 밤 테마 단추는 전체 화면 보기 동안 숨김(돌아오면 그대로) */
+.app.stage-big > .top { position: fixed; z-index: 21; right: calc(136px + env(safe-area-inset-right)); bottom: calc(13px + env(safe-area-inset-bottom));
+  padding: 0; pointer-events: none; }
+.app.stage-big > .top :is(.brand, #costChip, #infoBtn, #theme, #costPop, #modeSwitch) { display: none; }
+.app.stage-big #tunnelBadge { pointer-events: auto; }
+.app.stage-big #infoPop { position: fixed; top: auto; right: calc(10px + env(safe-area-inset-right)); bottom: calc(60px + env(safe-area-inset-bottom)); pointer-events: auto; }
+.app.staged.stage-big .stage { margin: 0; border-radius: 0; box-shadow: none; animation: none;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+.app.stage-big .stage-bar { padding: 6px 8px 6px 16px; }
+.app.stage-big .stage-tools .close { display: none; } /* 닫기 대신 「원래대로」(같은 단추 · Esc) */
+.app.staged.stage-big .stage-view { margin: 0 8px; border-radius: 14px; }
+.app.stage-big .stage-caption, .app.stage-big .stage-caption:empty {
+  min-height: 52px; margin: 0; padding: 8px 152px calc(8px + env(safe-area-inset-bottom)) 18px; font-size: 14px; line-height: 1.45;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink); }
+.app.stage-big .stage-caption[data-step]::before { font-size: 11px; }
+.app.stage-big:has(#tunnelBadge:not([hidden])) .stage-caption { padding-right: 260px; } /* 「외부 열림」 표시 자리까지 비움 */
+/* 세로로 든 휴대폰에서 넓은 그림(stage.js _turnHint) — 그림 위 가운데 작은 안내 */
+.stage.big.turn-hint .stage-view::after { content: "가로로 돌리면 그림이 더 크게 보여요"; position: absolute; z-index: 1; left: 50%; top: 10px; translate: -50% 0;
+  padding: 5px 12px; border-radius: 9999px; background: var(--glass); color: var(--muted); font-size: 12.5px; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 2px 10px rgba(0 0 0 / .08); }
+.app.app.stage-big .dock { position: fixed; right: calc(10px + env(safe-area-inset-right)); bottom: calc(6px + env(safe-area-inset-bottom)); padding: 0; z-index: 20; }
+.app.stage-big .typebar { min-height: 0; padding: 4px; gap: 2px; border-radius: 9999px; }
+.app.stage-big :is(#typeInput, .typebar .send, .stage-reopen) { display: none; }
+.app.stage-big .mute { width: 36px; height: 36px; }
+.app.stage-big .talk { width: 36px; height: 36px; min-width: 36px; padding: 0; justify-content: center; }
+/* 음성 입력 방식(dictation.js — 기본)이면 마이크는 「말하기」 단추 하나 — 작은 동그라미로. 받아쓴 글(곧 보냄 · 지우기)은 그림 아래 가운데에 */
+.app.stage-big[data-mode="dictation"] .dict { width: 36px; height: 36px; min-width: 36px; padding: 0; justify-content: center; }
+.app.stage-big .dict .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.app.stage-big .dict-hint { position: fixed; top: auto; left: 50%; bottom: calc(66px + env(safe-area-inset-bottom)); max-width: min(640px, calc(100vw - 24px)); }
+.app.stage-big .talk .label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (max-width: 640px) {
+  .stage-tools .big-btn { padding: 0 9px; }
+  .stage-tools .big-btn .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .app.stage-big .stage-bar { padding: 6px 6px 4px 12px; }
+  .app.staged.stage-big .stage-view { margin: 0 4px; border-radius: 12px; }
+  .app.stage-big .stage-caption, .app.stage-big .stage-caption:empty { padding: 6px 136px calc(6px + env(safe-area-inset-bottom)) 12px; font-size: 13px; -webkit-line-clamp: 3; }
+  .app.stage-big > .top { right: calc(128px + env(safe-area-inset-right)); bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .app.stage-big:has(#tunnelBadge:not([hidden])) .stage-caption { padding-right: 196px; }
+}

@@ -29,6 +29,8 @@ code-graph build [--repo R ...] [--force] | update [--repo R] | status | stop | 
 ## 아키텍처 자료 내보내기
 `atlas` 는 저장소 하나의 지도 · 함수 · ERD · 스펙 자료를 JSON 파일로 쓴다(그래프 저장소는 쓰지 않음). 보통은 `collector/atlas.py` 가 부른다. ERD 는 `pglast`(PostgreSQL 문법기)로 SQL 을 차례로 적용한 마지막 상태다. `ctx.json` 은 자료가 아니라, 적힌 설명이 없는 테이블 · 파일 · 함수마다 근거가 될 줄을 모은 것이다(`evidence.py` — 가림을 거침). 설명을 쓰는 쪽(`collector/changeboard/atlasnotes.py`)만 읽는다.
 
+(v1.45) `atlas` 는 `rel.json`(스펙끼리 · 스펙과 테이블의 이음 — `relate.py`)도 쓴다. Graphify 의 그래프에는 스펙이 없어 스펙 글 · 요구의 이음 · 테이블 이름 · change 기록에서 만든다. `spec-tests` 는 `trace.json` 에서 시험마다 확인하는 스펙과 요구를 돌려준다(적힌 근거만).
+
 ## 시험
 ```bash
 ~/.cache/change-board/code-graph/venv/bin/python -m pytest tests -q        # 단위(가짜 저장소) + 이 저장소 통합

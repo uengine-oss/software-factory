@@ -783,7 +783,7 @@ class SimpleEventsTest(PrBase):
         self.make_branch()
         rows = [ev("hold", "r/x"), ev("feedback", "r/x", "제목을 더 크게", at="2026-12-05T21:01:00+09:00")]
         self.round(rows, T0)
-        self.assertEqual(rows[1][6], "피드백 받음 — record.md 에 덧붙임 · 보류 풀림")
+        self.assertEqual(rows[1][6], "피드백 받음 — record.md 에 덧붙임 · 보류 풀림 · 구현 중으로 돌아감")
         self.assertEqual(self.held(), {})
         self.assertEqual([(x["kind"], x.get("text")) for x in self.inbox()], [("hold", None), ("feedback", "제목을 더 크게")])
         with open(os.path.join(self.wt, "openspec/changes/x/record.md"), encoding="utf-8") as f:
@@ -796,14 +796,14 @@ class SimpleEventsTest(PrBase):
     def test_reject_by_other_role_keeps_hold(self):
         """보류 풀기는 PO 의 일 — 다른 역할의 피드백은 전하고 보류는 남긴다."""
         self.make_branch()
-        people = {"po@example.invalid": {"name": "가온", "roles": ["po"]}, "ux@example.invalid": {"name": "나래", "roles": ["uiux"]}}
+        people = {"po@example.invalid": {"name": "가온", "roles": ["po"]}, "arch@example.invalid": {"name": "나래", "roles": ["architect"]}}
         from changeboard import roles
-        rows = [ev("hold", "r/x"), ev("feedback", "r/x", "여백이 좁아요", who="ux@example.invalid", at="2026-12-05T21:01:00+09:00")]
+        rows = [ev("hold", "r/x"), ev("feedback", "r/x", "저장 자리를 나눠 주세요", who="arch@example.invalid", at="2026-12-05T21:01:00+09:00")]
         proc = events.Processor(self.repos, self.changes, ops=Ops(log=self.logs.append), now=T0, log=self.logs.append)
         proc.gate = roles.Gate(people, set())
         apply(rows, proc.run(rows))
         proc.save()
-        self.assertEqual([r[6] for r in rows], ["보류함", "피드백 받음 — record.md 에 덧붙임"])
+        self.assertEqual([r[6] for r in rows], ["보류함", "피드백 받음 — record.md 에 덧붙임 · 구현 중으로 돌아감"])
         self.assertIn("r/x", self.held())
 
     def test_hold_stops_running_accept(self):
@@ -830,7 +830,7 @@ class SimpleEventsTest(PrBase):
             body = f.read()
         self.assertEqual(body, "# 기록\n\n## 피드백\n\n- 2026-12-05T21:00:00+09:00 — 버튼 글자가 작아요\n  두 번째 줄\n"
                                "- 2026-12-05T21:05:00+09:00 — 하나 더\n")
-        self.assertEqual(rows[0][6], "피드백 받음 — record.md 에 덧붙임")
+        self.assertEqual(rows[0][6], "피드백 받음 — record.md 에 덧붙임 · 구현 중으로 돌아감")
         self.assertEqual(H.git(self.wt, "rev-parse", "HEAD").strip(), self.head)     # 커밋하지 않음
         self.assertIn("openspec/changes/x/record.md", H.git(self.wt, "status", "--porcelain"))
         fb = [x for x in self.inbox() if x["kind"] == "feedback"]
@@ -841,7 +841,7 @@ class SimpleEventsTest(PrBase):
         self.make_branch(archived=True)
         rows = [ev("feedback", "r/x", "보관된 기록에")]
         self.round(rows, T0)
-        self.assertEqual(rows[0][6], "피드백 받음 — record.md 에 덧붙임")
+        self.assertEqual(rows[0][6], "피드백 받음 — record.md 에 덧붙임 · 구현 중으로 돌아감")
         with open(os.path.join(self.wt, "openspec/changes/archive/2026-12-04-x/record.md"), encoding="utf-8") as f:
             self.assertTrue(f.read().endswith("## 피드백\n\n- 2026-12-05T21:00:00+09:00 — 보관된 기록에\n"))
 
@@ -849,7 +849,7 @@ class SimpleEventsTest(PrBase):
         self.make_branch(worktree=False)
         rows = [ev("feedback", "r/x", "글")]
         self.round(rows, T0)
-        self.assertEqual(rows[0][6], "피드백 받음 — 따로 둠(작업 트리 · record.md 없음)")
+        self.assertEqual(rows[0][6], "피드백 받음 — 따로 둠(작업 트리 · record.md 없음) · 구현 중으로 돌아감")
         with open(os.path.join(config.feedback_dir(), "r__x.md"), encoding="utf-8") as f:
             self.assertIn("- 2026-12-05T21:00:00+09:00 — 글\n", f.read())
 
@@ -858,7 +858,7 @@ class SimpleEventsTest(PrBase):
         rec = os.path.normpath(os.path.join(self.wt, "openspec/changes/x/record.md"))
         rows = [ev("feedback", "r/x", "한 번만"), ev("hold", "r/x"), ev("hold", "r/x")]   # 같은 내용 두 줄
         _, w1 = self.round(rows, T0)
-        self.assertEqual([r[6] for r in rows], ["피드백 받음 — record.md 에 덧붙임", "보류함", "이미 보류 중"])
+        self.assertEqual([r[6] for r in rows], ["피드백 받음 — record.md 에 덧붙임 · 구현 중으로 돌아감", "보류함", "이미 보류 중"])
         _, w2 = self.round(rows, T0 + 60)                              # 다시 돌아도 아무것도 안 함
         self.assertEqual(w2, [])
         with open(rec, encoding="utf-8") as f:
@@ -868,7 +868,7 @@ class SimpleEventsTest(PrBase):
             r[5] = r[6] = ""
         _, w3 = self.round(rows, T0 + 120)
         self.assertEqual(len(w3), 3)
-        self.assertEqual(rows[0][6], "피드백 받음 — record.md 에 덧붙임")
+        self.assertEqual(rows[0][6], "피드백 받음 — record.md 에 덧붙임 · 구현 중으로 돌아감")
         with open(rec, encoding="utf-8") as f:
             self.assertEqual(f.read().count("한 번만"), 1)
         # 이 맥 기록이 없어져도 처리 시각이 찬 줄은 건드리지 않는다
@@ -961,7 +961,7 @@ class FeedbackOnEndedTest(PrBase):
         self.make_branch()
         rows = [ev("feedback", "r/x", "버튼 글자가 작아요")]
         self.round(rows, T0)
-        self.assertEqual(rows[0][6], "피드백 받음 — record.md 에 덧붙임")
+        self.assertEqual(rows[0][6], "피드백 받음 — record.md 에 덧붙임 · 구현 중으로 돌아감")
         [line] = self.fb_lines()
         self.assertFalse({"ended", "stage", "source", "fp", "po", "role"} & set(line))
         self.assertNotIn("ended", list(load_json(config.events_file(), {})["processed"].values())[0])

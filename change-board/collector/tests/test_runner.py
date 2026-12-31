@@ -9,7 +9,7 @@ from changeboard import config, filelock
 from changeboard.runner import run_once
 
 KEYS = {"link", "release", "key", "repo", "repoShort", "name", "title", "stage", "createdAt", "updatedAt", "request", "where", "pr",
-        "docs", "videos", "archivedAt", "sources", "hold", "action", "archivePath",
+        "docs", "videos", "archivedAt", "sources", "hold", "action", "archivePath", "returned", "reviewRequest",
         "planReview", "approvals",   # (v1.3)
         "rejections", "deploy",   # (v1.5 · v1.6 deploy)   # 약속 v1.2
         "research",   # (v1.8)
@@ -18,7 +18,7 @@ KEYS = {"link", "release", "key", "repo", "repoShort", "name", "title", "stage",
         "type", "typeFrom", "requester", "rework",   # (v1.13)
         "progress",   # (v1.26)
         "waits", "waitedBy",   # (v1.30)
-        "preflight", "prior", "impactLevel", "prompts"}   # (v1.35) · (v1.36) · (v1.38) · (v1.39)
+        "preflight", "prior", "impactLevel", "prompts", "results", "news"}   # (v1.35) · (v1.36) · (v1.38) · (v1.39) · (2026-12-30) results
 
 
 class RunnerTest(unittest.TestCase):
@@ -66,6 +66,14 @@ class RunnerTest(unittest.TestCase):
             snap = json.load(f)
         self.assertEqual((len(snap["changes"]), "constitutions" in snap), (2, False))
         self.assertTrue([x for x in self.logs if "컨스티튜션 읽기 실패" in x])
+
+    def test_journal_failure_keeps_the_rest(self):
+        with mock.patch("changeboard.runner.journal.cycle", side_effect=RuntimeError("깨짐")):
+            res = run_once(self.repos, sheet_client=self.client, log=self.logs.append, now=H.NOW)
+        self.assertTrue(res["wroteSheet"])
+        with open(config.SNAPSHOT_FILE) as f:
+            self.assertEqual(len(json.load(f)["changes"]), 2)
+        self.assertTrue([x for x in self.logs if "저널 소식 만들기 실패" in x])
 
     def test_sheet_failure_keeps_snapshot(self):
         class Broken(H.FakeSheets):

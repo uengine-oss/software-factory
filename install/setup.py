@@ -7,6 +7,7 @@
     bash install/setup.sh repo <경로> [--short <약칭>]    내 저장소 등록(원격 · 약칭은 알아서 읽음)
     bash install/setup.sh role <이름>         대시보드에 보일 내 이름(기본: 이 컴퓨터를 쓰는 사람이 세 역할을 모두 맡음)
     bash install/setup.sh later [<번호>]      나중에 해도 되는 것 — 무엇이 좋아지고 어떻게 켜는지
+    bash install/setup.sh ai-cto [on|off|status|stt]   (선택) AI CTO — 말이나 글로 묻고 영상 · 그림에 표시해 고칠 점을 남기는 화면
     … --json                                  상태를 JSON 으로
 
 꼭 필요한 단계만 「필수」다. 구글 · 음성 · 영상 · 운영 반영은 나중에 켜도 요청 → 구현 → 검수 → 병합이 모두 된다.
@@ -208,6 +209,8 @@ LATER = [
      "사람: 구글 클라우드에서 Sheets · Drive API 를 켜고 OAuth 클라이언트(데스크톱 앱) JSON 을 받아요 → %s change-board/collector/auth.py login --client-json <JSON> → 브라우저에서 「허용」" % PYC,
      PYC + " change-board/collector/auth.py status", "google", "docs/tutorial/04-change-board.md"),
     ("GitHub 연결", "원격 저장소의 change 를 PR 로 올리고 CI 가 통과하면 병합해요. 원격이 없으면 이 컴퓨터의 main 에 병합해요.", "사람: gh auth login", "gh auth status", "gh", "docs/tutorial/01-prerequisites.md"),
+    ("AI CTO", "보드 옆에서 말이나 글로 묻고, 데모 영상 · 그림 · 붙인 화면 위에 동그라미나 글자로 표시해 고칠 점을 재작업으로 보내요. 이 컴퓨터에서만 열리고 키 없이 써요. 디스크를 약 1GB 써요.",
+     "Claude 에게 「AI CTO 켜 줘」 또는 %s ai-cto on (uv 가 필요해요) · 끄기는 %s ai-cto off" % (SETUP, SETUP), SETUP + " ai-cto status", "aicto", "docs/tutorial/14-ai-cto.md"),
     ("음성 · 나레이션", "말로 남긴 요청을 받아쓰고, 설명 영상에 목소리를 넣어요.", "받아쓰기: pip install openai-whisper · 나레이션: 사람이 .env 의 ELEVENLABS_API_KEY 를 직접 채워요",
      "bash install/doctor.sh --quick 의 whisper · .env 비밀값", "voice", "docs/tutorial/10-videos.md"),
     ("영상 만들기", "기능마다 구현 설명 · 데모 영상을 만들어 카드에 붙여요.", "ffmpeg 설치 → bash install/install.sh", "bash install/doctor.sh 의 ffmpeg", "video", "docs/tutorial/10-videos.md"),
@@ -230,6 +233,9 @@ def later_on(kind):
         return localdash.google_linked()
     if kind == "gh":
         return bool(shutil.which("gh")) and run([exe("gh"), "auth", "status"], timeout=20)[0] == 0
+    if kind == "aicto":
+        import ai_cto
+        return bool(ai_cto.running())
     if kind == "voice":
         return bool(shutil.which("whisper"))
     if kind == "video":
@@ -428,6 +434,10 @@ def go():
         a = [sys.executable, os.path.join(COLLECTOR, "dashboard.py"), "open"] + (["--no-browser"] if "--no-browser" in sys.argv else [])
         if run(a, timeout=60, show=True)[0]:
             fail("대시보드를 열지 못함", "상태 폴더의 dashboard.log 를 확인해요")
+    import ai_cto
+    if os.path.isfile(ai_cto.run_file()) and not ai_cto.running():        # 켜 두었는데 컴퓨터를 다시 켜 꺼진 것 — 끄고 싶었으면 off 가 이 파일을 지운다
+        print("== AI CTO", flush=True)
+        run([sys.executable, os.path.join(HERE, "ai_cto.py"), "on", "--no-browser"], timeout=900, show=True)
     print()
     show()
     return 0
@@ -457,6 +467,9 @@ def main():
         return 0
     if cmd == "role" and len(a) > 1:
         return run([sys.executable, os.path.join(HERE, "envset.py"), "--replace", "CHANGEBOARD_LOCAL_NAME=" + a[1]], cwd=ROOT, show=True)[0]
+    if cmd in ("ai-cto", "ai_cto"):
+        import ai_cto
+        return ai_cto.main(sys.argv[sys.argv.index(cmd) + 1:])
     print(__doc__)
     return 2
 

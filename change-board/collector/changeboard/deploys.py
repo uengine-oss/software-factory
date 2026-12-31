@@ -5,18 +5,22 @@
          → [post: k8s PR · 홈페이지 push · 배포 실행 확인] → done 「병합됨 … · 반영됨 — …」
 
 1분 회차마다 한 걸음(항목 하나). 상태는 accept 상태 dict 의 a["deploy"]["items"] 에 남아 회차가 끊겨도 잇는다.
+(2026-12-30) 대시보드는 가지가 아니라 「최신 main + 이 change」로 빌드하고, 게시 → 병합을 한 번에 change 하나씩 한다. 게시된 판이
+병합된 main 과 다르면(병합 앞에서 멈춤 · 채팅에서 바로 병합 · 손으로 올림) 회차 끝의 sync_dashboard 가 main 으로 맞춘다.
 바꾸는 일은 모두 Ops 의 mut_* 를 거친다(dry-run 이면 할 일만 적고 멈춤 · 시험은 대역 Ops). 뜻은 글에서 읽지 않는다 —
 운영 SQL 결과는 run_prod_sql.py 가 찍는 고정 표시(「[Success]」 · 「[ERROR]」 …)와 종료 코드로만 판단한다.
 """
 import hashlib
 import os
 import re
+import shutil
 import sys
+import tarfile
 import time
 import urllib.parse
 
 from . import config, gitlocal
-from .actions import CHANGES, Stop, Wait, _last_line, objects, pr_live, pr_paths, short, status_paths
+from .actions import CHANGES, TERMINAL, Stop, Wait, _last_line, objects, pr_live, pr_paths, short, status_paths
 from . import legacyredirect
 from .deployplan import (DONE, ConfigError, _home, cdp_port, check_ok, dashboard_build_args, dashboard_cfg, dashboard_sheet_id, expand, homepage_cfg,
                          k8s_repos, label, machine_config, parse_deploy, plan_items, summary, DEFAULT_SQL_RUNNER, PR_RE)
@@ -169,7 +173,7 @@ _sheet_id = dashboard_sheet_id      # (옛 이름 — 대시보드 빌드 인자
 
 def gate(m, a, resume):
     """병합 바로 앞. 병합 전 항목이 남았으면 「pre」 걸음으로 돌리고 True(병합은 그 뒤 resume 걸음이 다시 확인하고 한다)."""
-    it = _next(a, "pre")
+    it = _next(a, "pre") or _stale_dashboard(m, a)
     if not it:
         return False
     a["deploy"]["resume"] = resume
@@ -409,7 +413,7 @@ def _ensure_worktree(m, hc):
 
 
 def publish(m, a, phase):
-    """그 때(phase)의 홈페이지 · 대시보드 항목을 한 push 로: origin/main 받기 → 가지 merge(--no-ff) → 대시보드 빌드 →
+    """그 때(phase)의 홈페이지 · 대시보드 항목을 한 push 로: origin/main 받기 → 가지 merge(--no-ff) → 대시보드 빌드(최신 main 과 합친 것) →
     커밋 → `git push origin HEAD:main`(force 없음). 충돌이면 merge --abort 하고 「병합 실패 — 홈페이지 충돌(<가지>)」."""
     mc = machine_config()
     hc = homepage_cfg(mc)
@@ -420,14 +424,18 @@ def publish(m, a, phase):
         raise Stop("실패: 홈페이지 — 이 맥 설정에 홈페이지 저장소가 없음")
     wt, remote, main = hc["worktree"], hc["remote"], hc["branch"]
     dc = dashboard_cfg(mc)
+    if dash:
+        other = _publishing(m, a)
+        if other:
+            raise Wait("앞선 대시보드 반영이 끝나기를 기다림(%s)" % other)
     m.ops.planned(["git -C %s fetch %s %s · checkout --detach %s/%s   (수집기 전용 홈페이지 작업 트리)" % (wt, remote, main, remote, main)] +
                   ["git -C %s merge --no-ff %s" % (wt, b) for b in branches] +
-                  (["node <board 작업 트리>/%s/tools/build.mjs %s/%s --client-id … --domain %s --base %s · git commit" % (
+                  (["node <main 과 합친 임시 사본>/%s/tools/build.mjs %s/%s --client-id … --domain %s --base %s · git commit" % (
                       m.repos[a["short"]].get("dashboard"), wt, dc["dir"], dc["domain"], dc["base"])] if dash else []) +
                   ["git -C %s push %s HEAD:refs/heads/%s   (force 없음)" % (wt, remote, main)])
+    src = _merged_source(m, a) if dash else None      # 충돌이면 여기서 멈춤 — 홈페이지는 건드리기 전
     _ensure_worktree(m, hc)
-    m.ops.mut_git(["fetch", "-q", remote, "+refs/heads/%s:refs/remotes/%s/%s" % (main, remote, main)], wt,
-                  "홈페이지 가져오기", timeout=180)
+    _fetch_home(m, hc)
     refs = []
     for b in branches:
         r = _branch_ref(m, hc, b)
@@ -444,28 +452,100 @@ def publish(m, a, phase):
             m.ops.git_rc(["merge", "--abort"], wt)
             raise Stop("병합 실패 — 홈페이지 충돌(%s)" % b)
     if dash:
-        _build_dashboard(m, a, wt, dc)
+        _build_dashboard(m, src, wt, dc, "%s(%s)" % (a["key"], short(a.get("head"))))
     head = m.ops.git(["rev-parse", "HEAD"], wt).strip()
     if head == base:
+        if dash:
+            _ledger_done(m, src, wt, dc)
         for x in items:
             x["state"], x["note"] = "done", "바뀐 것 없음(이미 들어 있음)"
         return "홈페이지 바뀐 것 없음"
-    m.ops.mut_git(["push", "-q", remote, "HEAD:refs/heads/%s" % main], wt, "홈페이지 푸시", timeout=180,
-                  fail="실패: 홈페이지 푸시 거절")
+    if dash:
+        _ledger_unknown()
+    _push_home(m, hc)
+    if dash:
+        _ledger_done(m, src, wt, dc)
     for x in items:
         x["state"], x["note"], x["sha"] = "done", "홈페이지 %s" % short(head), head
     a["deploy"]["homepageSha"] = head
     return "홈페이지 %s 푸시%s" % (short(head), "(대시보드)" if dash else "")
 
 
-def _build_dashboard(m, a, wt, dc):
-    src = a.get("worktree")
-    ddir = m.repos[a["short"]].get("dashboard")
-    if not src or m.ops.git(["rev-parse", "HEAD"], src).strip() != a.get("head"):
-        raise Stop("실패: 대시보드 — 작업 트리가 병합할 커밋과 다름")
-    out = os.path.join(wt, dc["dir"])
-    cmd = ["node", os.path.join(src, ddir, "tools", "build.mjs"), out] + dashboard_build_args(dc)
-    m.ops.mut_cmd(cmd, src, "대시보드 빌드")
+def _fetch_home(m, hc):
+    m.ops.mut_git(["fetch", "-q", hc["remote"], "+refs/heads/%s:refs/remotes/%s/%s" % (hc["branch"], hc["remote"], hc["branch"])],
+                  hc["worktree"], "홈페이지 가져오기", timeout=180)
+
+
+def _push_home(m, hc):
+    m.ops.mut_git(["push", "-q", hc["remote"], "HEAD:refs/heads/%s" % hc["branch"]], hc["worktree"], "홈페이지 푸시", timeout=180,
+                  fail="실패: 홈페이지 푸시 거절")
+
+
+# ---- 대시보드: 무엇으로 만드나 -------------------------------------------------------------------------
+# 재료(src) = {"root": 저장소, "dir": 대시보드 폴더, "tree": 그 폴더의 git tree}. 병합 전에는 「지금 main + 이 change」를 git 이 합친
+# 결과라, 병합이 끝난 main 의 폴더와 tree 가 같다. tree 가 같으면 만든 판도 같다고 본다.
+
+def _source(m, root, ddir, rev):
+    rc, out, _ = m.ops.git_rc(["rev-parse", "--verify", "-q", "%s:%s" % (rev, ddir)], root)
+    return {"root": root, "dir": ddir, "tree": out.strip()} if rc == 0 and out.strip() else None
+
+
+def _merged_source(m, a):
+    """지금 main 과 병합할 커밋(a["head"])을 합친 결과의 대시보드(작업 트리 · 가지는 건드리지 않음). 충돌이면 Stop."""
+    root, base = m.repos[a["short"]]["paths"][0], a.get("base") or "main"
+    if a["mode"] == "pr":
+        m.ops.mut_git(["fetch", "-q", "origin", base], root, "가져오기", timeout=180)
+        base = m.ops.git(["rev-parse", "FETCH_HEAD"], root).strip()
+    rc, out, err = m.ops.git_rc(["merge-tree", "--write-tree", base, a["head"]], root)
+    if rc == 1:
+        raise Stop("실패: 충돌 — 최신 main 과 합쳐지지 않아 대시보드를 게시하지 않음")
+    if rc != 0:
+        raise gitlocal.GitError("merge-tree: %s" % _last_line(err))
+    src = _source(m, root, m.repos[a["short"]].get("dashboard"), out.split()[0])
+    if not src:
+        raise Stop("실패: 대시보드 — main 과 합친 결과에 대시보드 폴더가 없음")
+    return src
+
+
+def _dash_item(a):
+    return next((x for x in _items(a) if x["kind"] == "dashboard"), None)
+
+
+def _stale_dashboard(m, a):
+    """병합 바로 앞 — 게시해 둔 판이 「지금 main + 이 change」가 아니게 됐으면(그 사이 main 이 움직임 · 다른 판이 덮음) 다시 게시할 항목."""
+    it = _dash_item(a)
+    if not it or it["phase"] != "pre" or m.ops.dry_run or _is_published(m, _merged_source(m, a)):
+        return None
+    it["state"], it["note"] = "todo", "main 이 바뀌어 다시 게시"
+    return it
+
+
+def _publishing(m, a):
+    """대시보드를 게시했고 아직 병합하지 않은 다른 accept 의 key. 끝날 때까지 다른 게시는 기다린다: 여기에 끼어들면 그 change 의 화면이
+    그 병합(수집기 코드)보다 늦어진다. 풀리기를 기다리는 병합 실패(blocked)는 며칠도 걸려 세지 않는다 — 풀리면 _stale_dashboard 가 다시 게시."""
+    for key, o in m.actions.items():
+        if (key != a.get("key") and o.get("kind", "accept") == "accept" and o.get("step") not in TERMINAL + ("blocked",)
+                and not (o.get("deploy") or {}).get("merged") and (_dash_item(o) or {}).get("state") in DONE):
+            return key
+    return None
+
+
+def _build_dashboard(m, src, wt, dc, what):
+    """재료를 임시 폴더에 풀어 빌드 → 홈페이지 작업 트리에 커밋(push 는 부르는 쪽). 앞 판에만 있던 파일은 지운다."""
+    out, tmp = os.path.join(wt, dc["dir"]), os.path.join(config.deploy_work_dir(), "dashboard-src")
+    shutil.rmtree(tmp, ignore_errors=True)         # 끊긴 회차가 남긴 것
+    os.makedirs(tmp)
+    try:
+        tar = os.path.join(tmp, "src.tar")
+        m.ops.mut_git(["archive", "--format=tar", "-o", tar, src["tree"]], src["root"], "대시보드 꺼내기")
+        code = os.path.join(tmp, src["dir"])
+        with tarfile.open(tar) as t:
+            t.extractall(code, **({"filter": "data"} if hasattr(tarfile, "data_filter") else {}))
+        if re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9._-]*", dc["dir"]):      # 폴더 이름 하나일 때만(홈페이지 맨 위를 지우지 않게)
+            shutil.rmtree(out, ignore_errors=True)
+        m.ops.mut_cmd(["node", os.path.join(code, "tools", "build.mjs"), out] + dashboard_build_args(dc), code, "대시보드 빌드")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
     paths = [dc["dir"]]
     for ld in dc["legacy_dirs"]:                  # 옛 주소 폴더는 넘김 페이지 · 마지막 sw.js 로(새 폴더와 같으면 건너뜀)
         if ld != dc["dir"]:
@@ -474,7 +554,91 @@ def _build_dashboard(m, a, wt, dc):
     m.ops.mut_git(["add", "-A", "--"] + paths, wt, "git add")
     rc, _, _ = m.ops.git_rc(["diff", "--cached", "--quiet"], wt)
     if rc == 1:
-        m.ops.mut_git(["commit", "-q", "-m", "change 보드 대시보드 — %s(%s)" % (a["key"], short(a.get("head")))], wt, "대시보드 커밋")
+        m.ops.mut_git(["commit", "-q", "-m", "change 보드 대시보드 — %s" % what], wt, "대시보드 커밋")
+
+
+# ---- 대시보드: 무엇이 게시돼 있나 -----------------------------------------------------------------------
+# 장부 dashboard.json = {"src": 만든 재료의 tree, "home": 홈페이지에 놓인 폴더의 tree, "at", "fail": {…}}. push 바로 앞에 비우고
+# 끝나면 적는다 — 그 사이 끊기거나 push 결과를 모르면 「모름」이라 다음 회차가 홈페이지를 받아 견준다.
+
+def _home_tree(m, root, rev, dc):
+    rc, out, _ = m.ops.git_rc(["rev-parse", "--verify", "-q", "%s:%s" % (rev, dc["dir"])], root)
+    return out.strip() if rc == 0 else None
+
+
+def _home_now(m):
+    """이 맥이 마지막으로 본 홈페이지 main 의 대시보드 폴더(받아 오지 않고 읽기만). 다른 작업 트리에서 올린 것도 같은 저장소라 보인다."""
+    mc = machine_config()
+    hc = homepage_cfg(mc)
+    return _home_tree(m, hc["repo"], "refs/remotes/%s/%s" % (hc["remote"], hc["branch"]), dashboard_cfg(mc))
+
+
+def _is_published(m, src):
+    led = load_json(config.dashboard_ledger(), {}) or {}
+    return bool(led.get("src")) and led["src"] == src["tree"] and led.get("home") == _home_now(m)
+
+
+def _ledger_unknown():
+    save_json(config.dashboard_ledger(), {"version": 1})
+
+
+def _ledger_done(m, src, wt, dc):
+    save_json(config.dashboard_ledger(), {"version": 1, "src": src["tree"], "home": _home_tree(m, wt, "HEAD", dc), "at": _iso(time.time())})
+
+
+# ---- 대시보드: 병합된 main 에 맞추기(회차 끝) -------------------------------------------------------------
+
+def sync_dashboard(m):
+    """게시된 대시보드가 병합된 main 의 것과 다르면 main 으로 한 번 게시한다. 같으면 로컬 git 읽기 몇 번으로 끝(빌드 · 네트워크 없음).
+    게시를 앞두었거나 게시하고 병합을 기다리는 accept 가 있으면 그것이 끝난 뒤에. 실패는 로그만 — 끝난 change 를 실패로 바꾸지 않고,
+    main 이나 홈페이지가 바뀌거나 DASHBOARD_RETRY_SEC 이 지나야 다시 한다. 원격이 있는 저장소는 이 맥의 main 이 뒤처질 수 있어 하지 않는다."""
+    src = None
+    try:
+        boards = [r for r in m.repos.values() if r.get("dashboard") and r.get("paths") and os.path.isdir(r["paths"][0])]
+        if len(boards) != 1 or boards[0].get("repo"):
+            return False
+        if any(o.get("kind", "accept") == "accept" and o.get("step") not in TERMINAL + ("blocked",)
+               and not (o.get("deploy") or {}).get("merged") and _dash_item(o) for o in m.actions.values()):
+            return False
+        try:
+            mc = machine_config()
+        except ConfigError:
+            return False                                  # 까닭은 Accept 의 「실패: 반영 준비」가 보인다(1분마다 같은 로그를 쓰지 않게)
+        hc, dc = homepage_cfg(mc), dashboard_cfg(mc)
+        if (not hc["repo"] or not os.path.isdir(hc["repo"]) or os.path.realpath(hc["worktree"]) == os.path.realpath(hc["repo"])
+                or not dc["client_id"] or not _sheet_id(dc)):
+            return False                                  # 이 맥은 대시보드를 게시하지 않음
+        root, ddir = boards[0]["paths"][0], boards[0]["dashboard"]
+        _, sha = gitlocal.base_ref(root, False)
+        src = _source(m, root, ddir, sha) if sha else None
+        if not src or not _source(m, root, ddir + "/tools/build.mjs", sha) or _is_published(m, src):
+            return False
+        fail = (load_json(config.dashboard_ledger(), {}) or {}).get("fail") or {}
+        if fail.get("src") == src["tree"] and fail.get("home") == _home_now(m) and 0 <= m.now - fail["at"] < config.DASHBOARD_RETRY_SEC:
+            return False
+        _ensure_worktree(m, hc)
+        _fetch_home(m, hc)
+        wt = hc["worktree"]
+        m.ops.mut_git(["checkout", "-q", "--detach", "refs/remotes/%s/%s" % (hc["remote"], hc["branch"])], wt, "홈페이지 main 받기")
+        base = m.ops.git(["rev-parse", "HEAD"], wt).strip()
+        _build_dashboard(m, src, wt, dc, "main(%s)" % short(sha))
+        head = m.ops.git(["rev-parse", "HEAD"], wt).strip()
+        if head != base:
+            _ledger_unknown()
+            _push_home(m, hc)
+            m.log("대시보드를 병합된 main(%s)에 맞춤 — 홈페이지 %s" % (short(sha), short(head)))
+        _ledger_done(m, src, wt, dc)
+        return head != base
+    except Exception as e:      # Stop · GitError · 설정 꼴 틀림 — 이 회차의 다른 일은 이어 간다
+        m.log("대시보드 맞추기 실패: %s" % (str(e) or repr(e))[:300])
+        if src:
+            try:
+                led = load_json(config.dashboard_ledger(), {}) or {}
+                led["fail"] = {"src": src["tree"], "home": _home_now(m), "at": m.now, "why": str(e)[:300]}
+                save_json(config.dashboard_ledger(), dict(led, version=1))
+            except Exception as e2:
+                m.log("대시보드 실패 기록을 쓰지 못함: %r" % (e2,))
+        return False
 
 
 # ---- k8s PR(병합 뒤) ---------------------------------------------------------------------------------

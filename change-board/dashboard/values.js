@@ -108,6 +108,7 @@ window.CB_VALUES = function (h) {
   }
 
   /* ── 자세히: 점수 · 근거 · 비슷한 지난 작업 · 고치기 ── */
+  const short = (c) => { const v = get(c.key), on = v && v.s; return el('span', { class: 'va-short', title: on ? pill(c).title + '\n(눌러서 근거 보기)' : '비즈니스 가치 — 아직 점수가 없어요' }, ['BV ', el('b', { class: 'num', 'data-va-short': on ? String(v.bv) : '-', text: on ? String(v.bv) : '–' })]) } // 자세히의 머리 — 숫자만
   function box(key) { const n = el('div', { class: 'va-box', 'data-va-box': key }); fill(n, key); return n }
   const sideTag = (side) => el('span', { class: 'pill va-tag' + (side === PO ? ' is-po' : ''), text: sideKo(side) })
   const nameOf = (key) => { const o = get(key), c = h.findChange(key), t = (c && c.title) || (o && o.title) || key; return c ? el('button', { type: 'button', class: 'wt-link', 'data-va-ref': key, title: key, onclick: () => h.openDetail(key, S.opener) }, t) : el('span', { 'data-va-ref': key, title: key, text: t }) }
@@ -126,8 +127,11 @@ window.CB_VALUES = function (h) {
   }
   function similar(v) {
     if (!v.ai) return null
-    return el('div', { class: 'va-sim' }, [el('h4', { text: '비슷한 지난 작업과 견주기' }),
+    const d = el('details', { class: 'va-sim' }, [el('summary', { text: '비슷한 지난 작업' + (v.refs.length ? ' ' + v.refs.length + '개와 비교' : '과 비교') }),
       v.refs.length ? refTable(v) : el('p', { class: 'va-note', 'data-va-noref': '1', text: '점수가 있는 비슷한 지난 작업이 없어, 고정 기준 예시(가장 단순한 문구 고침 = 1)만으로 매겼어요.' })])
+    d.open = !!S.vaSim[v.key] // 보고 싶은 사람만 — 다시 그려도 편 채로
+    d.addEventListener('toggle', () => { S.vaSim[v.key] = d.open })
+    return d
   }
   // (v1.34) 재작업 · 오류 수정이라 낮춘 까닭
   function reworkBox(v) {
@@ -369,8 +373,8 @@ window.CB_VALUES = function (h) {
     })
     if (rows.length > lim) n.appendChild(el('button', { type: 'button', class: 'btn sm', 'data-va-more': '1', onclick: () => { S.vaAll = id; render() } }, '나머지 ' + (rows.length - lim) + '건 더 보기'))
   }
-  S.vaEdit = {}; S.vaLog = {}; S.vaOpen = {}; S.vaSel = ''; S.vaAll = ''; S.values = null; S.valueOf = {}
+  S.vaEdit = {}; S.vaLog = {}; S.vaSim = {}; S.vaOpen = {}; S.vaSel = ''; S.vaAll = ''; S.values = null; S.valueOf = {}
   // 받은 사건의 글(`user=8 time=3 risk=5`) → 사람이 읽는 말
   const say = (t) => { const m = /^user=(\d+) time=(\d+) risk=(\d+)$/.exec(str(t)); return m ? ITEMS.map((x, i) => x[2] + ' ' + m[i + 1]).join(' · ') : str(t) }
-  return { say, COLS, FIB, norm, apply, on, get, sums, share, pill, box, refresh, render }
+  return { say, COLS, FIB, norm, apply, on, get, sums, share, pill, short, box, refresh, render }
 }

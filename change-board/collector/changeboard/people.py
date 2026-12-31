@@ -22,7 +22,7 @@ import math
 import os
 import re
 
-from . import config, gitlocal, issues, queues, textutil
+from . import config, gitlocal, issues, queues, results, textutil
 from .core import iso, to_epoch
 
 TYPES = ["결함 수정", "기능 추가", "개선", "운영", "문서 · 영상", "조사"]   # 옛 작업 보드와 같은 낱말 · 같은 순서
@@ -39,6 +39,7 @@ NOBODY = "기록 없음"
 WINDOW_DAYS = 14                   # 놓침 · 지켜보는 중의 창(옛 보드 REVIEW_WINDOW_DAYS)
 WILSON_Z = 1.96
 REVIEW_STAGES = ("검수 대기", "병합 실패")
+BY_FEEDBACK = "피드백"      # stages.json 줄의 넷째 칸 — 피드백으로 「구현 중」에 돌아가 있음(returns)
 RESULT_STAGES = ("검수 대기", "병합 실패", "스펙 반영 대기", "종료")
 LEDGER_KEEP_DAYS = 365             # 보드에서 빠진 change 의 통계를 남기는 날 수
 HIST_KEEP = 200                    # change 마다 단계 기록 줄 수
@@ -205,7 +206,7 @@ def record_history(hist, changes, facts, now):
     for c in changes:
         f = (facts or {}).get(c["key"]) or {}
         rr = f.get("rr")
-        row = [stamp, c.get("stage") or "", iso(rr) if rr else ""]
+        row = [stamp, c.get("stage") or "", iso(rr) if rr else ""] + ([BY_FEEDBACK] if c.get("returned") else [])
         ent = ch.setdefault(c["key"], {"log": []})
         log = ent.setdefault("log", [])
         if not log or log[-1][1:] != row[1:]:
@@ -224,11 +225,13 @@ def record_history(hist, changes, facts, now):
 
 
 def _hist_rows(hist, key):
+    """→ [(때, 단계, 검수 요청 줄 시각)]. 피드백만으로 「구현 중」에 간 줄(BY_FEEDBACK)은 「검수 대기」로 읽는다 — 답만 하고 끝난 피드백이나
+    질문으로 되돌린 것을 재작업 · 재검수로 세지 않게. 일이 더해진 것은 그 뒤의 커밋 · 새 검수 요청으로 안다."""
     out = []
     for r in ((hist or {}).get("changes", {}).get(key) or {}).get("log") or []:
         t = to_epoch(r[0]) if r else None
         if t is not None and len(r) >= 3:
-            out.append((t, r[1], to_epoch(r[2]) if r[2] else None))
+            out.append((t, "검수 대기" if len(r) > 3 and r[3] == BY_FEEDBACK else r[1], to_epoch(r[2]) if r[2] else None))
     return out
 
 
@@ -350,6 +353,7 @@ def facts_from_docs(docs, video_req=None):
     docs = docs or {}
     prop, rec = docs.get("proposal.md"), docs.get("record.md")
     allv = textutil.find_videos(rec, prop, with_old=True)
+    allv += [{"old": bool(i.get("old"))} for i in (results.quiet(rec) or {"items": []})["items"] if i["kind"] == results.VIDEO and i["src"] != "yt"]   # 드라이브 영상
     return {
         "typeLine": textutil.parse_type_line(prop),
         "follows": textutil.parse_follows(prop),
@@ -663,7 +667,7 @@ def _rounds(c, facts, ctx, hist, fbs, accept_done, first_result, ended_fbs=()):
         for h in hist:
             if h[0] <= t:
                 continue
-            if not _in_review(h[1], h[2]) or (h[2] and rr_at and h[2] > rr_at):
+            if not _in_review(h[1], h[2]) or (h[2] and h[2] > (rr_at or t - 60)):      # 줄 없이 PR 로 검수 중이던 change 의 첫 줄도 새 요청
                 ev = h[0]
                 break
         if commits is None:

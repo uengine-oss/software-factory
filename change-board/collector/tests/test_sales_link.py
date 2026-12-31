@@ -96,7 +96,7 @@ class SalesRoleTest(R.ProcessorBase):
         writes = self.round_sales([], sales)
         res = [w[1][0][1] for w in writes]
         self.assertEqual(res[0], "접수 — change 로 만드는 중")
-        self.assertEqual(res[1], "피드백 받음 — 따로 둠(작업 트리 · record.md 없음)")   # 연결 줄이 없는 change 에도 받는다(PO 결정 「일단은 다 남길 수 있음」)
+        self.assertEqual(res[1], "의견으로 받음 — O-1205-01 · AI 가 읽는 중")   # 연결 줄이 없는 change 에도 받는다(PO 결정 「일단은 다 남길 수 있음」) — (v1.47) 의견으로
         self.assertEqual(res[2:8], ["거절: 영업 탭은 propose · feedback 만 받음"] * 6)
         self.assertEqual(res[8], "거절: 역할 없음(「역할」 탭에 sales 등을 등록해야 함)")
         self.assertTrue(all(w[0].startswith("'영업 받은 사건'!F") for w in writes))

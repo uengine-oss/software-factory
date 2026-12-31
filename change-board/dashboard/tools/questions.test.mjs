@@ -35,7 +35,7 @@ export async function questionsTests(h) {
     assert.match(await page.locator(`.kc[data-key="${SYNC}"] [data-plan-ask]`).textContent(), /^물을 것 28분 전 오프라인에서/)
     await ln.click() // 1
     const card = inDrawer(page, Q)
-    assert.equal(await page.locator('#drawer .detail > :first-child').getAttribute('data-ask-which'), 'wait', '자세히 맨 위')
+    assert.equal(await page.locator('#drawer [data-panel="result"] > [data-part="ask"] > .ask-box').getAttribute('data-ask-which'), 'wait')
     const all = card.locator('[data-ask-act="recommend"]')
     assert.equal(await all.textContent(), '모두 추천안으로')
     await page.waitForTimeout(350)
@@ -147,7 +147,7 @@ export async function questionsTests(h) {
     await card.locator('[data-ask-doc] > summary').click()
     assert.match(await card.locator('[data-ask-doc]').textContent(), /문서 읽기 — design\.md 「충돌」.*문단마다 번호를 붙여/s)
     await card.locator('[data-ask-doc-open="design"]').click()
-    await page.locator('#drawer [data-doc="design"][aria-selected="true"]').waitFor()
+    await page.locator('#drawer .docs .tab[data-doc="design"][aria-selected="true"]').waitFor()
     await card.locator('[data-ask-hold]').click()
     await card.locator('[data-auto="holding"]').waitFor()
     assert.deepEqual(sent(), [[Q, 'answer', 'decision=wait']])

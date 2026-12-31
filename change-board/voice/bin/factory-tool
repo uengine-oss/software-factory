@@ -1,0 +1,70 @@
+#!/usr/bin/env python3
+"""공장 읽기 도구를 명령줄에서 부른다(읽기만) — 「AI CTO」 음성 앞단이 보는 것과 같은 결과(JSON).
+
+  factory-tool status
+  factory-tool recent_done days=7
+  factory-tool search_changes query="알림" include_closed=true
+  factory-tool change_detail key=voice-front --md      # 결과의 화면 본문(마크다운)만
+  factory-tool code_graph_find query="습관 저장하는 데" --md   # 코드 · 스펙 그래프(tools/code-graph) — 근거와 함께
+
+읽기 도구만 된다(맡기기 · 묻기는 음성 · MCP 로만). 표준 라이브러리만 쓴다.
+"""
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+from voicefront import wsenv  # noqa: E402
+
+wsenv.apply()
+from voicefront import codegraph  # noqa: E402
+from voicefront.board import Board  # noqa: E402
+from voicefront.config import DEFAULT_REPOS_FILE  # noqa: E402
+from voicefront.tools import READ_TOOLS, TOOL_SPECS  # noqa: E402
+
+
+def _value(raw: str, kind: str):
+    if kind == "integer":
+        return int(raw)
+    if kind == "boolean":
+        return raw.strip().lower() in ("1", "true", "yes", "y", "on")
+    return raw
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="factory-tool", description="공장 읽기 도구(JSON)")
+    p.add_argument("tool", choices=READ_TOOLS)
+    p.add_argument("args", nargs="*", help="이름=값")
+    p.add_argument("--md", action="store_true", help="화면 본문(마크다운)만")
+    p.add_argument("--state", default=os.environ["CHANGEBOARD_STATE_DIR"])
+    p.add_argument("--repos", default=os.environ.get("CHANGEBOARD_REPOS") or str(DEFAULT_REPOS_FILE))
+    a = p.parse_args(argv)
+    props = TOOL_SPECS[a.tool]["properties"]
+    kwargs = {}
+    for kv in a.args:
+        k, sep, v = kv.partition("=")
+        if not sep or k not in props:
+            p.error(f"{a.tool} 의 인자는 {', '.join(props) or '없음'} 이에요: {kv}")
+        kwargs[k] = _value(v, props[k].get("type", "string"))
+    if a.tool in codegraph.NAMES:   # 코드 · 스펙 그래프 도구(앞단과 같은 결과)
+        import asyncio
+        r = asyncio.run(codegraph.call(a.tool, kwargs))
+    else:
+        board = Board(Path(a.state).expanduser(), repos_file=Path(a.repos).expanduser())
+        r = getattr(board, a.tool)(**kwargs)
+    if a.md:
+        md = (r.get("screen") or {}).get("md")
+        if not md:
+            print(r.get("summary") or "화면 본문이 없어요.", file=sys.stderr)
+            return 1
+        sys.stdout.write(md if md.endswith("\n") else md + "\n")
+        return 0
+    print(json.dumps(r, ensure_ascii=False, indent=1))
+    return 0 if r.get("ok", True) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

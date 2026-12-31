@@ -6,7 +6,7 @@
   window.CB_SPECS = function (h) {
     const { S, $, el, add, clear, svgIcon, mdBox, rel, fmtFull, parseTime } = h
     const PIC = 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5'
-    const A = { repo: '', at: null, back: [], q: '', only: '', more: {}, seq: 0, sig: '', ix: {} }
+    const A = { repo: '', at: null, back: [], q: '', only: '', more: {}, seq: 0, sig: '', ix: {}, graph: '' }   // graph: 관계 그림에서 펼쳐 둔 것(주소의 so)
     const n0 = (n) => Number(n || 0).toLocaleString('ko-KR')
     const base = (p) => p.slice(p.lastIndexOf('/') + 1), dir = (p) => (p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : '')
     const LV = { fact: ['적힌 근거', '코드나 시험에 요구 번호나 함수 이름이 그대로 적혀 있어요'], ai: ['AI 추정', '적힌 근거가 없어 AI가 코드를 읽고 골랐어요. 틀릴 수 있으니 코드를 열어 확인해 주세요.'], change: ['change만 같음', '이 요구를 바꾼 change가 함께 고친 코드예요. 어느 것이 이 요구를 구현한 코드인지는 몰라요.'], none: ['못 찾음', '이어진 코드를 찾지 못했어요. 구현하지 않았다는 뜻은 아니에요.'] }
@@ -23,11 +23,11 @@
       if (y) ensureDom()
       if ($('spTab-specs')) $('spTab-specs').hidden = !y
       if (!y) return
-      if (!repos().includes(A.repo)) { const u = fromUrl(); A.repo = repos().includes(u.repo) ? u.repo : repos()[0]; A.at = u.repo === A.repo ? u.at : null }
+      if (!repos().includes(A.repo)) { const u = fromUrl(); A.repo = repos().includes(u.repo) ? u.repo : repos()[0]; A.at = u.repo === A.repo ? u.at : null; A.graph = A.at && A.at.t === 'm' ? graphUrl() : '' }
       const sig = JSON.stringify(repos().map((r) => { const x = row(r); return [r, x.atText, x.state, x.sum, x.ready] }))
       if (sig !== A.sig) { A.sig = sig; A.ix = {}; if (S.space === 'specs') render() }
     }
-    const unpack = (t) => { const m = /^([gebqn]):([\s\S]*)$/.exec(t || ''); return m ? { t: m[1], id: m[2] } : null }
+    const unpack = (t) => { const m = /^([gebqnm]):([\s\S]*)$/.exec(t || ''); return m ? { t: m[1], id: m[2] } : null }
     function fromUrl() {
       try {
         const q = new URLSearchParams(location.search)
@@ -36,11 +36,12 @@
       } catch (e) { /* 없음 */ }
       return { repo: '', at: null }
     }
+    const graphUrl = () => { try { return new URLSearchParams(location.search).get('so') || '' } catch (e) { return '' } }
     const isOld = () => { try { const q = new URLSearchParams(location.search); return q.get('space') === 'atlas' && (q.get('ad') === 'specs' || /^e:/.test(q.get('an') || '')) } catch (e) { return false } }
     function toUrl() {
       try {
         const u = new URL(location.href), here = S.space === 'specs', put = (k, v) => (v ? u.searchParams.set(k, v) : u.searchParams.delete(k))
-        put('sr', here && A.repo); put('sn', here && A.at && A.at.t + ':' + A.at.id)
+        put('sr', here && A.repo); put('sn', here && A.at && A.at.t + ':' + A.at.id); put('so', here && A.at && A.at.t === 'm' && A.graph)
         history.replaceState(null, '', u.pathname + u.search + u.hash)
       } catch (e) { /* 없음 */ }
     }
@@ -50,7 +51,9 @@
     async function load(repo = A.repo) {
       const r = row(repo), key = repo + '\n' + r.atText + r.sum
       if (!A.ix[key]) {
-        A.ix[key] = Promise.all([doc('specs', repo), doc('trace', repo).catch(() => null), doc('groups', repo).catch(() => null)]).then(([s, t, g]) => index(repo, s.specs, t, g))
+        let bad = null           // 아직 없는 자료는 없는 대로, 있는데 읽지 못한 것은 까닭을 들고 간다(관계 그림이 「찾지 못함」과 가른다)
+        const soft = (e) => { if (!e || e.code !== 'absent') bad = bad || e; return null }
+        A.ix[key] = Promise.all([doc('specs', repo), doc('trace', repo).catch(soft), doc('groups', repo).catch(soft)]).then(([s, t, g]) => Object.assign(index(repo, s.specs, t, g), { bad, again: () => { delete A.ix[key]; render({}) } }))
         A.ix[key].catch(() => { delete A.ix[key] })
       }
       return A.ix[key]
@@ -107,16 +110,16 @@
     }
 
     /* ── 움직이기 ── */
-    const here = () => ({ repo: A.repo, at: A.at, only: A.only, y: window.scrollY })
+    const here = () => ({ repo: A.repo, at: A.at, only: A.only, graph: A.graph, y: window.scrollY })
     function go(at, repo) {
       A.back.push(here())
       if (A.back.length > 60) A.back.shift()
-      Object.assign(A, { at, repo: repo || A.repo, q: '', more: {}, only: '' })
+      Object.assign(A, { at, repo: repo || A.repo, q: '', more: {}, only: '', graph: '' })
       render({ focus: true })
     }
     function back() { const b = A.back.pop(); if (!b) return; if (b.ret) { b.ret(); return } Object.assign(A, { more: {}, q: '' }, b); render({ y: b.y }) }
     function ret() { const b = here(), stack = A.back.slice(); return () => { Object.assign(A, b, { back: stack }); h.show('specs'); render({ y: b.y }) } }   // 다른 칸에서 「뒤로」로 돌아올 자리
-    function open(repo, at, from) { Object.assign(A, { repo: repos().includes(repo) ? repo : A.repo, at, q: '', only: '', more: {}, back: from ? [{ ret: from }] : [] }); h.show('specs'); render({ focus: true }) }
+    function open(repo, at, from) { Object.assign(A, { repo: repos().includes(repo) ? repo : A.repo, at, q: '', only: '', more: {}, graph: '', back: from ? [{ ret: from }] : [] }); h.show('specs'); render({ focus: true }) }
 
     /* ── 틀 ── */
     function ensureDom() {
@@ -191,6 +194,7 @@
       if (!at) return home(x)
       if (at.t === 'g') { const g = x.groups.find((y) => y.id === at.id); if (g) return groupView(x, g) }
       if (at.t === 'n') return missing(x)
+      if (at.t === 'm') { const s = x.by[at.id]; if (s) return graphView(x, s) }
       if (at.t === 'e' || at.t === 'b') { const s = x.by[at.id]; if (s) return specView(x, s, at.t === 'b') }
       if (at.t === 'q') { const i = at.id.indexOf('#'), s = x.by[at.id.slice(0, i)], q = s && s.reqs.find((y) => y.key === at.id.slice(i + 1)); if (q) return reqView(x, q); if (s) return specView(x, s) }
       return [note('이 링크의 스펙이나 요구가 지금은 없어요. 이름이 바뀌었거나 삭제되었을 수 있어요. 스펙 목록에서 다시 찾아보세요.'), el('button', { type: 'button', class: 'btn sm', onclick: () => { A.at = null; A.back = []; render() } }, '업무 묶음으로')]
@@ -240,7 +244,6 @@
       const si = core ? core.specs.indexOf(s.p) : -1, tables = si < 0 ? [] : core.tableSpec.filter((t) => t[0] === si).map((t) => t[1])
       const files = core && si >= 0 && !s.reqs.length ? core.links.filter((l) => l[0] === si).slice(0, 12) : []
       const list = s.reqs.filter((q) => !A.only || q.lv === A.only)
-      const tab = (id, text, n) => el('button', { type: 'button', class: 'lv-chip', 'aria-pressed': String((whole || !s.reqs.length) === (id === 'b')), 'data-sx-tab': id, onclick: () => { A.at = { t: id, id: s.p }; render({ y: window.scrollY }) } }, [text, n ? el('b', { text: ' ' + n }) : null])
       let main
       if (b) { const box = mdBox(b.body, 'md'); h.specLook(box, b.body, x.repo); main = el('article', { class: 'at-now sx-doc' }, box) } else {
         main = el('div', null, [el('div', { class: 'lv-chips sx-only', role: 'group', 'aria-label': '이어진 근거로 거르기' }, [['', '모두', s.n.all]].concat(LVS.map((k) => [k, LV[k][0], s.n[k]])).filter((y) => y[2]).map(([k, t, n]) => el('button', { type: 'button', class: 'lv-chip', 'aria-pressed': String(A.only === k), 'data-sx-only': k || 'all', onclick: () => { A.only = k; body({ y: window.scrollY }) } }, [t + ' ', el('b', { text: n0(n) })]))),
@@ -248,9 +251,35 @@
       }
       return [trail(x, g, s), el('div', { class: 'sx-top' }, [el('div', { class: 'at-head' }, [h3(title(s)), ghBtn(x, s.p)]), title(s) !== s.id ? el('p', { class: 'faint small mono', text: s.id }) : null, s.d ? el('p', { text: s.d }) : null, bar(s.n), counts(s.n, true),
         el('p', { class: 'faint small', text: s.k + (s.at ? ' · 마지막으로 바뀜 ' + fmtFull(parseTime(s.at)) : '') })]),
-      s.reqs.length ? el('div', { class: 'lv-chips', role: 'group', 'aria-label': '보기' }, [tab('e', '요구', s.reqs.length), tab('b', '원문')]) : null,
+      specTabs(s, whole || !s.reqs.length ? 'b' : 'e'),
       el('div', { class: 'at-spec sx-two' }, [main, el('aside', null, [rulesOf(x, s), changesOf(x, s), tables.length ? side('tables', '스펙에 나온 테이블', tables.map((t) => el('li', null, el('button', { type: 'button', class: 'at-link', 'data-sx-table': t, onclick: () => h.toAtlas(x.repo, 'erd', { t: 't', id: t }, ret()) }, t.replace(/^public\./, ''))))) : null,
         files.length ? side('files', '요구와 이어진 코드 파일', files.map((l) => el('li', null, el('button', { type: 'button', class: 'at-link mono', onclick: () => h.toAtlas(x.repo, 'map', { t: 'f', id: core.files[l[1]][0] }, ret()) }, core.files[l[1]][0])))) : null])])]
+    }
+    const specTabs = (s, on) => el('div', { class: 'lv-chips', role: 'group', 'aria-label': '보기' }, [['e', '요구', s.reqs.length], ['b', '원문'], ['m', '관계 그림']].filter((y) => y[0] !== 'e' || s.reqs.length).map(([id, text, n]) => el('button', { type: 'button', class: 'lv-chip', 'aria-pressed': String(on === id), 'data-sx-tab': id,
+      onclick: () => { A.at = { t: id, id: s.p }; A.graph = ''; render({ y: window.scrollY }) } }, [text, n ? el('b', { text: ' ' + n }) : null])))
+    /* (v1.45) 관계 그림 — 그림을 그리는 파일은 처음 열 때만 받는다. 받지 못해도 요구와 원문은 그대로 볼 수 있다 */
+    let graphP = null
+    function graphLib() {
+      if (window.CB_SPECGRAPH) return Promise.resolve(window.CB_SPECGRAPH)
+      if (graphP) return graphP
+      const v = (window.CB_CONFIG || {}).build, q = v ? '?v=' + v : ''
+      graphP = new Promise((ok, no) => {
+        const s = document.createElement('script'), c = document.createElement('link')
+        c.rel = 'stylesheet'; c.href = 'specgraph.css' + q; c.onload = () => { s.src = 'specgraph.js' + q; document.head.appendChild(s) }
+        s.onload = () => (window.CB_SPECGRAPH ? ok(window.CB_SPECGRAPH) : no(new Error('그림을 그리는 파일이 비어 있어요')))
+        c.onerror = s.onerror = () => { graphP = null; c.remove(); s.remove(); no(new Error('그림을 그리는 파일을 받지 못했어요')) }
+        document.head.appendChild(c)
+      })
+      return graphP
+    }
+    function graphView(x, s) {
+      const box = el('div', { 'data-sx-graph': s.id }, el('p', { class: 'at-wait', role: 'status', text: '그림을 준비하는 중…' })), g = groupOf(x, s)
+      const draw = () => graphLib().then((lib) => {
+        if (!box.isConnected) return null
+        return lib({ el, clear, add }).mount(box, { x, spec: s.p, state: A.graph, title, doc: (n) => doc(n, x.repo), go, toAtlas: (d, at) => h.toAtlas(x.repo, d, at, ret()), gh: (p, l) => gh(x, p, l), onState: (t) => { A.graph = t; toUrl() } }).ready
+      }).catch((e) => { add(clear(box), [note('관계 그림을 열지 못했어요. ' + e.message + '. 「다시 열기」를 눌러 주세요. 요구와 원문은 볼 수 있어요.', true), el('button', { type: 'button', class: 'btn sm', 'data-sx-graph-retry': '1', onclick: draw }, '다시 열기')]) })
+      setTimeout(draw)
+      return [trail(x, g, s), el('div', { class: 'sx-top' }, [el('div', { class: 'at-head' }, [h3(title(s)), ghBtn(x, s.p)]), el('p', { class: 'faint small', text: '상자를 누르면 이어진 스펙·요구·코드·테이블·시험이 옆에 펼쳐져요. 선 모양과 상자의 글을 보면 어떤 근거로 이어졌는지 알 수 있어요.' })]), specTabs(s, 'm'), box]
     }
     const side = (key, t, lis, foot) => el('section', { class: 'sx-side', 'data-sx-side': key }, [el('h4', { text: t }), lis.length ? el('ul', null, lis) : el('p', { class: 'at-none', text: foot })])
     const fold = (lis, n) => (lis.length <= n ? lis : lis.slice(0, n).concat(el('li', null, el('details', null, [el('summary', { text: '나머지 ' + (lis.length - n) + '개' }), el('ul', null, lis.slice(n))]))))

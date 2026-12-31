@@ -92,7 +92,7 @@ class KindPermissionEventsTest(R.ProcessorBase):
         self.round(rows)
         self.assertEqual([r[6] for r in rows], [
             "거절: 역할 없음(po)", "보류함", "거절: 역할 없음(po)", "접수 — change 로 만드는 중",
-            "피드백 받음 — 따로 둠(작업 트리 · record.md 없음)", "거절: 역할 없음(po)", "거절: 역할 없음(po)",
+            "의견으로 받음 — O-1205-01 · AI 가 읽는 중", "거절: 역할 없음(po)", "거절: 역할 없음(po)",      # (v1.47) UI/UX 의 말은 의견
             "거절: 역할 없음(po 또는 uiux 또는 architect)"])
         self.assertEqual(next(x for x in self.inbox() if x["kind"] == "propose")["source"], "대시보드 · 도현")    # 역할 탭의 이름(메일 주소가 아님)
 
