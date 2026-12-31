@@ -292,6 +292,14 @@ def main(out: Path, engine: str) -> int:
             results["numbers"]["inbox_line"] = {k: line[k] for k in ("id", "text", "heard")} | {"review": rvw}
             wait_card(page, mid, f"li.dataset.receipts === '{line['id']}'")
             check(f"「응」 → 접수 {line['id']} · voice-inbox 줄 review 첨부(change · 영상 · {m0['id']} {m0['at']} · 링크 · 받아쓴 말 · 합성 그림 {Path(m0['composite']).name})")
+            # 맡긴 뒤 더 그리면 새 장면 — 넘긴 그림은 그대로
+            was = Path(m0["composite"]).read_bytes()
+            drag(page, "circle", (0.6, 0.2), (0.8, 0.35))
+            page.wait_for_function("(m) => window.__review.mid && window.__review.mid !== m && window.__review.stats.lastUpload.mid === window.__review.mid", arg=mid, timeout=8000)
+            more = rv(page, "r.mid")
+            page.wait_for_timeout(800)
+            assert Path(m0["composite"]).read_bytes() == was
+            check(f"맡긴 뒤 같은 자리에 더 그림 → 새 장면 {more} · 넘긴 합성 그림은 그대로")
             # 합성 그림: 판서가 장면 사진 위에(동그라미 자리의 빨강)
             comp = Image.open(m0["composite"]).convert("RGB")
             px = comp.getpixel((int(0.29 * comp.size[0]), int(0.585 * comp.size[1])))
@@ -320,13 +328,13 @@ def main(out: Path, engine: str) -> int:
             check(f"보면서 말하기(말 감지 시작) → 장면 {mid2}(영상은 계속 재생) · 말 끝 1.2초 뒤 닫힘 · 클립")
             # 글로 말하기(재생 중) → 장면에 붙음
             type_text(page, "(시험) 검토 장면 보기")
-            page.wait_for_function("() => window.__review.stats.moments >= 3", timeout=5000)
+            page.wait_for_function("() => window.__review.stats.moments >= 4", timeout=5000)
             mid3 = rv(page, "r.cards.size && [...r.cards.keys()].pop()")
             wait_card(page, mid3, "li.querySelector('.rv-info').textContent.includes('말 1')", timeout=8000)
             check(f"재생 중 글로 말하기 → 장면 {mid3}(그 시점) · 그 글이 장면의 말로 붙음")
             # 묶음 파일 · 권한
             b = bundle(rid)
-            assert [m["id"] for m in b["moments"]] == [mid, mid2, mid3]
+            assert [m["id"] for m in b["moments"]] == [mid, more, mid2, mid3]
             bdir = voice_dir / "review" / rid
             modes = {str(f.relative_to(bdir)): oct(stat.S_IMODE(f.stat().st_mode)) for f in bdir.rglob("*") if f.is_file()}
             assert set(modes.values()) == {"0o600"}, modes

@@ -545,6 +545,8 @@ export class Review {
     this.shown = null;
     this.handed = null; // 이미 글과 함께 넘어간 장면
     this.busy = null; // 올리는 중인 획
+    this.saved = ""; // 마지막으로 앞단에 닿은 획(장면 + 획) — mark()
+    this.told = false; // 표시를 전하지 못했다고 이미 알림 — 닫은 뒤 또 알리지 않는다
     this.dlg = $("videoDlg");
     this.app = document.querySelector(".app");
     this.frame = $("videoFrame");
@@ -696,6 +698,7 @@ export class Review {
     const d = await this.api("api/review/moment", body);
     this.mid = d.mid;
     this.handed = null;
+    this.told = false;
     if (!this.ink.strokes.length) this.ink.t0 = performance.now();
     this.reason = reason;
     this.stats.moments += 1;
@@ -712,15 +715,20 @@ export class Review {
     clearTimeout(this.closeTimer);
     if (!this.mid) return;
     const mid = this.mid, rid = this.rid;
-    const drew = this.reason === "ink" && this.ink.strokes.length && mid !== this.handed;
+    const drew = this.reason === "ink" && this.ink.strokes.length && mid !== this.handed && !this.told, now = this.mark(mid);
     this.mid = null;
     this.reason = null;
     await this.flushUpload(mid);
-    if (drew) this.onKept?.({ rid, mid });
+    if (drew && this.saved === now) this.onKept?.({ rid, mid });
+    else if (drew) this.addLine("sys", "마지막 표시가 AI CTO에 전해지지 않았어요. 영상을 다시 열어 표시해 주세요.");
     try { this.onMoment(await this.api("api/review/close", { rid: this.rid, mid })); } catch (e) { this.stats.errors.push(String(e.message || e)); }
   }
 
-  async startDraw() {
+  startDraw() {
+    return (this.starting = this.begin()); // 장면이 열리는 중 — 글을 보내기 전에 기다린다
+  }
+
+  async begin() {
     if (!this.rid) return;
     this.setDrawing(true);
     let t, shot = null;
@@ -740,7 +748,9 @@ export class Review {
     if (this.mid && this.reason !== "ink") await this.close(); // 보면서 말하던 장면은 닫고 멈춘 장면으로
     if (!this.mid) {
       let d = null;
-      try { d = await this.open(t, "ink", true); } catch (e) { this.fail(e); }
+      try { d = await this.open(t, "ink", true); } catch (e) {
+        if (e.status !== 404 || !(await this.revive())) this.fail(e); // 앞단이 다시 떠 묶음이 없으면 새로 받아 연다
+      }
       if (this.ink.strokes.length) this.scheduleUpload(); // 장면이 열리기 전에 그은 것
       if (d && shot) this.sendFrame(d.mid, shot);
     }
@@ -758,6 +768,13 @@ export class Review {
   }
 
   async stopDraw(play = false) {
+    const ok = await this.landed();
+    if (ok) this.told = false;
+    else if (!this.told) { // 획은 화면에만 있다 — 한 번은 지우지 않고 알린다
+      this.told = true;
+      this.addLine("sys", "표시가 AI CTO에 전해지지 않아 그대로 두었어요. 잠시 뒤 다시 끝내 주세요. 그래도 전하지 못하면 표시가 지워져요.");
+      return;
+    }
     await this.close();
     this.ink.clear(false);
     this.setDrawing(false);
@@ -773,6 +790,7 @@ export class Review {
 
   onClose() {
     const was = this.mid;
+    if (this.drawing && this.ink.strokes.length && !was && !this.told) this.addLine("sys", "표시가 AI CTO에 전해지지 않았어요. 영상을 다시 열어 표시해 주세요.");
     this.ink.setReady(false);
     if (this.desk) hideStill(this.frame.parentElement);
     this.app.classList.remove("rv-review");
@@ -799,10 +817,9 @@ export class Review {
   // 글로 말하기 전 — 팝업이 떠 있으면 그 시점 장면에 붙인다. 표시한 것을 전할 수 없으면 알리고 false(글을 보내지 않게)
   async beforeText() {
     if (this.dlg.hidden || !this.rid) return true;
-    if (this.mid && this.reason === "ink" && this.ink.strokes.length && this.mid !== this.handed) {
-      const mid = this.mid, rid = this.rid;
-      await this.flushUpload(mid);
-      if (this.mid !== mid || this.rid !== rid || !(await this.gone({ rid, mid })) || (await this.revive())) return true;
+    if (this.drawing && (this.mid || this.ink.strokes.length)) {
+      if (await this.landed()) { this.told = false; return true; }
+      this.told = true;
       this.addLine("sys", "표시가 AI CTO에 전해지지 않았어요. 쓴 글은 보내지 않고 입력란에 그대로 두었어요. 영상을 다시 열어 표시한 뒤 보내 주세요.");
       return false;
     }
@@ -815,6 +832,24 @@ export class Review {
     }
     return true;
   }
+
+  // 그린 것이 앞단에 닿았나 — 닿지 않았으면 다시 올려 본다
+  async landed() {
+    const none = !this.ink.strokes.length;
+    if (!this.drawing || (none && !this.upTimer && !this.saved.startsWith(`${this.rid}/${this.mid}:`))) return true;
+    await this.starting; // 장면을 열지 못했으면 mid 가 비어 있다 — 아래에서 다시 연다
+    await this.flushUpload(this.mid);
+    if (this.mid && this.saved !== this.mark(this.mid)) { // 이어 그린 획만 올리지 못했을 수 있다 — 한 번 더
+      await this.upload(this.mid, !none);
+      if (this.saved !== this.mark(this.mid)) return none && this.gone({ rid: this.rid, mid: this.mid }); // 모두 지웠으면 지운 것까지 닿아야 한다
+    }
+    if (none) return true;
+    if (this.mid && this.mid === this.handed) return true;
+    // 올리는 사이에 새 장면으로 이어졌을 수 있다 — 지금 장면에 획이 닿았는지 본다
+    return !!(this.mid && !(await this.gone({ rid: this.rid, mid: this.mid }))) || this.revive();
+  }
+
+  mark(mid, strokes = this.ink.strokes) { return `${this.rid}/${mid}:${JSON.stringify(strokes)}`; }
 
   // 그린 것이 앞단에 없나 — 앞단이 다시 뜨면 묶음이 사라진다
   async gone({ rid, mid }) {
@@ -843,6 +878,10 @@ export class Review {
 
   scheduleUpload() {
     clearTimeout(this.upTimer);
+    if (this.mid && this.mid === this.handed && this.ink.strokes.length) { // 이미 넘긴 장면에 더 그림 — 다음 글에 실리게 같은 시점의 새 장면으로
+      this.mid = null;
+      this.starting = this.revive();
+    }
     this.upTimer = setTimeout(() => { this.busy = this.upload(this.mid); }, 350);
   }
 
@@ -862,11 +901,13 @@ export class Review {
     const png = strokes.length ? this.ink.png(this.size[0], this.size[1]) : null;
     try {
       await this.api("api/review/ink", { rid: this.rid, mid, strokes, png });
+      this.saved = this.mark(mid, strokes);
       this.stats.uploads += 1;
       this.stats.lastUpload = { mid, n: strokes.length };
       return true;
     } catch (e) {
-      if (e.status === 409 && retry && this.drawing) { // 앞단이 다시 떠 장면이 닫힘 — 같은 시점 새 장면으로 이어 그림
+      if (e.status === 409 && !strokes.length) { this.saved = this.mark(mid, strokes); return true; } // 닫혔거나 이미 넘긴 장면 — 지운 것은 넘긴 그림을 바꾸지 않는다
+      if (e.status === 409 && retry && this.drawing) { // 앞단이 다시 떠 장면이 닫혔거나 이미 넘김 — 같은 시점 새 장면으로 이어 그림
         const d = await this.open(this.yt.time(), "ink", true).catch(() => null);
         if (d) return this.upload(d.mid, false);
       }
@@ -884,6 +925,7 @@ export class Review {
   // 대화에 장면 카드 하나(시점 · 링크 · 판서 · 말 · 합성 그림 · 클립 · 접수)
   onMoment(d) {
     if (!d || !d.mid) return;
+    if (d.rid === this.rid && (d.receipts || []).length) this.reviewed([d.mid]); // 실시간 대화로 넘어감
     let li = this.cards.get(d.mid);
     if (d.gone) { li?.remove(); this.cards.delete(d.mid); return; } // 그리지도 말하지도 않고 닫은 화면 장면
     if (!li && d.kind === "stage" && !d.ink && !d.said) return;

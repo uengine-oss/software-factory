@@ -356,11 +356,12 @@ def main(out: Path) -> int:
         # 영상에 표시한 뒤 앞단이 다시 뜸 — 멈춘 장면과 획이 화면에 남아 있어 새 묶음에 다시 올려 함께 넘긴다. 못 하면 글을 보내지 않는다
         pg = enter(s["url"], mode="dictation", connect=False)
 
-        def card_video():
+        def card_video(before=lambda: None):
             th = pg.frame(name="panel").locator("a[data-kc-video]").first
             th.scroll_into_view_if_needed()
             th.click()
             pg.wait_for_function("() => window.__review.yt.ready && window.__review.rid && window.__review.yt.time() > 1", timeout=20000)
+            before()
             draw_video()
 
         def draw_video():
@@ -394,6 +395,92 @@ def main(out: Path) -> int:
         assert len(rows()) == k + 1 and pg.input_value("#typeInput") == "이 칸을 좁혀 줘", rows()[-1]
         pg.unroute("**/api/review/video")
         pg.click("#videoClose")
+        # 영상을 연 뒤 판서를 켜기 전에 다시 뜸 — 장면을 새 묶음에 열어 이어 간다
+        pg.fill("#typeInput", "")
+        card_video(s["restart"])
+        pg.fill("#typeInput", "여기를 비워 줘")
+        pg.click("#typeSend")
+        pg.wait_for_function("() => !document.querySelector('#typeInput').value", timeout=10000)
+        pg.wait_for_timeout(1500)
+        k += 1
+        m = rows()[-1]["review"]["moments"][-1]
+        assert len(rows()) == k + 1 and m["kind"] == "video" and m["ink"] and Path(m["composite"]).exists(), rows()[-1]
+        pg.click("#videoClose")
+        # 넘긴 장면에 더 그리고 또 보냄 — 새 장면으로 실린다
+        card_video()
+        for text in ("이 단추를 키워 줘", "이 단추 색도 바꿔 줘"):
+            pg.fill("#typeInput", text)
+            pg.click("#typeSend")
+            pg.wait_for_function("() => !document.querySelector('#typeInput').value", timeout=10000)
+            pg.wait_for_timeout(800)
+            k += 1
+            ms = rows()[-1]["review"]["moments"]
+            assert len(rows()) == k + 1 and ms[-1]["kind"] == "video" and ms[-1]["ink"], rows()[-1]
+            draw_video()
+        assert ms[-1]["ink"] == 2, ms
+        # 보낸 뒤 모두 지워도 넘긴 그림은 그대로
+        pg.fill("#typeInput", "여기까지예요")
+        pg.click("#typeSend")
+        pg.wait_for_function("() => !document.querySelector('#typeInput').value", timeout=10000)
+        pg.wait_for_timeout(1500)
+        k += 1
+        comp = Path(rows()[-1]["review"]["moments"][-1]["composite"])
+        was, n = comp.read_bytes(), pg.evaluate("() => window.__review.stats.moments")
+        pg.click("#rvClear")
+        pg.wait_for_timeout(1500)
+        assert comp.read_bytes() == was and pg.evaluate("() => window.__review.stats.moments") == n
+        pg.click("#rvPen")
+        expect(pg.locator("#rvPen")).to_have_text("판서")
+        pg.click("#videoClose")
+        # 장면을 열지 못한 채 「판서 끝」 — 한 번은 획을 남기고 알린다
+        pg.route("**/api/review/moment", lambda r: r.abort())
+        card_video()
+        pg.click("#rvPen")
+        expect(pg.locator(".line.sys", has_text="그대로 두었어요. 잠시 뒤 다시 끝내")).to_have_count(1, timeout=10000)
+        expect(pg.locator("#rvPen")).to_have_text("판서 끝")
+        pg.unroute("**/api/review/moment")
+        pg.fill("#typeInput", "여기도 고쳐 줘")
+        pg.click("#typeSend")
+        pg.wait_for_function("() => !document.querySelector('#typeInput').value", timeout=10000)
+        pg.wait_for_timeout(800)
+        k += 1
+        assert len(rows()) == k + 1 and rows()[-1]["review"]["moments"][-1]["ink"], rows()[-1]
+        pg.click("#videoClose")
+        # 이어 그린 획만 올리지 못함 — 앞 획만 넘기지 않고 알린다
+        warn = pg.locator(".line.sys", has_text="쓴 글은 보내지 않고")
+        card_video()
+        pg.route("**/api/review/ink", lambda r: r.abort())
+        draw_video()
+        pg.fill("#typeInput", "두 곳 다 고쳐 줘")
+        n = warn.count()
+        pg.click("#typeSend")
+        expect(warn).to_have_count(n + 1, timeout=10000)
+        assert len(rows()) == k + 1 and pg.input_value("#typeInput") == "두 곳 다 고쳐 줘", rows()[-1]
+        pg.unroute("**/api/review/ink")
+        pg.click("#typeSend")
+        pg.wait_for_function("() => !document.querySelector('#typeInput').value", timeout=10000)
+        pg.wait_for_timeout(800)
+        k += 1
+        assert len(rows()) == k + 1 and rows()[-1]["review"]["moments"][-1]["ink"] == 2, rows()[-1]
+        pg.click("#videoClose")
+        # 장면 열기만 실패함(잠깐 끊김) — 보내기 전에 다시 연다. 그래도 안 되면 보내지 않는다
+        def cut():
+            pg.route("**/api/review/moment", lambda r: r.abort())
+        card_video(cut)
+        n = warn.count()
+        pg.fill("#typeInput", "이 칸을 좁혀 줘")
+        pg.click("#typeSend")
+        expect(warn).to_have_count(n + 1, timeout=10000)
+        assert len(rows()) == k + 1 and pg.input_value("#typeInput") == "이 칸을 좁혀 줘", rows()[-1]
+        pg.unroute("**/api/review/moment")
+        pg.click("#typeSend")
+        pg.wait_for_function("() => !document.querySelector('#typeInput').value", timeout=10000)
+        pg.wait_for_timeout(1500)
+        k += 1
+        m = rows()[-1]["review"]["moments"][-1]
+        assert len(rows()) == k + 1 and m["kind"] == "video" and m["ink"], rows()[-1]
+        pg.click("#videoClose")
+        pg.fill("#typeInput", "이 칸을 좁혀 줘")
         card_video()
         pg.click("#rvPen")  # 판서 끝
         pg.wait_for_timeout(500)
@@ -403,6 +490,39 @@ def main(out: Path) -> int:
         expect(pg.locator(".line.sys", has_text="AI CTO가 다시 켜지면서 판서가 사라졌어요")).to_have_count(1, timeout=10000)
         assert len(rows()) == k + 1 and pg.input_value("#typeInput") == "이 칸을 좁혀 줘", rows()[-1]
         ok("영상에 표시한 뒤 앞단이 다시 떠도 표시를 다시 올려 함께 넘기고, 못 하면 알리고 글을 보내지 않음")
+        pg.context.close()
+
+        # 이어 그린 획만 올리지 못함 — 앞 획만 넘기지 않고, 「판서 끝」도 한 번은 지우지 않고 알린다
+        pg = enter(s["url"], mode="dictation", connect=False)
+        card = where(pg, "panel", '.kc[data-key="notes/tag-colors"]')
+        pg.wait_for_timeout(300)
+        start(pg, "panel")
+        ring(pg, card)
+        pg.wait_for_timeout(900)
+        pg.route("**/api/review/ink", lambda r: r.abort())
+        ring(pg, card, pad=2)
+        pg.fill("#typeInput", "두 곳 다 봐 줘")
+        n = len(rows())
+        pg.click("#typeSend")
+        expect(pg.locator(".line.sys", has_text="쓴 글은 보내지 않고")).to_have_count(1, timeout=10000)
+        assert len(rows()) == n and pg.input_value("#typeInput") == "두 곳 다 봐 줘"
+        pg.click("#panelMark")
+        expect(pg.locator(".line.sys", has_text="그대로 두었어요. 잠시 뒤 다시 끝내")).to_have_count(1, timeout=10000)
+        assert len(cur(pg)["strokes"]) == 2
+        pg.unroute("**/api/review/ink")
+        pg.click("#typeSend")
+        expect(pg.locator("#mkTools")).to_be_hidden(timeout=10000)
+        assert len(rows()) == n + 1 and one(rows()[-1])["ink"] == 2, rows()[-1]
+        # 모두 지우고 곧바로 보냄 — 지운 표시가 넘어가지 않는다
+        start(pg, "panel")
+        ring(pg, card)
+        pg.wait_for_timeout(900)
+        pg.fill("#typeInput", "표시는 지웠어")
+        pg.evaluate("() => { document.querySelector('#mkClear').click(); document.querySelector('#typeSend').click(); }")
+        pg.wait_for_function("() => !document.querySelector('#typeInput').value", timeout=10000)
+        pg.wait_for_timeout(500)
+        assert len(rows()) == n + 2 and not any(m["ink"] for m in (rows()[-1].get("review") or {}).get("moments", [])), rows()[-1]
+        ok("이어 그린 획만 올리지 못해도 앞 획만 넘기지 않고, 알린 뒤 다시 보내면 모두 넘어감")
         pg.context.close()
 
         # 판서하는 사이에 앞단이 다시 뜸 — 말없이 버리지 않고 알린다

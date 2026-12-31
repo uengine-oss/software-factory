@@ -214,6 +214,13 @@ async def test_readback_review_then_delegate_attaches_bundle(state, now, repos_f
     [mm] = rv["moments"]
     assert mm["id"] == "M1" and mm["link"] == "https://youtu.be/x1?t=83" and mm["heard"] == "이 단추를 오른쪽으로"
     assert m.receipts == [line["id"]]
+    # 넘긴 장면의 그림은 더 그리거나 지워도 바뀌지 않는다 — 이어 그린 것은 새 장면으로 다음에 넘어간다
+    for strokes, png in ((STROKES, ink_png()), ([], None)):
+        with pytest.raises(LookupError):
+            desk.set_ink(b.rid, m.id, strokes, png)
+    m2 = desk.open_moment(b.rid, 83.4, "ink")
+    desk.set_ink(b.rid, m2.id, STROKES, ink_png())
+    assert desk.targets(None) == [m2]
     # 같은 되읽기로 다시 불러도 줄은 하나(지문)
     assert (await t.delegate(rb["token"]))["receipt"] == line["id"]
     assert len((state / "voice-inbox.jsonl").read_text().splitlines()) == 1

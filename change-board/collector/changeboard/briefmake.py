@@ -598,7 +598,9 @@ def fetch(vid, rd):
         shutil.copyfile(env("FILM"), p)
         return p
     url = "https://www.youtube.com/watch?v=" + vid
-    ours = [c.strip() for c in (os.environ.get("VOICE_REVIEW_CHANNELS") or "").split(",") if c.strip()]
+    ours = [c.strip() for c in (os.environ.get("VOICE_REVIEW_CHANNELS") or "").split(",") if c.strip() and c.strip() != "none"]
+    if not ours:                                    # 받을 채널이 없음 — 바깥에 묻지 않는다
+        raise Fail("받아도 되는 채널이 정해지지 않음(VOICE_REVIEW_CHANNELS)")
     if run(YTDLP + ["--print", "channel_id", url], 90).strip() not in ours:
         raise Fail("회사 채널의 영상이 아님")
     run(YTDLP + ["-q", "-f", "bv*[height<=360][ext=mp4]/bv*[height<=480]/b[height<=480]/b", "-o", p, url], 300)

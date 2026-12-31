@@ -951,6 +951,8 @@ class ReviewDesk:
         m = self.moment(rid, mid)
         if not m.open:
             raise LookupError("이미 닫힌 장면이에요")
+        if m.receipts:  # 넘긴 그림은 바꾸지 않는다 — 더 그린 것은 화면이 새 장면으로 잇는다
+            raise LookupError("이미 넘긴 장면이에요")
         clean = clean_strokes(strokes)
         png = None
         if png_b64:

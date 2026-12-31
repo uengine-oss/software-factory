@@ -291,6 +291,15 @@ class PrivateTest(Base):
             self.assertIsNone(b.say_of(*bad)[0], bad)
 
 
+class ChannelTest(unittest.TestCase):
+    def test_no_channel_asks_nothing(self):
+        """받을 채널이 없으면(비움 · none) 영상의 채널을 바깥에 묻지도 않는다."""
+        for v in ("", "none"):
+            with mock.patch.dict(os.environ, {"VOICE_REVIEW_CHANNELS": v}), mock.patch.object(mk, "env", return_value=""), mock.patch.object(mk, "run") as run:
+                self.assertRaises(mk.Fail, mk.fetch, "demoVideo01", tempfile.gettempdir())
+            run.assert_not_called()
+
+
 class VoiceTest(Base):
     def setUp(self):
         super().setUp()
@@ -589,7 +598,7 @@ class FetchTest(MakeBase):
         def run(args, timeout, **kw):
             seen.append(args)
             return "UCother\n" if "--print" in args else ""
-        with mock.patch.object(mk, "run", run), mock.patch.dict(os.environ, {"BRIEFING_FILM": "", "VOICE_REVIEW_CHANNELS": ""}):
+        with mock.patch.object(mk, "run", run), mock.patch.dict(os.environ, {"BRIEFING_FILM": "", "VOICE_REVIEW_CHANNELS": "UCmine"}):
             self.assertRaises(mk.Fail, mk.fetch, "abc123def45", "/tmp")
             self.assertEqual(len(seen), 1)
             with mock.patch.dict(os.environ, {"VOICE_REVIEW_CHANNELS": "UCmine, UCother"}):

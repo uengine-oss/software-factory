@@ -54,7 +54,11 @@ export class StageMarks {
     this.look(true);
     this.tools.setTool("pen");
     p.ink.setOn(true);
-    const things = this.things();
+    return (cur.opening = this.begin(cur, p)); // 장면이 열리는 중 — 글을 보내기 전에 기다린다
+  }
+
+  async begin(cur, p) {
+    const name = cur.name, things = this.things();
     const taking = this.take(cur);
     try {
       const d = await this.review.api("api/review/stage", { surface: name, target: things.target });
@@ -65,6 +69,7 @@ export class StageMarks {
       this.review.onMoment(d);
     } catch (e) {
       this.log.push(String(e.message || e));
+      cur.failed = true;
       if (this.cur === cur) { this.addLine("sys", "판서를 시작하지 못했어요. 다시 눌러 주세요."); this.end(); }
       return;
     }
@@ -97,15 +102,21 @@ export class StageMarks {
     } catch (e) { this.log.push(String(e.message || e)); }
   }
 
-  async stop() {
+  // forced — 그리던 화면이 바뀌어 표시를 남겨 둘 수 없음
+  async stop(forced = false) {
     const cur = this.cur;
     if (!cur) return;
     this.ink.dropText();
     const strokes = this.ink.strokes.length;
-    await this.flush();
+    const ok = await this.landed(cur);
     if (this.cur !== cur) return;
+    if (!ok && !cur.told) {
+      cur.told = true;
+      this.addLine("sys", forced ? "마지막 표시가 AI CTO에 전해지지 않았어요. 다시 표시해 주세요." : "표시가 AI CTO에 전해지지 않아 그대로 두었어요. 잠시 뒤 다시 끝내 주세요. 그래도 전하지 못하면 표시가 지워져요.");
+      if (!forced) return;
+    }
     this.end();
-    if (strokes && cur.mid) this.kept = { rid: cur.rid, mid: cur.mid, at: performance.now() };
+    if (strokes && ok && cur.mid) this.kept = { rid: cur.rid, mid: cur.mid, at: performance.now() };
     await this.close(cur);
     this.log.push(`end ${cur.mid} ${strokes}`);
   }
@@ -245,12 +256,22 @@ export class StageMarks {
   // ---- 올리기 ------------------------------------------------------------------------------
   changed() {
     clearTimeout(this.upTimer);
-    this.upTimer = setTimeout(() => this.upload(), 300);
+    this.upTimer = setTimeout(() => { this.busy = this.upload(); }, 300);
   }
 
   async flush() {
     if (this.upTimer) { clearTimeout(this.upTimer); this.busy = this.upload(); }
     await this.busy;
+  }
+
+  // 화면의 획이 모두 앞단에 닿았나 — 닿지 않았으면 한 번 더 올려 본다
+  async landed(cur) {
+    if (!this.ink.strokes.length && !cur.saved && !this.upTimer) return true; // 모두 지웠으면 지운 것까지 닿아야 한다
+    await cur.opening;
+    await this.flush();
+    const all = () => cur.saved === JSON.stringify(this.ink.strokes);
+    if (this.cur === cur && !all()) await this.upload();
+    return this.cur === cur ? all() : !cur.lost && !cur.failed;
   }
 
   // 글을 보내기 직전 — 그린 것이 앞단에 남아 있는지 본다. 없어졌으면 알리고 false(글을 보내지 않게)
@@ -263,10 +284,11 @@ export class StageMarks {
       this.addLine("sys", "AI CTO가 다시 켜지면서 판서가 사라졌어요. 판서 없이 글만 보내면 어느 곳을 말하는지 알 수 없어, 글은 보내지 않고 입력란에 그대로 두었어요. 다시 판서하거나, 글만 보내려면 보내기를 한 번 더 눌러 주세요.");
       return false;
     }
-    await this.flush();
-    if (this.cur === cur && cur.mid && this.ink.strokes.length && (await this.review.gone(cur)) && this.cur === cur) this.lost();
-    if (cur.lost) this.addLine("sys", "쓴 글은 보내지 않고 입력란에 그대로 두었어요. 다시 표시한 뒤 보내 주세요.");
-    return !cur.lost;
+    const ok = await this.landed(cur);
+    if (ok && this.cur === cur && cur.mid && this.ink.strokes.length && (await this.review.gone(cur)) && this.cur === cur) this.lost();
+    if (cur.lost || cur.failed) this.addLine("sys", "쓴 글은 보내지 않고 입력란에 그대로 두었어요. 다시 표시한 뒤 보내 주세요.");
+    else if (!ok) this.addLine("sys", "표시가 AI CTO에 전해지지 않았어요. 쓴 글은 보내지 않고 입력란에 그대로 두었어요. 잠시 뒤 다시 보내 주세요.");
+    return ok && !cur.lost;
   }
 
   // 그린 것이 닿을 곳이 없다 — 묶음이 없거나(앞단이 다시 뜸) 장면이 닫힘(대화가 끝남). 넘겨서 닫힌 것은 onMoment 가 먼저 걷는다
@@ -284,6 +306,7 @@ export class StageMarks {
     const W = s ? s.w : Math.round(cur.w), H = s ? s.h : Math.round(cur.h);
     try {
       await this.review.api("api/review/ink", { rid: cur.rid, mid: cur.mid, strokes, png: strokes.length ? this.ink.png(W, H) : null });
+      cur.saved = JSON.stringify(strokes);
       this.log.push(`ink ${strokes.length}`);
     } catch (e) {
       this.log.push(String(e.message || e));
@@ -301,7 +324,11 @@ export class StageMarks {
   // 장면이 닫혔다(고칠 점을 넘김) — 판서를 걷는다
   onMoment(d) {
     if (this.kept && d.mid === this.kept.mid && (d.receipts || []).length) this.kept = null; // 실시간 대화로 넘어감
-    if (this.cur && d.mid === this.cur.mid && d.rid === this.cur.rid && d.closed) this.end();
+    if (this.cur && d.mid === this.cur.mid && d.rid === this.cur.rid && d.closed) {
+      const cur = this.cur, now = JSON.stringify(this.ink.strokes), n = this.ink.strokes.length;
+      this.end();
+      if (n) Promise.resolve(this.busy).then(() => { if (cur.saved !== now) this.addLine("sys", "마지막 표시가 AI CTO에 전해지지 않았어요. 다시 표시해 주세요."); });
+    }
   }
 
   // 무대가 열리고 · 닫히고 · 다른 것으로 바뀜
@@ -309,6 +336,6 @@ export class StageMarks {
     const cur = this.cur;
     if (!cur) return;
     const gone = cur.name === "stage" ? !this.stage.isOpen || this.stage.diagram?.src !== cur.src : this.stage.isOpen;
-    if (gone) this.stop();
+    if (gone) this.stop(true);
   }
 }
