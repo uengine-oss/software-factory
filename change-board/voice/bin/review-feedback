@@ -158,10 +158,10 @@ def main(argv=None) -> int:
             url = kept(path) if path else ""
             if url:
                 bits.append(f"{label}: {url}")
-            elif path and k == "composite":
-                bits.append(f"{label}: (드라이브 첨부 전)")
             elif path and a.here and not os.path.isfile(path):  # 영상 장면은 글을 보낸 뒤에도 열려 있어 녹화가 나중에 생긴다
                 bits.append(f"{label}: 아직 만들어지지 않아 싣지 못함")
+            elif path and k == "composite":
+                bits.append(f"{label}: (드라이브 첨부 전)")
         lines.append(" · ".join(bits))
     away = {str(v) for x in far for v in (x.get("id"), None if x.get("id") else x.get("name")) if v}
     for x in [x for x in pics if x not in far]:
