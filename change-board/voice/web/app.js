@@ -65,7 +65,7 @@ $("keyForm").addEventListener("submit", (e) => {
   whoami();
 });
 
-const showEngine = (d) => { $("engine").textContent = d.codexOnly ? "Codex · 작업 채팅에 직접 전달" : d.engine === "none" ? "실시간 대화 꺼짐 · 글과 음성 입력은 작업 채팅으로 전달" : `${d.engine} · ${d.model} · 목소리 ${d.voice}`; };
+const showEngine = (d) => { $("engine").textContent = d.codexOnly ? "Codex · 작업 채팅에 직접 전달" : d.engine === "none" ? "실시간 대화는 쓸 수 없어요. 글과 음성 입력은 작업 채팅으로 보내요." : `${d.engine} · ${d.model} · 목소리 ${d.voice}`; };
 
 async function whoami() {
   let r;
@@ -251,7 +251,19 @@ const tvTalk = new TvTalk({ headers, postJson, hangUp: () => hangUp(), connected
   connect: async () => { await Promise.allSettled([dictation.lending, dictation._conn]); if (tvTalk.on) await connect(true); },
   cover: () => briefing.cover(),
   sendText: (t) => client.sendText(t, { run_immediately: true, audio_response: true }), rest: (was) => { if (was && dictation.textOnly()) dictation.ensure(); }, note: (t) => { if (t) addLine("sys engine-end", t); } });
-const dashHost = new DashHost({ fetchJson, postJson, onVideo: (d) => video.open(d), tv: (frameOf) => tvTalk.host(frameOf, () => !!dictation.info?.dictation?.stt?.available) });
+// 보드 카드에서 연 영상 — 팝업을 먼저 띄우고, 검토 묶음을 받아 「판서」를 켠다(엔진의 show_video 와 같은 검토). 못 받으면 영상만 본다
+async function boardVideo(d) {
+  if (!video.open(d)) return;
+  review.onVideo(d);
+  const n = video.shown.length;
+  try {
+    const r = await postJson("/api/review/video", { key: d.key, id: d.id });
+    if (r.review && video.shown.length === n && !video.root.hidden) review.onVideo({ ...d, review: r.review });
+  } catch (e) {
+    console.warn("검토 묶음", e);
+  }
+}
+const dashHost = new DashHost({ fetchJson, postJson, onVideo: (d) => boardVideo(d), tv: (frameOf) => tvTalk.host(frameOf, () => !!dictation.info?.dictation?.stt?.available) });
 const stage = new BriefStage({
   app: document.querySelector(".app"),
   // 그림의 노드를 누르면 「이 부분 설명해 줘」(연결돼 있을 때)

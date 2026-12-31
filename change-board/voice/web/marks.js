@@ -260,7 +260,7 @@ export class StageMarks {
       // 「판서 끝」을 누른 뒤에도 넘기기 전까지는 표시가 글과 함께 가야 한다 — 그 사이 앞단이 다시 떴으면 알린다
       if (!kept || performance.now() - kept.at > KEEP_MS || !(await this.gone(kept))) return true;
       this.kept = null;
-      this.addLine("sys", "표시한 것이 넘어가기 전에 사라졌어요. 쓴 글은 보내지 않고 입력란에 그대로 두었어요. 다시 표시하거나, 글만 보내려면 한 번 더 보내 주세요.");
+      this.addLine("sys", "AI CTO가 다시 켜지면서 판서가 사라졌어요. 판서 없이 글만 보내면 어느 곳을 말하는지 알 수 없어, 글은 보내지 않고 입력란에 그대로 두었어요. 다시 판서하거나, 글만 보내려면 보내기를 한 번 더 눌러 주세요.");
       return false;
     }
     await this.flush();

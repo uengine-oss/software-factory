@@ -27,8 +27,8 @@ export function attachments({ headers, dictation, addLine, receipt }) {
       item.append(preview, name);
       if (!m.video) {
         const pen = Object.assign(document.createElement("button"), { type: "button", className: "mk-btn", disabled: sending, innerHTML: '<i aria-hidden="true"></i><span></span>' });
-        pen.querySelector("span").textContent = m.marks ? "판서함" : "판서";
-        pen.setAttribute("aria-label", m.file.name + " 위에 표시하기");
+        pen.querySelector("span").textContent = m.marks ? "판서 수정" : "판서";
+        pen.setAttribute("aria-label", m.file.name + "에 판서하기");
         pen.onclick = () => mark(m);
         item.appendChild(pen);
       }
@@ -52,7 +52,7 @@ export function attachments({ headers, dictation, addLine, receipt }) {
     else Object.assign(m, { file: orig.file, url: orig.url, marks: null });
     const over = files.reduce((n, x) => n + x.file.size, 0) > LIMIT;
     if (over) Object.assign(m, { file: orig.file, url: orig.url, marks: null });
-    sid = null; render(over ? "표시한 그림까지 합치면 300MB가 넘어 표시를 되돌렸어요." : ""); input.focus();
+    sid = null; render(over ? "판서 후 첨부 용량이 합계 300MB를 넘어 원래 그림으로 되돌렸어요. 첨부를 줄이고 다시 판서해 주세요." : ""); input.focus();
   }
   const drop = m => { URL.revokeObjectURL(m.url); if (m.marks) URL.revokeObjectURL(m.marks.url); };
   function add(incoming) {

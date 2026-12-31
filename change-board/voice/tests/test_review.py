@@ -277,6 +277,30 @@ def test_http_moment_ink_close_file(tmp_path, cfg):
         assert c.post("/api/review/ink", json={"rid": b.rid, "mid": d["mid"], "strokes": []}, headers=H).status_code == 409
 
 
+def test_http_video_from_a_board_card_opens_a_bundle(tmp_path, cfg, state):
+    """음성 엔진 없이 카드에서 연 영상도 검토 묶음을 받아 판서할 수 있다 — 그 change 의 장부에 있는 영상만."""
+    from fastapi.testclient import TestClient
+
+    from voicefront.app import Front, create_app
+
+    cfg.voice_dir = tmp_path / "voice-video"
+    cfg.review_video_file = tmp_path / "없음.mp4"
+    H = {"X-Voice-Key": "k-test"}
+    with TestClient(create_app(Front(cfg))) as c:
+        ask = lambda body, h=H: c.post("/api/review/video", json=body, headers=h)  # noqa: E731
+        assert ask({"key": "notes/login-fix", "id": "x1"}, {}).status_code == 401
+        r = ask({"key": "notes/login-fix", "id": "x1"})
+        assert r.status_code == 200, r.text
+        rid = r.json()["review"]["rid"]
+        b = review.desk_for(cfg).bundles[rid]
+        assert (b.key, b.video, b.label, b.who) == ("notes/login-fix", "x1", "데모", "access-key")
+        assert ask({"key": "notes/login-fix", "id": "x1"}).json()["review"]["rid"] == rid  # 다시 열면 같은 묶음
+        d = c.post("/api/review/moment", json={"rid": rid, "t": 3, "reason": "ink"}, headers=H).json()
+        assert d["link"] == "https://youtu.be/x1?t=3"
+        for bad in ({"key": "notes/login-fix", "id": "aaaaaaaaaaa"}, {"key": "notes/없는-것", "id": "x1"}, {"id": "x1"}):
+            assert ask(bad).status_code == 404
+
+
 # ---- 실제 Pipecat 파이프라인(fake 엔진 · 기본 대본) ------------------------------------------
 async def _started(cfg):
     from voicefront.front import VoiceRuntime

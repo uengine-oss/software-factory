@@ -1670,7 +1670,7 @@ def attach(rt) -> RuntimeReview:
 
 # ---- 화면이 부르는 자리(HTTP) -----------------------------------------------------------
 def install(app, front) -> None:
-    """POST /api/review/moment · ink · close, GET /api/review/file — 접속 키(front.identify) 필요. 경로 · 영상 ID 는 받지 않는다."""
+    """POST /api/review/video · moment · ink · close, GET /api/review/file — 접속 키(front.identify) 필요. 경로는 받지 않고, 영상은 장부에 있는 것만."""
     def _desk() -> ReviewDesk:
         return desk_for(front.cfg)
 
@@ -1696,6 +1696,22 @@ def install(app, front) -> None:
             return {"ok": True, "capture": _desk().set_client(who, str(body.get("capture") or ""))}
         except ValueError as e:
             return _err(e)
+
+    @app.post("/api/review/video")
+    async def video(request: Request):
+        """보드 카드에서 연 영상의 검토 묶음 {key, id} — 음성 엔진의 show_video 를 거치지 않아도 판서할 수 있게.
+        그 change 의 장부에 있는 영상만 받는다."""
+        body, who = await _body(request)
+        from . import media
+        from .boardactions import find_exact
+
+        key, vid = str(body.get("key") or ""), str(body.get("id") or "")
+        c = await asyncio.to_thread(find_exact, front.cfg.state_dir, key)
+        v = next((x for x in media.videos_of(c or {}) if x["id"] == vid), None)
+        if v is None:
+            raise HTTPException(404, "이 change 의 장부에 없는 영상이에요")
+        b = _desk().start({**v, "key": key, "title": c.get("title") or key}, who=who)
+        return {"review": {"rid": b.rid, "w": FRAME_W, "h": FRAME_H} if b is not None else None}
 
     @app.post("/api/review/frame")
     async def frame(request: Request):

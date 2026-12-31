@@ -105,7 +105,7 @@ def run(out):
                 page.set_viewport_size(dict(width=1280,height=800))
                 mark(page,out,1280)
                 page.click('#amDone')
-                expect(page.locator('#mediaList .mk-btn')).to_have_text('판서함')
+                expect(page.locator('#mediaList .mk-btn')).to_have_text('판서 수정')
                 page.locator('#mediaList .mk-btn').click()
                 page.click('#amClear'); page.click('#amDone')
                 expect(page.locator('#mediaList .mk-btn')).to_have_text('판서')

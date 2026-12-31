@@ -17,7 +17,7 @@
    - POST /api/ws-ticket · WS /api/ws   WebSocket 소리(wsaudio.py — 외부 화면이 WebRTC 로 못 붙을 때)
    - GET · POST /api/mode · POST /api/dictation   음성 입력(로컬 받아쓰기 · 글로 답함) ↔ 실시간 대화 — 사람마다 기억(dictation.py)
    외부 접속이 열리면 같은 앱을 127.0.0.1 의 외부 전용 서버로도 내보낸다(그 서버로 온 요청은 외부 키만 — tunnel.RemoteGate).
-   - POST /api/review/moment · ink · close, GET /api/review/file   영상 검토(판서 · 시점 · 장면 그림 — review.py) — 접속 키 필요
+   - POST /api/review/video · moment · ink · close, GET /api/review/file   영상 검토(판서 · 시점 · 장면 그림 — review.py) — 접속 키 필요
    - POST /api/picture   크게 띄운 그림의 보고(→ 엔진에 그림으로) · GET /api/picture/file   그림 보기의 원본(이 맥 화면만 — pictures.py)
 2) say 서버 http://127.0.0.1:VOICE_SAY_PORT(기본 7861) — 이 맥 안에서만(bin/say 가 부름). tailscale serve 로 내보내지 않는다.
    - POST /say {text, ref?, urgent?, id?, at?} → {delivered: session|queued}

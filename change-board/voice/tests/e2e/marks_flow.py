@@ -327,6 +327,30 @@ def main(out: Path) -> int:
         row = rows()[-1]
         assert row["raw"] and row["context"] == "notes/tag-colors" and one(row)["heard"] == "이 카드 제목을 더 짧게" and row["text"].startswith("[맥락 notes/tag-colors]"), row
         ok("음성 입력: 판서와 녹화가 원문과 함께 넘어가고 화면의 판서가 걷힘")
+
+        # 음성 엔진 없이 보드 카드에서 바로 연 영상
+        th = pg.frame(name="panel").locator("a[data-kc-video]").first
+        vid, key = th.get_attribute("data-kc-video"), th.evaluate("(e) => (e.closest('[data-key]') || e.closest('.kb-li').querySelector('.kc[data-key]')).dataset.key")
+        th.scroll_into_view_if_needed()
+        th.click()
+        pg.wait_for_function("() => window.__review.yt.ready && window.__review.yt.time() > 1", timeout=20000)
+        expect(pg.locator("#rvPen")).to_be_visible()
+        pg.click("#rvPen")
+        pg.click("#rvTool-circle")
+        b = pg.locator("#videoFrame").bounding_box()
+        pg.mouse.move(b["x"] + b["width"] * .1, b["y"] + b["height"] * .5)
+        pg.mouse.down()
+        pg.mouse.move(b["x"] + b["width"] * .3, b["y"] + b["height"] * .65, steps=8)
+        pg.mouse.up()
+        pg.wait_for_timeout(900)
+        shot(pg, "08b-card-video.png")
+        pg.fill("#typeInput", "이 글자를 더 크게")
+        pg.click("#typeSend")
+        pg.wait_for_timeout(1500)
+        row = rows()[-1]
+        m = row["review"]["moments"][-1]
+        assert row["raw"] and m["kind"] == "video" and m["change"] == key and m["link"].startswith(f"https://youtu.be/{vid}?t=") and m["ink"] and m["composite"], row
+        ok("카드에서 연 영상: 엔진을 거치지 않아도 판서해 글과 함께 넘어감")
         pg.context.close()
 
         # 판서하는 사이에 앞단이 다시 뜸 — 말없이 버리지 않고 알린다
@@ -372,7 +396,7 @@ def main(out: Path) -> int:
         k = len(rows())
         pg.fill("#typeInput", "이 줄을 지워 줘")
         pg.click("#typeSend")
-        expect(pg.locator(".line.sys", has_text="표시한 것이 넘어가기 전에 사라졌어요")).to_have_count(1, timeout=10000)
+        expect(pg.locator(".line.sys", has_text="AI CTO가 다시 켜지면서 판서가 사라졌어요")).to_have_count(1, timeout=10000)
         assert len(rows()) == k and pg.input_value("#typeInput") == "이 줄을 지워 줘", rows()[-1]
         pg.click("#typeSend")
         pg.wait_for_function("() => !document.querySelector('#typeInput').value", timeout=10000)
