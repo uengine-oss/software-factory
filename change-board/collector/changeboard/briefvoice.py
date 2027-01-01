@@ -7,6 +7,7 @@
 import hashlib
 import http.client
 import os
+import selectors
 import socket
 import threading
 import time
@@ -69,6 +70,18 @@ def alive(fresh=10.0):
     return ok
 
 
+def _wait(sock, quit):
+    """첫 소리가 오거나 그만둘 때까지 기다린다. Windows 에서는 다른 스레드가 연결을 끊어도(shutdown) 기다리던 읽기가 깨지 않아, 짧게 나누어 기다리며 그만두었는지 본다."""
+    end = time.monotonic() + WAIT
+    with selectors.DefaultSelector() as s:
+        s.register(sock, selectors.EVENT_READ)
+        while not s.select(0.2):
+            if quit and quit.gone:
+                raise NoVoice("그만둠")
+            if time.monotonic() > end:
+                raise socket.timeout("첫 소리를 기다리다 그만둠")
+
+
 def path_of(text, private=False):
     return os.path.join(b.root(private), "voice", hashlib.sha256(("%d|%s" % (VOICE_V, text)).encode()).hexdigest()[:20] + ".wav")
 
@@ -95,6 +108,7 @@ def speak(text, private=False, quit=None):
             c.request("POST", "/say", body=text.encode("utf-8"))
             if quit:
                 quit.sock = c.sock
+            _wait(c.sock, quit)
             r = c.getresponse()
             pcm = r.read() if r.status == 200 else b""
             if len(pcm) < RATE // 2:                    # 0.25초도 안 되면 소리가 아니다

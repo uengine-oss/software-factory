@@ -48,7 +48,7 @@ def made(tmp_path_factory):
         meta = atlas.export({'repo': 'memo', 'path': str(root), 'ref': 'main', 'commit': sha}, d / 'out', log=lambda *_: None)
     finally:
         os.environ.pop('CODE_GRAPH_HOME') if old is None else os.environ.update(CODE_GRAPH_HOME=old)
-    return meta, json.loads((d / 'out' / 'rel.json').read_text()), json.loads((d / 'out' / 'trace.json').read_text()), d
+    return meta, json.loads((d / 'out' / 'rel.json').read_text(encoding='utf-8')), json.loads((d / 'out' / 'trace.json').read_text(encoding='utf-8')), d
 
 def pairs(rel):
     sid = [p.split('/')[-2] for p in rel['specs']]
@@ -85,7 +85,7 @@ def test_tables_by_text_and_through_code(made):
     assert got[('note-trash', 'public.note_items')][0] == 0                # bare in the sentence, not in backquotes
     assert got[('note-share', 'public.share_links')] == (1, 'server/share.py', 2)
     assert got[('note-color', 'public.note_items')] == (0, 'openspec/specs/note-color/e2e/README.md', 3)      # the notes of its tests
-    core = json.loads((made[3] / 'out' / 'core.json').read_text())
+    core = json.loads((made[3] / 'out' / 'core.json').read_text(encoding='utf-8'))
     assert {(core['specs'][s], t) for s, t in core['tableSpec']} == {(rel['specs'][s], t) for s, t, how, *_ in rel['tables'] if how == 0}      # the list and the graph say the same
     assert ('note-share', 'public.note_items') not in got                  # `helper` is only called by the numbered test
     assert ['server/share.py', 'make_link', 'public.share_links', 2] in rel['uses']
@@ -102,7 +102,7 @@ def test_spec_tests_by_file_and_by_spec(made):
     assert [(x['test'], x['spec'], x['req'], x['how']) for x in got] == [('tests/test_share.py', 'note-share', '링크로 나눈다', 'number')]
     assert relate.spec_tests(tr, files=['tests/other.py']) == [] and relate.spec_tests(tr, specs=['note-list']) == []
     import os
-    r = subprocess.run([sys.executable, '-m', 'code_graph', 'spec-tests', '--trace', str(d / 'out' / 'trace.json'), '--spec', 'note-share'], capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=os.path.dirname(os.path.dirname(relate.__file__))))
+    r = subprocess.run([sys.executable, '-m', 'code_graph', 'spec-tests', '--trace', str(d / 'out' / 'trace.json'), '--spec', 'note-share'], capture_output=True, encoding='utf-8', env=dict(os.environ, PYTHONUTF8='1', PYTHONPATH=os.path.dirname(os.path.dirname(relate.__file__))))
     assert json.loads(r.stdout)['links'] == got, r.stderr
 
 @needs_graphify

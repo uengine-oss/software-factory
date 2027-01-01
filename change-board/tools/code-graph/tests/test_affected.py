@@ -55,6 +55,19 @@ def test_modules_and_who_is_built_from_whom(shop):
     assert shop.carries('services/mail') == {'services/mail'}       # order's tests start it, but only some of them
     assert shop.built_from('services/order') == {'services/order', 'libs/promise'}      # mail is only there for the tests
 
+def test_folders_are_written_the_same_way_on_every_system(tmp_path, monkeypatch):
+    """Windows joins folders with a backslash; git and the graph write /. The module names must be those of git and the graph"""
+    import ntpath, os
+    from types import SimpleNamespace
+    from code_graph import affected
+    from fixture_shop import POM
+    from fixture_repo import _w
+    _w(tmp_path, 'pom.xml', POM % ('top', '<packaging>pom</packaging><modules><module>libs/base</module><module>./apps/../libs/used</module></modules>'))
+    _w(tmp_path, 'libs/base/pom.xml', POM % ('base', ''))
+    _w(tmp_path, 'libs/used/pom.xml', POM % ('used', '<parent><groupId>shop</groupId><artifactId>base</artifactId><version>1</version><relativePath>../base</relativePath></parent>'))
+    monkeypatch.setattr(affected, 'os', SimpleNamespace(path=SimpleNamespace(join=os.path.join, isfile=os.path.isfile, normpath=ntpath.normpath)))
+    assert set(affected.modules(str(tmp_path))) == {'.', 'libs/base', 'libs/used'}
+
 def test_contract_tests_are_found_by_structure(shop):
     assert {t.rsplit('/', 1)[-1][:-5] for t in shop.contract()} == ALWAYS
 

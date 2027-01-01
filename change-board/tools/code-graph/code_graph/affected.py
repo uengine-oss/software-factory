@@ -22,7 +22,7 @@ What the graph cannot see is widened, never guessed away:
   - tests that write the number of a requirement whose text changed (affected_links.py): only ever added, never a reason to leave a test out
 Only the Maven layout is known (`pom.xml` modules, `src/main`, `src/test`, surefire's class names).
 """
-import argparse, collections, functools, json, os, re, shutil, subprocess, sys, tarfile, time
+import argparse, collections, functools, json, os, posixpath, re, shutil, subprocess, sys, tarfile, time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -76,7 +76,7 @@ def class_name(path):
 _SCOPES = ('test', 'system', 'provided', 'runtime', 'compile')        # the later, the wider
 
 def _pom(root, d):
-    """one pom, with what it takes from its parents: {'id', 'deps': {artifactId: widest scope}, 'above': its parent and the BOMs it imports, 'lists'}"""
+    """one pom, with what it takes from its parents (folders are written with / on every system, as git and the graph write their paths): {'id', 'deps': {artifactId: widest scope}, 'above': its parent and the BOMs it imports, 'lists'}"""
     ns = '{http://maven.apache.org/POM/4.0.0}'
     f = os.path.join(root, d, 'pom.xml')
     if not os.path.isfile(f):
@@ -90,12 +90,12 @@ def _pom(root, d):
     take(every('dependencies', 'dependency') + every('profiles', 'profile', 'dependencies', 'dependency'))
     if parent:
         up = r.findtext(f'{ns}parent/{ns}relativePath')
-        up = os.path.normpath(os.path.join(d, ('../pom.xml' if up is None else up.strip()) or '.')).removesuffix('pom.xml').rstrip('/')
+        up = posixpath.normpath(posixpath.join(d, ('../pom.xml' if up is None else up.strip()) or '.')).removesuffix('pom.xml').rstrip('/')
         up = '' if up == '.' else up
         above = _pom(root, up) if up != d and not up.startswith('..') else None
         if above and above['id'] == parent:                  # otherwise the parent is not of this repository
             take(above['deps'].items())
-    return {'id': r.findtext(ns + 'artifactId'), 'deps': deps, 'lists': [os.path.normpath(os.path.join(d, m.text.strip())) for m in r.iter(ns + 'module')],
+    return {'id': r.findtext(ns + 'artifactId'), 'deps': deps, 'lists': [posixpath.normpath(posixpath.join(d, m.text.strip())) for m in r.iter(ns + 'module')],
             'above': {parent} | {a for a, s in every('dependencyManagement', 'dependencies', 'dependency') if s == 'import'}}
 
 def modules(root):
@@ -549,8 +549,8 @@ class Impact:
 def changed(repo, base, head='HEAD'):
     """[{'path', 'status', 'lines'}] of base..head. lines are the new side's line numbers (for a pure deletion, its two neighbours)."""
     out = subprocess.run(['git', '-C', str(repo), '-c', 'core.quotepath=false', 'diff', '--no-renames', '--no-color', '--no-ext-diff', '-U0', base, head],
-                         capture_output=True, text=True, check=True, errors='replace').stdout
-    names = subprocess.run(['git', '-C', str(repo), 'diff', '--no-renames', '--name-status', '-z', base, head], capture_output=True, text=True, check=True).stdout.split('\0')
+                         capture_output=True, encoding='utf-8', check=True, errors='replace').stdout
+    names = subprocess.run(['git', '-C', str(repo), 'diff', '--no-renames', '--name-status', '-z', base, head], capture_output=True, encoding='utf-8', errors='replace', check=True).stdout.split('\0')
     lines, cur = collections.defaultdict(list), None
     for l in out.split('\n'):
         if l.startswith('+++ '):

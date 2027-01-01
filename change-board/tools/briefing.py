@@ -8,7 +8,7 @@
   briefing.py text [key…]           써 둔 글을 발표할 순서로 보인다
   briefing.py install [--dry-run]   launchd 에 올린다(5분마다 tick)        끄기: briefing.py uninstall
 
-한가함: 보고를 보는 사람이 없고, tools/congestion.py 가 보는 밀림과 붐비는 잠금이 없고, 컴퓨터 부하가 코어 수 아래일 때. 렌더 자리는 쓰지 않는다.
+한가함: 보고를 보는 사람이 없고, tools/congestion.py 가 보는 밀림과 붐비는 잠금이 없고, 컴퓨터 부하가 코어 수 아래일 때(Windows 는 부하를 볼 수 없어 뺀다). 렌더 자리는 쓰지 않는다.
 하루 모델 비용 한도: 환경 변수 BRIEFING_DAILY_USD(기본 5달러). 한도에 닿으면 저절로 쓰는 것은 다음 날까지 쉰다.
 종료 코드: 0 됨 · 1 쓰지 못한 것이 있음 · 3 다른 briefing.py 가 쓰는 중.
 """
@@ -59,14 +59,23 @@ def crowd():
     return cg.signs(state, cg.lagging(changes, cg.estimates(), vals, now))
 
 
+def load():
+    """컴퓨터 부하(1분 평균). Windows 에는 이 값이 없어 None — 그때는 부하를 빼고 보는 사람 · 밀린 일만 본다."""
+    f = getattr(os, "getloadavg", None)
+    return f()[0] if f else None
+
+
+def overloaded():
+    return (load() or 0) > (os.cpu_count() or 8)
+
+
 def busy(now=None):
     """지금 쓰지 않을 까닭(한가하면 빈 글)."""
     now = now or time.time()
     if b.watching(now):
         return "보고를 보는 사람이 있음"
-    load = os.getloadavg()[0]
-    if load > (os.cpu_count() or 8):
-        return "컴퓨터가 바쁨(부하 %.0f)" % load
+    if overloaded():
+        return "컴퓨터가 바쁨(부하 %.0f)" % load()
     late = crowd()
     return "작업 밀림: " + " · ".join(late) if late else ""
 
@@ -93,7 +102,7 @@ def warm(book):
         return 0
     n = 0
     for text, prv in mk.lines_ahead(book):
-        if n >= VOICE_EACH or b.watching(time.time()) or os.getloadavg()[0] > (os.cpu_count() or 8):
+        if n >= VOICE_EACH or b.watching(time.time()) or overloaded():
             break
         if not os.path.isfile(bv.path_of(text, prv)):
             try:
@@ -214,6 +223,9 @@ def install(dry):
 
 
 def uninstall():
+    if sys.platform != "darwin":
+        say("launchd 는 맥에만 있습니다. cron 등에 넣은 「briefing.py tick」 줄을 지우세요.")
+        return 1
     subprocess.run(["launchctl", "bootout", "gui/%d/%s" % (os.getuid(), LABEL)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     p = scheduler.plist_path(LABEL)
     if os.path.exists(p):

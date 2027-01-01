@@ -146,7 +146,7 @@ class SaidTest(Base):
 
 class PlaceTest(Base):
     def test_place_comes_only_from_the_name(self):
-        self.assertEqual(recall.place("/r", "demo"), "/r/docs/recall/demo")
+        self.assertEqual(recall.place("/r", "demo"), os.path.join("/r", "docs", "recall", "demo"))
         for bad in ("../../openspec/changes/archive/2026-12-02-demo", "a/b", "..", "", None):
             with self.assertRaises(ValueError):
                 recall.save(self.dir, bad, recall.SAID, [])
@@ -257,6 +257,7 @@ class IndexTest(RepoBase):
             self.assertEqual(self.index(**off).status()["changes"], 0)
             self.assertEqual(self.index().status()["changes"], 2)      # 다시 켜면 main 이 그대로여도 돌아온다
 
+    @unittest.skipIf(os.name == "nt", "Windows 는 권한 비트가 없다 — 사용자 폴더의 권한을 따른다")
     def test_index_file_is_only_mine(self):
         self.index()
         self.assertEqual(stat.S_IMODE(os.stat(os.path.join(self.dir, "ix", "recall.db")).st_mode), 0o600)
@@ -264,10 +265,12 @@ class IndexTest(RepoBase):
 
 class ConfigTest(unittest.TestCase):
     def test_private_repo_stays_off(self):
-        with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+        d = tempfile.mkdtemp()                            # 이름 있는 임시 파일은 Windows 에서 연 채로 다시 열 수 없다
+        self.addCleanup(shutil.rmtree, d, True)
+        p = os.path.join(d, "repos.json")
+        with open(p, "w", encoding="utf-8") as f:
             json.dump({"repos": [{"short": "a", "paths": ["/a"], "recall": True}, {"short": "b", "paths": ["/b"], "recall": True, "customer_private": True}, {"short": "c", "paths": ["/c"]}]}, f)
-            f.flush()
-            self.assertEqual({r["short"]: r["recall"] for r in config.load_repos(f.name)}, {"a": True, "b": False, "c": False})
+        self.assertEqual({r["short"]: r["recall"] for r in config.load_repos(p)}, {"a": True, "b": False, "c": False})
 
 
 class CommandTest(RepoBase):
@@ -280,7 +283,7 @@ class CommandTest(RepoBase):
         os.makedirs(os.path.join(self.state, "progress"))
         self.repos = os.path.join(self.dir, "repos.json")
         self.write_repos()
-        self.fake = os.path.join(self.dir, "claude")
+        self.seen = os.path.join(self.dir, "claude.in")
         self.answer([{"id": "a", "kind": "시도", "text": "화면에서 막아 봤다", "end": "안 됨", "n": 2, "quote": "먼저 화면에서 막아 봅니다"},
                      {"id": "b", "kind": "방향 바꿈", "text": "서버에서 막기로 했다", "n": 9, "quote": "이런 말은 원문에 없습니다"}])
         self.folder = os.path.join(self.repo, self.name)
@@ -290,10 +293,11 @@ class CommandTest(RepoBase):
             json.dump({"repos": [dict({"short": "r", "name": "r", "paths": [self.repo], "recall": True}, **kw)]}, f)
 
     def answer(self, items):
-        with open(self.fake, "w", encoding="utf-8") as f:
-            f.write("#!%s\nimport sys\nopen(%r, 'a').write(sys.stdin.read() + ' '.join(sys.argv))\nprint(%r)\n" % (
-                sys.executable, self.fake + ".in", json.dumps({"result": json.dumps({"items": items}, ensure_ascii=False), "total_cost_usd": 0.1, "is_error": False})))
-        os.chmod(self.fake, 0o755)
+        self.claude("import sys\nwith open(%r, 'a', encoding='utf-8') as f:\n    f.write(sys.stdin.read() + ' '.join(sys.argv))\nprint(%r)\n" % (
+            self.seen, json.dumps({"result": json.dumps({"items": items}, ensure_ascii=False), "total_cost_usd": 0.1, "is_error": False})))
+
+    def claude(self, body):
+        self.fake = H.write_exe(os.path.join(self.dir, "claude"), "#!/usr/bin/env python3\n" + body)
 
     def run_tool(self, *args):
         env = dict(os.environ, CHANGEBOARD_REPOS=self.repos, CHANGEBOARD_STATE_DIR=self.state, RECALL_CLAUDE=self.fake, RECALL_TALK_DIR=os.path.join(self.dir, "talks"))
@@ -311,7 +315,7 @@ class CommandTest(RepoBase):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("받음 1 · 버림 1", r.stdout)
         self.assertEqual(sorted(x["text"] for x in recall.load(os.path.join(self.repo, "docs/recall/demo/drawn.jsonl"))), sorted(["화면에서 막아 봤다"] + self.OLD))
-        with open(self.fake + ".in", encoding="utf-8") as f:
+        with open(self.seen, encoding="utf-8") as f:
             seen = f.read()
         self.assertNotIn("hong@example.com", seen)
         self.assertIn("다시 뽑지 않음", self.run_tool("take", self.folder, "--owners", self.owners()).stdout)
@@ -334,15 +338,14 @@ class CommandTest(RepoBase):
     def test_two_takes_at_once_ask_once(self):
         ps = [threading.Thread(target=self.run_tool, args=("take", self.folder, "--owners", self.owners())) for _ in range(3)]
         [p.start() for p in ps], [p.join() for p in ps]
-        with open(self.fake + ".in", encoding="utf-8") as f:
+        with open(self.seen, encoding="utf-8") as f:
             self.assertEqual(f.read().count("===== 조각 ====="), 1)
 
     def test_take_never_writes_under_the_change_folders(self):
         """끝난 change 의 폴더가 main 과 달라지면 보드가 그 카드를 다시 연다 — 새로 뽑든 다시 뽑든 못 뽑든 그대로여야 한다."""
         for extra in ([], ["--force"], ["--no-draw"]):
             self.assertEqual(self.run_tool("take", self.folder, "--owners", self.owners(), *extra).returncode, 0)
-        H.write(self.fake, "#!/bin/sh\nexit 1\n")
-        os.chmod(self.fake, 0o755)
+        self.claude("raise SystemExit(1)\n")
         self.assertEqual(self.run_tool("take", self.folder, "--force", "--owners", self.owners()).returncode, 1)
         self.assertEqual(self.run_tool("check", self.folder).returncode, 0)
         self.assertEqual(H.git(self.repo, "status", "--porcelain", "-uall", "--ignored", "--", "openspec").strip(), "")
@@ -359,8 +362,7 @@ class CommandTest(RepoBase):
         self.assertIn("인용이", r.stdout)
 
     def test_failed_model_leaves_the_old_record(self):
-        H.write(self.fake, "#!/bin/sh\nexit 1\n")
-        os.chmod(self.fake, 0o755)
+        self.claude("raise SystemExit(1)\n")
         before = recall.load(os.path.join(self.repo, "docs/recall/demo/drawn.jsonl"))
         self.assertEqual(self.run_tool("take", self.folder, "--force", "--owners", self.owners()).returncode, 1)
         self.assertEqual(recall.load(os.path.join(self.repo, "docs/recall/demo/drawn.jsonl")), before)
@@ -370,7 +372,7 @@ class CommandTest(RepoBase):
         r = self.run_tool("take", self.folder)
         self.assertEqual(r.returncode, 1)
         self.assertIn("남기는 저장소가 아님", r.stderr)
-        self.assertFalse(os.path.exists(self.fake + ".in"))
+        self.assertFalse(os.path.exists(self.seen))
         self.assertEqual(self.run_tool("check", self.folder).returncode, 0)     # 켜지 않은 저장소의 검수 요청에 알림이 뜨지 않게
 
     def test_why_exit_codes(self):

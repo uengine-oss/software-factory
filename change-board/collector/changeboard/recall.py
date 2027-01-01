@@ -10,14 +10,13 @@ openspec/changes 아래(보관 폴더 포함)에는 쓰지 않는다. 작업 트
 다시 열리고 Accept 까지 받는다(2026-12-30 에 실제로 있었던 일). 그래서 자리는 이름에서만 만들고, 부르는 쪽이 폴더를 고를 수 없다.
 """
 import contextlib
-import fcntl
 import hashlib
 import json
 import os
 import re
 import tempfile
 
-from . import progress_event as pe, textutil
+from . import filelock, progress_event as pe, textutil
 from .core import iso, to_epoch
 
 KINDS = ("요구", "결정", "버린 안", "시도", "막힘", "방향 바꿈", "결과")
@@ -70,7 +69,7 @@ def save(root, change, name, rows):
     d = place(root, change)
     os.makedirs(d, exist_ok=True)
     tmp = os.path.join(d, name + ".tmp")
-    with open(tmp, "w", encoding="utf-8") as f:
+    with open(tmp, "w", encoding="utf-8", newline="\n") as f:          # 저장소에 들어가는 파일 — Windows 에서도 LF
         if isinstance(rows, dict):
             json.dump(rows, f, ensure_ascii=False, indent=1)
             f.write("\n")
@@ -149,8 +148,7 @@ def merge_drawn(old, new, talks):
 def lock(root, change):
     """같은 change 를 둘이 함께 뽑지 않게 — 읽고 합쳐 쓰는 동안 잡는다. 잠금 파일은 저장소 밖(임시 폴더)에 둔다."""
     p = os.path.join(tempfile.gettempdir(), "recall-%s.lock" % hashlib.sha1(place(os.path.realpath(root), change).encode()).hexdigest()[:16])
-    with open(p, "w") as f:
-        fcntl.flock(f, fcntl.LOCK_EX)
+    with filelock.held(p):
         yield
 
 

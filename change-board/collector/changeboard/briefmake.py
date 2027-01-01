@@ -581,7 +581,7 @@ def write(m, rank, now, log=print):
 # ---- 데모 영상에서 자리 찾기 --------------------------------------------------------------------------------------------
 
 def run(args, timeout, **kw):
-    r = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=timeout, **kw)
+    r = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8", errors="replace", timeout=timeout, **kw)
     if r.returncode:
         raise Fail("%s 실패 — %s" % (os.path.basename(args[0]), issues.one_line(r.stderr or r.stdout, 200)))
     return r.stdout

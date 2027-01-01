@@ -6,8 +6,6 @@ import importlib.util
 import json
 import os
 import shutil
-import stat
-import sys
 import tempfile
 import threading
 import time
@@ -15,7 +13,7 @@ import unittest
 import wave
 from unittest import mock
 
-import helpers as H  # noqa: F401 — 수집기 자리를 sys.path 에
+import helpers as H  # 수집기 자리도 sys.path 에 넣는다
 from changeboard import briefing as b, briefmake as mk, briefvoice as bv, config
 from changeboard.core import iso
 
@@ -399,10 +397,7 @@ class MakeBase(Base):
         self.Book = mk.Book
         self.fake = os.path.join(self.dir, "fake")
         os.makedirs(self.fake)
-        exe = os.path.join(self.fake, "claude")
-        with open(exe, "w") as f:
-            f.write("#!%s\n%s" % (sys.executable, MODEL))
-        os.chmod(exe, os.stat(exe).st_mode | stat.S_IXUSR)
+        exe = H.write_exe(os.path.join(self.fake, "claude"), "#!/usr/bin/env python3\n" + MODEL)
         p = mock.patch.dict(os.environ, {"BRIEFING_%s_CLAUDE" % k: exe for k in ("PLAN", "WRITE", "FIX", "CHECK")})
         p.start()
         self.addCleanup(p.stop)
@@ -614,7 +609,7 @@ class ToolTest(MakeBase):
         super().setUp()
         self.t = load("briefing_tool", "tools/briefing.py")
         self.out = []
-        for tgt, name, new in ((self.t, "say", self.out.append), (self.t, "crowd", lambda: []), (self.t, "rendering", lambda: False), (self.t.os, "getloadavg", lambda: (1.0, 1.0, 1.0)), (self.t.bv, "alive", lambda *a: False)):
+        for tgt, name, new in ((self.t, "say", self.out.append), (self.t, "crowd", lambda: []), (self.t, "rendering", lambda: False), (self.t, "load", lambda: 1.0), (self.t.bv, "alive", lambda *a: False)):
             p = mock.patch.object(tgt, name, new)
             p.start()
             self.addCleanup(p.stop)
@@ -660,12 +655,26 @@ class ToolTest(MakeBase):
             self.assertEqual(mk.plan_wait(time.time() + mk.FAIL_WAIT + 60), "")
 
     def test_steps_back(self):
-        for tgt, name, new, word in ((b, "watching", lambda now: True, "보는 사람"), (self.t.os, "getloadavg", lambda: (99.0, 9, 9), "바쁨"), (self.t, "crowd", lambda: ["늦은 일 3건"], "늦은 일 3건")):
+        for tgt, name, new, word in ((b, "watching", lambda now: True, "보는 사람"), (self.t, "load", lambda: 9999.0, "바쁨"), (self.t, "crowd", lambda: ["늦은 일 3건"], "늦은 일 3건")):
             with mock.patch.object(tgt, name, new):
                 code, said = self.tick()
             self.assertEqual(code, 0)
             self.assertIn(word, said)
         self.assertEqual(self.calls(), [])
+
+    def test_idle_without_load_or_lock_reader(self):
+        """부하를 볼 수 없는 Windows, 잠금을 보는 도구가 없는 판에서도 한가한지 안다 — 밀린 일은 그대로 본다."""
+        t = load("briefing_tool_bare", "tools/briefing.py")
+        cg = t._congestion()
+        cg.RW = os.path.join(self.dir, "없음.py")
+        rows = [{"key": "notes/%d" % i, "stage": "구현 중", "createdAt": iso(NOW - 9 * 86400)} for i in range(3)]
+        with mock.patch.object(t.os, "getloadavg", None, create=True), mock.patch.object(t, "_congestion", lambda: cg):
+            self.assertIsNone(t.load())
+            self.assertFalse(t.rendering())
+            self.assertEqual(t.busy(), "")
+            with open(config.SNAPSHOT_FILE, "w", encoding="utf-8") as f:
+                json.dump({"changes": rows}, f, ensure_ascii=False)
+            self.assertEqual(t.busy(), "작업 밀림: 밀림")
 
     def test_one_run_at_a_time(self):
         os.makedirs(b.root(), exist_ok=True)

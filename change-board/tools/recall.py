@@ -48,7 +48,7 @@ def locate(folder):
 def repo_of(root, repos):
     """작업 트리가 등록 저장소의 것인지 — 같은 git 저장소(공통 .git)인지로 본다."""
     def common(p):
-        r = subprocess.run(["git", "-C", p, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, text=True)
+        r = subprocess.run(["git", "-C", p, "rev-parse", "--path-format=absolute", "--git-common-dir"], capture_output=True, encoding="utf-8", errors="replace")
         return os.path.realpath(r.stdout.strip()) if r.returncode == 0 else None
     mine = common(root)
     return next((r for r in repos if mine and any(os.path.isdir(p) and common(p) == mine for p in r["paths"])), None)
@@ -64,7 +64,7 @@ def read_json(path):
 
 def known(root, folder):
     """항목이 가리킬 수 있는 것 — 저장소의 파일 경로와 이 change 의 요구 번호."""
-    r = subprocess.run(["git", "-C", root, "-c", "core.quotepath=off", "ls-files"], capture_output=True, text=True)
+    r = subprocess.run(["git", "-C", root, "-c", "core.quotepath=off", "ls-files"], capture_output=True, encoding="utf-8", errors="replace")
     out = set(r.stdout.split("\n")) - {""}
     sdir = os.path.join(folder, "specs")
     for cap in os.listdir(sdir) if os.path.isdir(sdir) else []:

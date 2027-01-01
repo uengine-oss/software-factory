@@ -26,8 +26,21 @@ PILED, IDLE, LIMIT = 3, 1800, 3 * 3600   # 밀린 일이 셋 이상이면 알림
 NAMES = {"rec": "화면 시험 · 녹화", "test": "화면 없는 시험", "render": "렌더 · 목소리", "upload": "올리기"}
 
 
+RW = os.path.join(HERE, "resource-watch.py")
+
+
+class NoLocks:
+    """잠금을 보는 도구(resource-watch.py)가 없는 판 — 잠금은 빈 것으로 두고 「구현 중」의 밀림만 본다."""
+    procs = staticmethod(lambda: [])
+    locks = staticmethod(lambda ps: {"held": {}})
+    cwds = staticmethod(lambda pids: {})
+    waiting_at = staticmethod(lambda: {})
+
+
 def _rw():
-    spec = importlib.util.spec_from_file_location("resource_watch", os.path.join(HERE, "resource-watch.py"))
+    if not os.path.isfile(RW):
+        return NoLocks
+    spec = importlib.util.spec_from_file_location("resource_watch", RW)
     m = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(m)
     return m

@@ -77,8 +77,8 @@ class Asker:
                        "--no-session-persistence", "--output-format", "json"] + self.extra + (["--allowedTools"] + list(tools) if tools else [])
         t0 = time.time()
         try:
-            r = subprocess.run(args, input=prompt, cwd=cwd, env=clean_env(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
-                               timeout=timeout)
+            r = subprocess.run(args, input=prompt, cwd=cwd, env=clean_env(), stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8",
+                               errors="replace", timeout=timeout)
         except subprocess.TimeoutExpired:
             return False, "", {"error": "시간 초과(%d초)" % timeout, "took": timeout, "late": True}   # late: 돈은 들었는데 얼마인지 모름
         except OSError as e:
