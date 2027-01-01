@@ -114,6 +114,12 @@ class OnOff(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 ai_cto.pick(7860, True)
 
+    def test_windows_says_no_before_downloading_anything(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), patch.object(ai_cto, "WINDOWS", True), patch.object(ai_cto, "prepare", side_effect=AssertionError("받지 않아야 함")):
+            self.assertEqual(ai_cto.main(["on"]), 1)
+        self.assertIn("Windows 에서 쓸 수 없어요", out.getvalue())
+
     def test_off_when_nothing_runs_touches_nothing(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out), patch.object(ai_cto.os, "kill", side_effect=AssertionError("끄지 않아야 함")):
@@ -125,6 +131,11 @@ class Optional(unittest.TestCase):
     def test_setup_lists_ai_cto_as_optional_only(self):
         import setup
         self.assertIn("AI CTO", [row[0] for row in setup.LATER])
+
+    def test_docs_say_the_same_about_windows(self):
+        for p in ("README.md", "docs/windows.md", "docs/tutorial/14-ai-cto.md", "change-board/voice/README.md", ".claude/skills/software-factory/SKILL.md", "install/setup.py"):
+            text = (ROOT / p).read_text(encoding="utf-8").replace("Windows 에서", "Windows에서")
+            self.assertRegex(text, "Windows에서는 (아직 )?쓸 수 없", p)
 
     def test_docs_and_tools_are_there(self):
         for p in ("docs/tutorial/14-ai-cto.md", "change-board/voice/README.md", ".claude/skills/change-board/references/ai-cto-lines.md"):

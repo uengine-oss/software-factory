@@ -81,6 +81,10 @@
 - `gitlocal.list_worktrees` · `discard` 작업 트리 목록: 경로를 `os.path.normpath`(Windows 의 `C:/…` → `C:\…`). `sheet.short_path` · `deployplan._home`: `os.sep` 도.
 - `discard` 되살리기 안내 · doctor 안내 글: `scheduler.py_cmd()`(Windows `python`).
 - (2026-12-29 Windows CI) 모델을 부르는 도구: 환경 만들기를 `judge.clean_env` 하나로(조사 `tools/scout/run.py` · 아키텍처 `atlas.py` 가 `pwd` 를 쓰지 않게), 명령 글 나누기를 `judge.split_cmd` 로(역슬래시 경로), `tools/constitution.py` 의 change 폴더 찾기에 `os.sep`. 시험은 `helpers.stop_group` · `helpers.BASH` 를 쓰고, 권한 비트와 진행 훅은 Windows 에서 보지 않는다(훅을 설치하지 않으므로). `textio.patient_replace()` 가 `os.replace` 를 잠깐 되풀이한다 — 대시보드가 읽는 동안 수집기가 같은 파일을 바꿔 쓰는 경우. 진행 보고와 inbox 의 줄 덧붙이기는 `filelock.appending()` 으로 차례를 세운다(Windows 의 `O_APPEND` 는 나뉘어 돌아 함께 쓰면 줄이 사라진다).
+- (2027-01-01 AI CTO 가지의 CI) `recall.lock` 을 `filelock.held` 로(`fcntl` 을 맨 위에서 읽지 않게) · `recall.save` 는 LF · `judge.Asker.ask` · `briefmake.run` · `tools/recall.py` 의 하위 프로세스 글은 UTF-8 ·
+  `tools/briefing.py` 의 부하는 `load()`(Windows 에는 `os.getloadavg` 가 없음), `uninstall` 은 맥에서만 · `briefvoice._wait`(Windows 는 다른 스레드의 `shutdown` 으로 기다리던 읽기가 깨지 않음) ·
+  `tools/congestion.py` 는 `resource-watch.py` 가 없는 판에서 잠금을 빈 것으로 봄(사본에는 그 파일을 넣지 않는다) · `code_graph/affected.py` 의 모듈 경로는 `posixpath` · `bin/affected-tests` 는 Windows 에서 UTF-8 모드로.
+  AI CTO 앞단(`voice/voicefront/`)은 `fcntl` 을 그대로 쓴다 — Windows 에서는 켜지 않는다(`install/ai_cto.py` 가 받기 전에 알린다).
 - (Windows CI 가 찾은 것 — 공개 저장소 PR #1) `changeboard/__init__.py` 가 `textio.utf8_stdio()` 를 부름 · `gh` 는 `shutil.which("gh")`(actions · github) ·
   `gitlocal.read_text` 가 CRLF 를 LF 로 · record.md 경로는 `os.path.normpath`(events · queues) · record.md · 승인 요청 줄은 `newline="\n"` · 운영 SQL 사본은 `newline=""` ·
   openspec 출력의 CRLF 를 LF 로 · `discard.fkey`(긴 경로 머리) · `PathIndex` · 명령줄 경로는 `os.path.isabs` · `discard.tilde` · `sheet.short_path` 는 `/` 로 보임.

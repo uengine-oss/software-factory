@@ -74,6 +74,7 @@ claude "소프트웨어 공장 설치해 줘"
 | 코드 · 스펙 그래프(선택 — `install.ps1 -WithCodeGraph` · `change-board\tools\code-graph\install.py`) | 됨(가상 환경은 `%LOCALAPPDATA%\change-board\code-graph`, 한 시간마다 갱신은 작업 스케줄러) | 됨 | 됨 |
 | 버림 change 의 작업 트리 자동 정리 | **안 됨** — 쓰는 중인 프로세스를 볼 수 없어 안전하게 지우지 않는다(「지우지 못함(프로세스를 확인하지 못함)」) | 안 됨(같은 까닭) | 됨(`/proc`) |
 | 영상 도구(Playwright · ffmpeg) · 받아쓰기(whisper) | 이 판에서 확인하지 않음 | 확인하지 않음 | 리눅스와 같음 |
+| AI CTO(선택 — `install/ai_cto.py on`) | **안 됨** — 아직 Windows에서는 쓸 수 없다(켜려고 하면 그렇게 알려 준다) | 안 됨(같은 까닭) | 리눅스와 같음(자동 시험만 통과, 화면은 사람이 확인하지 않음) |
 | 조사 스킬의 셸 스크립트(tech-spike 등) | 안 됨 | 됨 | 됨 |
 
 그래서 PowerShell 로 시작했더라도 **Git for Windows 는 꼭 설치한다**(`winget install Git.Git` — git 과 Git Bash 가 함께 온다). Claude Code 는 Git Bash 를 찾으면 Bash 도구로 쓰고, 못 찾으면 `settings.json` 의 `env.CLAUDE_CODE_GIT_BASH_PATH` 로 알려 준다.

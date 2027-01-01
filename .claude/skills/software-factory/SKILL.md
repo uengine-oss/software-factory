@@ -310,7 +310,7 @@ bash install/doctor.sh --quick | grep -A1 "코드 그래프"
 
 켜지 않아도 나머지는 모두 전과 같다. 사람이 「AI CTO 켜 줘」라고 하면:
 
-1. `python3 install/ai_cto.py on` — 처음이면 `uv` 가 필요하고 약 1GB 를 받는다(몇 분). 브라우저로 `http://127.0.0.1:<번호>/` 가 열린다. 끄기 `off`, 확인 `status`.
+1. `python3 install/ai_cto.py on` — 처음이면 `uv` 가 필요하고 약 1GB 를 받는다(몇 분). 브라우저로 `http://127.0.0.1:<번호>/` 가 열린다. 끄기 `off`, 확인 `status`. 맥과 리눅스에서 켜지고, 아직 Windows에서는 쓸 수 없다.
 2. 기본은 이 컴퓨터에서만 열리고, 유료 음성 엔진을 부르지 않고, 바깥에 올리지 않는다. 글로 쓰는 것은 바로 된다. 애플 실리콘 맥에서 말로 쓰려면 `python3 install/ai_cto.py stt`(약 1.6GB).
 3. 감시(`watch.sh`)를 켜 둔다. AI CTO 에서 온 줄은 `../change-board/references/ai-cto-lines.md` 대로 처리한다.
 4. 실시간 대화(OpenAI · 유료) · 데모 영상 장면 사진(우리 유튜브 채널) · 드라이브 올리기는 사람이 원할 때만 `.env` 의 `VOICE_*` 로 켠다 — `change-board/voice/README.md` 「설정」. 키는 사람이 직접 넣는다.

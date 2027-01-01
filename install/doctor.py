@@ -623,6 +623,9 @@ def check_ai_cto():
     head("7c. AI CTO(선택)")
     import ai_cto
     how = PYC + " install/ai_cto.py on"
+    if ai_cto.WINDOWS:
+        say("선택", "AI CTO", ai_cto.NO_WINDOWS)
+        return
     if not ai_cto.ready():
         say("선택", "AI CTO", "켜지 않음 — 안 써도 됨", how)
         return

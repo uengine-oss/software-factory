@@ -209,7 +209,7 @@ LATER = [
      "사람: 구글 클라우드에서 Sheets · Drive API 를 켜고 OAuth 클라이언트(데스크톱 앱) JSON 을 받아요 → %s change-board/collector/auth.py login --client-json <JSON> → 브라우저에서 「허용」" % PYC,
      PYC + " change-board/collector/auth.py status", "google", "docs/tutorial/04-change-board.md"),
     ("GitHub 연결", "원격 저장소의 change 를 PR 로 올리고 CI 가 통과하면 병합해요. 원격이 없으면 이 컴퓨터의 main 에 병합해요.", "사람: gh auth login", "gh auth status", "gh", "docs/tutorial/01-prerequisites.md"),
-    ("AI CTO", "보드 옆에서 말이나 글로 묻고, 데모 영상 · 그림 · 붙인 화면 위에 동그라미나 글자로 표시해 고칠 점을 재작업으로 보내요. 이 컴퓨터에서만 열리고 키 없이 써요. 디스크를 약 1GB 써요.",
+    ("AI CTO", "보드 옆에서 말이나 글로 묻고, 데모 영상 · 그림 · 붙인 화면 위에 동그라미나 글자로 표시해 고칠 점을 재작업으로 보내요. 이 컴퓨터에서만 열리고 키 없이 써요. 디스크를 약 1GB 써요. 맥과 리눅스에서 켜지고, 아직 Windows 에서는 쓸 수 없어요.",
      "Claude 에게 「AI CTO 켜 줘」 또는 %s ai-cto on (uv 가 필요해요) · 끄기는 %s ai-cto off" % (SETUP, SETUP), SETUP + " ai-cto status", "aicto", "docs/tutorial/14-ai-cto.md"),
     ("음성 · 나레이션", "말로 남긴 요청을 받아쓰고, 설명 영상에 목소리를 넣어요.", "받아쓰기: pip install openai-whisper · 나레이션: 사람이 .env 의 ELEVENLABS_API_KEY 를 직접 채워요",
      "bash install/doctor.sh --quick 의 whisper · .env 비밀값", "voice", "docs/tutorial/10-videos.md"),

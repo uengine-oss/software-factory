@@ -8,6 +8,7 @@
     python3 install/ai_cto.py stt                               로컬 받아쓰기 모델 받기(약 1.6GB · 애플 실리콘 맥)
 
 - 기본값: 이 컴퓨터에서만(127.0.0.1) 열리고, 유료 음성 엔진을 쓰지 않고, 바깥에 아무것도 올리지 않는다. 바꾸는 법은 change-board/voice/README.md 「설정」.
+- 맥과 리눅스에서 켜진다. Windows 에서는 아직 쓸 수 없다.
 - 켜지 않아도 공장의 나머지는 전과 같다. 컴퓨터를 다시 켜면 꺼져 있으니 on 을 다시 부른다.
 - 이 작업 공간이 띄운 것만 끈다. 포트를 다른 프로그램이 쓰고 있으면 건드리지 않고 다음 빈 번호로 연다.
 """
@@ -35,6 +36,7 @@ WINDOWS = os.name == "nt"
 PY = os.path.join(VOICE, ".venv", "Scripts" if WINDOWS else "bin", "python.exe" if WINDOWS else "python")
 HOST, PORT, TRIES = "127.0.0.1", 7860, 40
 ME = "%s install/ai_cto.py" % scheduler.py_cmd()
+NO_WINDOWS = "AI CTO 는 아직 Windows 에서 쓸 수 없어요. 맥과 리눅스에서 켜져요. 공장의 나머지는 그대로 쓸 수 있어요"
 UV_HELP = "uv 를 설치해요 — 맥: brew install uv · 그 밖: https://docs.astral.sh/uv/getting-started/installation/ → 새 터미널에서 다시 %s on" % ME
 
 
@@ -114,6 +116,9 @@ def prepare():
 
 
 def on(port=None, browser=True, wait=60):
+    if WINDOWS:          # 앞단이 POSIX 파일 잠금(fcntl)을 쓴다 — 1GB 를 받은 뒤에 죽지 않게 먼저 알린다
+        print(NO_WINDOWS)
+        return 1
     r = running()
     if r:
         print("이미 켜져 있어요 — " + url(r))
