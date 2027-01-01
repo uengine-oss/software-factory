@@ -1,0 +1,59 @@
+{
+ "version": 1,
+ "items": {
+  "A-1217-01": {
+   "id": "A-1217-01",
+   "at": "2026-12-17T10:00:00+09:00",
+   "from": "오케스트레이터",
+   "change": "notes/login-fix",
+   "kind": "deploy",
+   "title": "로그인 수정 운영 반영",
+   "body": "…",
+   "answer": "기다림",
+   "answerText": "",
+   "answeredAt": "",
+   "answeredBy": "",
+   "handled": "대기",
+   "handledAt": "",
+   "result": "",
+   "role": "po",
+   "via": ""
+  },
+  "A-1217-02": {
+   "id": "A-1217-02",
+   "at": "2026-12-17T11:00:00+09:00",
+   "from": "오케스트레이터",
+   "change": "",
+   "kind": "sql",
+   "title": "운영 SQL 번호 정하기",
+   "body": "…",
+   "answer": "승인",
+   "answerText": "",
+   "answeredAt": "",
+   "answeredBy": "",
+   "handled": "대기",
+   "handledAt": "",
+   "result": "",
+   "role": "po",
+   "via": ""
+  },
+  "A-1216-09": {
+   "id": "A-1216-09",
+   "at": "2026-12-16T11:00:00+09:00",
+   "from": "오케스트레이터",
+   "change": "",
+   "kind": "merge",
+   "title": "끝난 승인",
+   "body": "…",
+   "answer": "승인",
+   "answerText": "",
+   "answeredAt": "",
+   "answeredBy": "",
+   "handled": "처리함",
+   "handledAt": "",
+   "result": "",
+   "role": "po",
+   "via": ""
+  }
+ }
+}

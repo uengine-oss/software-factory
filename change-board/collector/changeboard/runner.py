@@ -20,12 +20,15 @@ from . import reqledger   # (v1.20) 요청 장부 · 「요청」 탭
 from . import links   # (v1.23) 영업 연결 · 「연결」 탭
 from . import releases   # (CS) 릴리즈 탭
 from . import progress   # (v1.26) 작업 진행 — 훅이 쓴 진행 파일
+from . import previews   # 그림 미리보기 — 드라이브 그림을 못 받는 브라우저에 보일 작은 사본
 from . import atlas   # (v1.29) 아키텍처 현황 — 만드는 일은 collector/atlas.py
 from . import waits   # (v1.30) change 사이의 기다림
 from . import effort   # (v1.43) 예상 시간 · 모델과 생각 깊이 — 장부 · 두 탭 · 걸린 시간 재기 깨우기
 from . import values   # (v1.32) 비즈니스 가치 — 장부 · 「가치」 탭 · 채점기 깨우기
 from . import constitution   # (v1.35) 저장소마다의 원칙 — 「컨스티튜션」 탭
 from . import localdash, prompts   # (v1.39) 프롬프트 · 이 컴퓨터의 대시보드가 읽는 사본
+from . import journal   # 저널의 소식
+from . import opinions, seats   # (v1.47) 저널의 반응 · 의견 — 장부 · 쓰는 자리
 from . import questions   # (v1.31) 작업자의 물음 — 승인 요청에 올리기 · 추천안으로 자동 진행
 
 
@@ -108,6 +111,33 @@ def process_events(repos, changes, client, sheet_info, gh, log, now, ops=None, g
     except Exception as e:
         log("로컬 사건 정리 실패: %s" % (str(e)[:200]))
     return writes, {"rows": None if rows is None else len(rows), "new": n_new, "writes": len(writes), "ok": ok}
+
+
+def talk_step(changes, repos, now, log, client, sheet_info, sheet_state, gate):
+    """(v1.47) 저널의 반응 · 의견 한 회차 → 「저널 의견」 탭의 줄. 시트 탭은 켰을 때만 만들고 읽는다(sheet.json journal_opinions).
+    켜지 않아도 카드의 의견은 받는다(역할이 있는 사람은 「받은 사건」에 쓸 수 있다)."""
+    sid, seat = (sheet_info or {}).get("spreadsheetId"), None
+    want, was = seats.on(sheet_info), bool((sheet_state.get("seats") or {}).get("on"))
+    if client is not None and sid and (want or was):
+        try:
+            owner = SheetSync(client, sheet_state, log)._owner(sid)
+            seat = seats.Seats(client, sid, sheet_state, owner, sheet_info.get("domain") or config.DOMAIN, log)
+            seat.st["on"] = True
+            seat.read()
+        except Exception as e:      # 시트를 못 읽어도 이미 받은 의견은 이어 간다
+            seat = None
+            log("의견 자리를 읽지 못함: %s" % str(e)[:200])
+    opinions.cycle(changes, repos, now, log, gate, seat.lines if seat else ())
+    if seat:
+        try:
+            seat.finish(open_new=want)
+            if not want:            # 끔 — 마지막으로 받은 뒤 두 탭을 지운다(장부는 남는다)
+                log("저널 의견 끔 — 탭 %d개를 지움" % seat.drop())
+                sheet_state.pop("seats", None)
+                (sheet_state.get("tabs") or {}).pop(opinions.TAB, None)
+        except Exception as e:
+            log("의견 자리 정리 실패: %s" % str(e)[:200])
+    return opinions.rows(opinions.load(), now)
 
 
 def take_facts(changes, docs_by_key):
@@ -204,7 +234,7 @@ def run_once(repos, gh=None, sheet_client=None, use_sheet=True, force_gh=False, 
         store.prune()
         collected_at = iso(now)
         client, sheet_info, ev_writes, ev_stats = None, None, [], None
-        people_roles, type_cells = None, None
+        people_roles, type_cells, talk = None, None, None
         sheet_state = load_json(config.SHEET_STATE_FILE, {})
         if use_sheet:
             sheet_info = load_json(config.SHEET_FILE, None)
@@ -231,6 +261,11 @@ def run_once(repos, gh=None, sheet_client=None, use_sheet=True, force_gh=False, 
                 questions.cycle(changes, now, log, holds=hold_file.get("holds") or {}, heard=ev_stats["ok"], released=hold_file.get("released") or {})
             except Exception as e:
                 log("물음 처리 실패: %r" % (e,))
+            # (v1.47) 저널의 반응 · 의견 — 자리에서 받기(켰을 때만) · 승인 요청으로 잇기 · AI 답은 뒤에서
+            try:
+                talk = talk_step(changes, repos, now, log, client, sheet_info, sheet_state, gate)
+            except Exception as e:
+                log("저널 의견 처리 실패: %r" % (e,))
             # (v1.8.1) 14일 넘은 보관본 지우기 · 저장소마다 끝난 작업 트리 최근 N개만(--no-sheet 수동 실행은 건드리지 않음)
             discard.cycle(repos, changes, now, log)
             # (v1.13) 「변경」 「유형」 칸 — 사람이 고른 값(수집기가 쓴 값과 다르면)
@@ -262,6 +297,11 @@ def run_once(repos, gh=None, sheet_client=None, use_sheet=True, force_gh=False, 
                 c.setdefault("typeFrom", None)
                 c.setdefault("requester", None)
                 c.setdefault("rework", None)
+        # (2026-12-30) 저널의 소식 — 단계 기록을 고친 뒤에. 못 하면 빈칸이고, 화면은 빈칸을 싣지 않는다
+        try:
+            journal.cycle(changes, repos, now, log)
+        except Exception as e:
+            log("저널 소식 만들기 실패: %r" % (e,))
         save_json(config.CACHE_FILE, cache)
         snapshot = {"version": 1, "generatedAt": collected_at, "host": host_name(), "changes": changes}
         snapshot.update(people_snap)
@@ -325,6 +365,10 @@ def run_once(repos, gh=None, sheet_client=None, use_sheet=True, force_gh=False, 
                 snapshot["effortFit"] = effort.public(er[effort.TAB_FIT], effort.FIT_HEADER)
             except Exception as e:
                 log("예상 시간 처리 실패: %s" % (str(e)[:300]))
+        if talk is not None:
+            snapshot["talk"] = opinions.public(talk)
+        elif not use_sheet and "talk" in (load_json(config.SNAPSHOT_FILE, {}) or {}):
+            snapshot["talk"] = load_json(config.SNAPSHOT_FILE, {})["talk"]
         save_json(config.SNAPSHOT_FILE, snapshot, mode=0o644)
         if use_sheet:
             if qd and client is None and not linked:
@@ -340,6 +384,11 @@ def run_once(repos, gh=None, sheet_client=None, use_sheet=True, force_gh=False, 
                 # (v1.3 domain_edit — 꺼져 있으면 넓힌 적이 있을 때만 reader 로 되돌림)
                 sync.domain_edit_sync(sheet_info["spreadsheetId"], people_roles, now=now)
                 save_json(config.SHEET_FILE, sheet_info)
+                if talk is not None and seats.on(sheet_info):       # (v1.47)
+                    try:
+                        seats.mirror(sync, sheet_info["spreadsheetId"], sheet_state.setdefault("seats", {}), sync._owner(sheet_info["spreadsheetId"]), talk, now)
+                    except Exception as e:
+                        log("저널 의견 비추기 실패: %s" % (str(e)[:300]))
                 sheet_url = sheet_info.get("url")
                 if qd:
                     questions.shown(qd[queues.ASKS])        # (v1.31) 시트에 실린 물음만 「보인 때」를 적는다
@@ -347,6 +396,13 @@ def run_once(repos, gh=None, sheet_client=None, use_sheet=True, force_gh=False, 
                 log("시트 쓰기 실패: %s" % (str(e)[:300]))
             finally:
                 save_json(config.SHEET_STATE_FILE, sheet_state)
+            # 그림 미리보기 — 담을 목록이 바뀐 때만 일꾼을 띄운다(이 회차는 기다리지 않음)
+            try:
+                if qd:                       # 승인 요청을 못 읽은 회차에는 비공개 물음을 가릴 수 없다
+                    previews.cycle(changes, repos, now, log, (sheet_info or {}).get("spreadsheetId"), client=sheet_client,
+                                   hidden={i for i, a in qd[queues.ASKS]["items"].items() if a.get("private")})
+            except Exception as e:
+                log("미리보기 실패: %s" % (str(e)[:300]))
             if ev_writes and sheet_info and sheet_info.get("spreadsheetId"):
                 try:
                     client.values_batch_update(sheet_info["spreadsheetId"], ev_writes)

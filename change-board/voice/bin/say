@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""오케스트레이터가 음성으로 먼저 말하게 한다.
+
+  say "<말>" [--ref V-1217-03] [--urgent] [--md <파일> | --md -] [--steps <파일> | --steps - | --steps '<JSON>']
+            [--board <보기> [--filter '<JSON>']] [--basis '<근거 자리>' …]
+  say --md 결과.md --ref V-1217-03          # 말할 글 없이 화면 본문만 → 앞단이 「화면에 정리해 뒀어요」
+  say "구조를 그림으로 설명할게요" --md 구조.md --steps 단계.json --ref V-1219-02   # 그림을 단계마다 말하며 강조
+  say "검수 대기를 짚어 볼게요" --board kanban --filter '{"stage":["검수 대기"]}' --steps 단계.json   # 보드를 무대에 · 단계 강조
+
+- --steps: 그림 설명 계획 — [{"say": "그 대목에서 말할 한두 문장", "focus": ["GW", "GW-->ENG"]}, …](최대 12단계).
+  --md 의 첫 Mermaid 그림(없으면 화면 무대에 떠 있는 그림)을 화면이 크게 띄우고, 단계마다 그 말을 하는 동안 focus 의 요소를 강조한다.
+  focus 의 id 는 그림 원문 그대로: 노드 id · 묶음(subgraph) id · 간선 「A-->B」(두 번째는 「A-->B#2」) · 순서도 메시지 「msg:3」.
+  그림에 없는 id 는 빼고 표준 오류에 알린다(말은 남김).
+- --board: 보드 보기(장부 데이터를 무대에 직접 그림 — kanban · list · detail · throughput · requests · values · asks · atlas)와 --filter(JSON 객체 —
+  stage[] · repo · type · q · include_closed · key · unit(day|week) · scope(this_week|last_week|recent) · via).
+  --steps 가 함께 오면 그 보드의 요소를 짚는다: col:<단계> · card:<key> · bar:<YYYY-MM-DD> · kind:<칸> · req:<번호> · field:<칸>.
+  보드 요소 id 는 앞단이 장부로 확인하고, 없는 id 는 빼고 표준 오류에 알린다.
+
+- --basis: 답의 근거 자리(문서의 줄 · 커밋 · 기록 — voice/bin/recall 이 준 것 그대로, 여러 번 가능). 화면의 출처에 보인다.
+  「[까닭 질문]」의 답에 이것이 없으면 AI CTO 가 기록이 아니라 기억에서 온 답이라고 밝힌다.
+
+- 음성 앞단이 켜져 있으면 이 작업 공간이 띄운 앞단(run.json 의 say_port)으로 보낸다.
+  음성 세션이 열려 있으면 바로(말하는 중이면 그 말이 끝난 뒤, --urgent 면 곧바로) 말하고,
+  세션이 없으면 앞단이 쌓아 두었다가 다음 접속 때 첫마디로 말한다.
+- 앞단이 꺼져 있으면 파일 큐(${VOICE_LOG_DIR:-<상태 폴더>/voice}/say-queue.jsonl)에 쌓는다.
+표준 라이브러리만 쓴다(앞단 가상 환경 없이 돈다).
+"""
+import argparse
+import json
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+from voicefront import wsenv  # noqa: E402
+
+wsenv.apply()
+from voicefront.sayq import FileSayQueue, make_item  # noqa: E402
+
+
+def queue_path() -> Path:
+    state = Path(os.environ["CHANGEBOARD_STATE_DIR"]).expanduser()
+    voice = Path(os.environ.get("VOICE_LOG_DIR") or state / "voice").expanduser()
+    return voice / "say-queue.jsonl"
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="say", description="공장 음성 앞단으로 말 보내기")
+    p.add_argument("text", nargs="?", default="", help="말할 글(한두 문장 — 소리로 읽힘)")
+    p.add_argument("--md", default="", help="화면 본문 마크다운 파일(- 이면 표준 입력). 표 · 코드 · Mermaid 그림을 서식 그대로 보인다")
+    p.add_argument("--ref", default="", help="관련 접수 번호(예: V-1217-03)")
+    p.add_argument("--urgent", action="store_true", help="말하는 중이어도 곧바로")
+    p.add_argument("--steps", default="", help="그림 설명 단계 JSON(파일 · - 이면 표준 입력 · [ 로 시작하면 JSON 글 그대로)")
+    p.add_argument("--board", default="", help="보드 보기를 무대에: kanban · list · detail · throughput · requests · values · asks · atlas")
+    p.add_argument("--filter", default="", help="보드 거르기 JSON 객체(예: '{\"stage\":[\"검수 대기\"]}')")
+    p.add_argument("--basis", action="append", default=[], help="답의 근거 자리(여러 번 가능) — 까닭 질문의 답에는 꼭")
+    p.add_argument("--port", type=int, default=int(os.environ["VOICE_SAY_PORT"]))
+    a = p.parse_args(argv)
+    try:
+        if a.md == "-" and a.steps == "-":
+            raise ValueError("--md - 와 --steps - 를 함께 쓸 수 없습니다(하나는 파일로)")
+        md = ""
+        if a.md == "-":
+            md = sys.stdin.read()
+        elif a.md:
+            md = Path(a.md).expanduser().read_text(encoding="utf-8")
+        steps = None
+        if a.steps:
+            raw = sys.stdin.read() if a.steps == "-" else (
+                a.steps if a.steps.lstrip().startswith(("[", "{")) else Path(a.steps).expanduser().read_text(encoding="utf-8"))
+            steps = json.loads(raw)
+        board = None
+        if a.board:
+            filt = json.loads(a.filter) if a.filter.strip() else {}
+            board = {"view": a.board, "filter": filt}
+        elif a.filter:
+            raise ValueError("--filter 는 --board 와 함께 씁니다")
+        notes: list = []
+        item = make_item(a.text, a.ref, a.urgent, md=md, steps=steps, notes=notes, board=board, basis=a.basis)
+        for n in notes:
+            print(f"say: 단계 — {n}", file=sys.stderr)
+    except (ValueError, OSError) as e:
+        print(f"say: {e}", file=sys.stderr)
+        return 2
+    body = json.dumps(item, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(f"http://127.0.0.1:{a.port}/say", data=body, method="POST",
+                                 headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=3) as r:
+            res = json.loads(r.read().decode("utf-8") or "{}")
+        how = res.get("delivered")
+        for n in res.get("notes") or []:  # 앞단이 장부로 확인한 것(보드 요소 id 등)
+            if n not in notes:
+                print(f"say: 단계 — {n}", file=sys.stderr)
+        if how == "session":
+            print(f"say: 음성 세션에 보냄 {item['id']}" + (f" (접수 {item['ref']})" if item["ref"] else ""))
+        else:
+            print(f"say: 앞단에 쌓음 {item['id']} — 다음 접속 때 첫마디로 말함")
+        return 0
+    except (urllib.error.URLError, OSError, ValueError):
+        FileSayQueue(queue_path()).push(item)
+        print(f"say: 앞단이 꺼져 있어 파일 큐에 쌓음 {item['id']} — 다음 접속 때 첫마디로 말함")
+        return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

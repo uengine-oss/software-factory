@@ -54,6 +54,9 @@ def plan(key, name, worktree, text, when, ended_stage=None):
 
 
 def append(path, add):
+    """끝에 덧붙인다. 같은 줄을 처리하다 꺼져 다시 온 것(때 · 사람 · 글이 모두 같음)은 두 번 적지 않는다."""
+    if add.strip() in (gitlocal.read_text(path) or ""):
+        return
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "a", encoding="utf-8", newline="\n") as f:
         f.write(add)

@@ -1,0 +1,28 @@
+{
+ "about": "측정 틀(run_ab · cost.py)이 비용을 셀 때 쓰는 단가 — 코드에 박지 않고 여기 한 곳에만 둔다. 값이 바뀌면 이 파일만 고친다.",
+ "source": "https://developers.openai.com/api/docs/pricing (platform.openai.com/docs/pricing 에서 옮겨 감) — 「GPT-Realtime」 · 「Speech and transcription」 표",
+ "checked": "2026-12-19",
+ "currency": "USD",
+ "realtime_per_1m_tokens": {
+  "gpt-realtime-2.1": {"text_in": 4.00, "text_cached_in": 0.40, "text_out": 24.00, "audio_in": 32.00, "audio_cached_in": 0.40, "audio_out": 64.00, "image_in": 5.00, "image_cached_in": 0.50},
+  "gpt-realtime-2.1-mini": {"text_in": 0.60, "text_cached_in": 0.06, "text_out": 2.40, "audio_in": 10.00, "audio_cached_in": 0.30, "audio_out": 20.00, "image_in": 0.80, "image_cached_in": 0.08},
+  "gpt-realtime-2": {"text_in": 4.00, "text_cached_in": 0.40, "text_out": 24.00, "audio_in": 32.00, "audio_cached_in": 0.40, "audio_out": 64.00}
+ },
+ "responses_per_1m_tokens": {
+  "gpt-6.1-terra": {"text_in": 1.00, "text_cached_in": 0.05, "text_cache_write": 1.25, "text_out": 5.00},
+  "gpt-6-luna": {"text_in": 0.10, "text_cached_in": 0.01, "text_cache_write": 0.125, "text_out": 0.50},
+  "gpt-6.2-sol": {"text_in": 2.00, "text_cached_in": 0.10, "text_cache_write": 2.50, "text_out": 10.00}
+ },
+ "transcribe_per_minute": {
+  "gpt-realtime-whisper": 0.017,
+  "gpt-live-transcribe": 0.017,
+  "gpt-transcribe": 0.0045,
+  "whisper-1": 0.006
+ },
+ "notes": [
+  "responses_per_1m_tokens(띄운 그림에 적힌 글을 읽는 모델)는 2026-12-30 에 모델 문서(developers.openai.com/api/docs/models/<모델>)에서 확인. 그림도 입력 토큰으로 함께 센다. 캐시 쓰기는 보통 입력의 1.25배(docs/guides/prompt-caching).",
+  "그림 입력 단가는 2026-12-30 에 모델 문서(developers.openai.com/api/docs/models/gpt-realtime-2.1 · gpt-realtime-2.1-mini)에서 확인. 그림 단가가 없는 모델은 글 단가로 셈한다.",
+  "12-17 조사(commercial.md) 값과 같음: gpt-realtime-2.1 소리 입력 $32 · 출력 $64 / 100만 토큰, 캐시 입력 $0.40. 글 입력 $4 · 캐시 $0.40 · 글 출력 $24 는 이날 가격 페이지에서 확인.",
+  "실시간 받아쓰기(input_audio_transcription)와 빈칸을 다시 받아쓰는 파일 받아쓰기(gpt-transcribe)는 분당 단가 — 받아쓰기 usage 가 초(duration)로 오면 그 초로, 토큰으로 오면 사람 소리 초(측정 틀이 흘린 말 길이)로 친다."
+ ]
+}

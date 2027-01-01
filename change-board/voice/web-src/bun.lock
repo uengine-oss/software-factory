@@ -1,0 +1,175 @@
+{
+  "lockfileVersion": 1,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "factory-voice-web-src",
+      "dependencies": {
+        "@pipecat-ai/client-js": "1.19.0",
+        "@pipecat-ai/small-webrtc-transport": "1.12.0",
+        "@pipecat-ai/websocket-transport": "1.9.0",
+        "dompurify": "3.5.1",
+        "marked": "18.4.2",
+        "mermaid": "13.0.0",
+      },
+    },
+  },
+  "packages": {
+    "@babel/runtime": ["@babel/runtime@7.29.20", "", {}, "sha512-Q7uQeXR2XfuvErVZpkPQR71QDIuQ7jNCDgERD8JWLWyREcNj3MGHnt8DMstJPlCnwx5SwNcDsg7ZB/5GqcW+LQ=="],
+
+    "@bufbuild/protobuf": ["@bufbuild/protobuf@2.17.0", "", {}, "sha512-hcPkSz6D7MiTU/5VBBhK+kxaYDoOdQ6yJRFJ3kS8Nydp+VZXfg1vrpABKPNod8bXMufsVCmiUJVIKFzCzta4uw=="],
+
+    "@bufbuild/protoplugin": ["@bufbuild/protoplugin@2.17.0", "", { "dependencies": { "@bufbuild/protobuf": "2.17.0", "@typescript/vfs": "^1.6.2", "typescript": "5.4.5" } }, "sha512-4ExU8AGygKkwIx3U8D5kyBOn9rcCM1qnj4wCP95RbP1CRe73QvVGHQ/lOp6IQiyvQMh9BGrYGht+ZDa8gwC2fg=="],
+
+    "@daily-co/daily-js": ["@daily-co/daily-js@0.94.0", "", { "dependencies": { "@babel/runtime": "^7.12.5", "@sentry/browser": "^8.33.1", "bowser": "^2.8.1", "dequal": "^2.0.3", "events": "^3.1.0" } }, "sha512-xOWvaHPiphmZqIqvK4qmQude7bS1WhxfComd3SWRJCH5htjP8WJ3RrTfykchNwXZR8ziLy1Mr5XdzQ+KAyDHtw=="],
+
+    "@mermaid-js/core": ["@mermaid-js/core@13.0.0", "", {}, "sha512-JRZ3X1hfxN/WOmtM+7eAAFoqOmnPWjti4i6O7csP7YVSVtwETZFMHdtj7uZ+sP1AqbOElO9cPCCPMdF6NZmjmQ=="],
+
+    "@mermaid-js/diagram-agentflow": ["@mermaid-js/diagram-agentflow@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-VG1/bHnw57sURbtGDiVBk7jRIGSLa+rqNQ+xzG5rVt2nO7ZtSDkMvBnayiM+majelac64myn5vACA0XuFqKaBQ=="],
+
+    "@mermaid-js/diagram-architecture": ["@mermaid-js/diagram-architecture@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-VPQFovSW4MgiHcidN6uhEWONB4Ktsvn459R1CJMqJWRLM+FQr+d+7OvRgIcPShMOfHAJkyIrw608mHcbs1qxWQ=="],
+
+    "@mermaid-js/diagram-block": ["@mermaid-js/diagram-block@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-8982stb8Ibd4x4Vdj/31pqqYzfDMSuZu+hAkvMKEEXklnnpjByE1xHXDt3fGP3TiBgLj/DI9EWHslcBZlOPqmQ=="],
+
+    "@mermaid-js/diagram-c4": ["@mermaid-js/diagram-c4@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-2ArjNS08pQ7qO1pKZY0gRZz18BWDOHfeb8gDAZr5pJdG0PUJVhrx0n5db7n3vCLSfXV+phz+xN4ifdcT4gvt9Q=="],
+
+    "@mermaid-js/diagram-class": ["@mermaid-js/diagram-class@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-69senhdGf7ReXIsk4Bg0lwmUOn/RhJvAUbe65zWPGJR5O6AtEXxNpzKDMjoSUBLnBZonyNmaNqKX3lhqYjPPdg=="],
+
+    "@mermaid-js/diagram-cynefin": ["@mermaid-js/diagram-cynefin@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-/jkXjEbpFX+Om2Tk8Jd33RA807+D4KQiTctcPzuoxySWWO126u/Qhi0eZnJLCCqD8C1r+mjEZrnSBG9zgRmeOg=="],
+
+    "@mermaid-js/diagram-er": ["@mermaid-js/diagram-er@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-4nQNNNWExbCz21m/kZedF1HFGoVDDJplagk4bX7WEDbcaClT04fiLoS4FbZabluv14dfdcmNoNE/dsSs/aMBLA=="],
+
+    "@mermaid-js/diagram-eventmodeling": ["@mermaid-js/diagram-eventmodeling@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-cnh48se4SUUuhbV1m6lNo5p2TQRftc18lkA9S/SYZ0pxjzJasg9YwgIpE9/5vz0v7lgGSx1oc5hfZ1s/PXLICg=="],
+
+    "@mermaid-js/diagram-flowchart": ["@mermaid-js/diagram-flowchart@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-w9WS/LHDkrxhhnjBHGH7uXi5yt6xu1KYg00HqC6O67mJxYKLmkI1Fc6z2eScwRQ4Sbx3BC0aYy9X8UzdSkjA2w=="],
+
+    "@mermaid-js/diagram-gantt": ["@mermaid-js/diagram-gantt@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-1uRFgbc6Abu6dMt4B+BYI8sDFWq07oiAW5U7HWWXkLFyxsyx2CPGv8Zwjk0C005q7uhopZAhZ5zRZq+ExPxaIw=="],
+
+    "@mermaid-js/diagram-gitgraph": ["@mermaid-js/diagram-gitgraph@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-S44+v3HktyJaQo3zU1etT3cpoRNtVL3a4n9NrnxfR8nfwJbHGAGDBqkhmhbkzoXE67yaKBoxNV1vnITRHNygBA=="],
+
+    "@mermaid-js/diagram-info": ["@mermaid-js/diagram-info@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-QR67gGExsvj51M4pvo1Sk3hUxIqBPhvKZsP0IF/GP3uHV7raCd/VjAiXO4/GerCG6aIsYVcJ4bAw4DesvYSfrg=="],
+
+    "@mermaid-js/diagram-ishikawa": ["@mermaid-js/diagram-ishikawa@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-vbwi0YLhxnrIXPoSh02OtTW4QXWbIgfAO1iipZjo9UmRgNHsSbZtu4tgbiC92accxDHGCFcc1HaxTaEiFO6ToQ=="],
+
+    "@mermaid-js/diagram-journey": ["@mermaid-js/diagram-journey@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-8nVCp5KQOnLeymdZX6spnVrYTqJm4rzHu2HuE4lyUTVelHgUa7fEfjpqjM5uRkJRuO30E86/aajOqyhc+GfJXA=="],
+
+    "@mermaid-js/diagram-json": ["@mermaid-js/diagram-json@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-+J/08H4UMDO/a4qNVfCepXCdl6dxHQ6ldV0wy8lXLcWHCa/9C/ulVUDQFGDi8Y3bLeXPfG9HwJqYO257Imi8OQ=="],
+
+    "@mermaid-js/diagram-kanban": ["@mermaid-js/diagram-kanban@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-F3xNKOYjjhYDxctTyZf+ZxIeCUZmj8MJLKTVXYToYQq88pn5dR2wkNSu9Ac5cjRpx2y+8ZoWVowsNKhZ2Jdqtw=="],
+
+    "@mermaid-js/diagram-mindmap": ["@mermaid-js/diagram-mindmap@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-+MJvxCAohHaWkibKMX8HlGOKQeEFC+W+PNt9kZMpBDgTdViKsWDca7UW+DcayMKzMDl3BA24H7h+d9N6mjXXig=="],
+
+    "@mermaid-js/diagram-packet": ["@mermaid-js/diagram-packet@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-4L869lldKV6UGv60Thte7qa0iTdQbWAAq5C3kZ6uAY9ulld+uls1mTrgwsQ/Hpw5V9FqT1ZahXpDcOvys3Jnyw=="],
+
+    "@mermaid-js/diagram-pie": ["@mermaid-js/diagram-pie@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-K8uqH00Mkz/yCyiYNxjiLQmsA+icwaCdo9RJ1x2kUpQ6+ukrSaAkA6kVinIOp22nY+HZt9w46imiHFloPZZRgA=="],
+
+    "@mermaid-js/diagram-quadrant": ["@mermaid-js/diagram-quadrant@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-ps7atUgZWlcdkd/SLEDnnlF9SE/FhZx8jbvI2cWgR5MhQaUI4YE0uWvO+Cm0jiRHtHlraKXmWs3lP8Q+2wfB6A=="],
+
+    "@mermaid-js/diagram-radar": ["@mermaid-js/diagram-radar@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-v83gOEn7wv7Z2vDtsDUNqQcqwTr9TSJ7bXk0IyfUeLm1exD5f+rrHn5sZpDzQA6hh+QoMGaGTc6a8C5xveYHlw=="],
+
+    "@mermaid-js/diagram-railroad": ["@mermaid-js/diagram-railroad@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-we2/EMdi/Ao+ov5dAwDnegiM118wfZYcNsX3Q+Rld70Zdimmn1xeB+axc/Uh8ayXXHNA5RjncEa8SYLlgQ4xMw=="],
+
+    "@mermaid-js/diagram-requirement": ["@mermaid-js/diagram-requirement@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-RcxYUR+dGNsHse0LPlsM0GTYaBFblx7H5joUyXPUVfnPZiGpFqnKjDUtYR9SLS+wh6omMyVQ1D6Frmkoq/EnAA=="],
+
+    "@mermaid-js/diagram-sankey": ["@mermaid-js/diagram-sankey@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-6EKDLzq0PS1g1p83hFP1qsj6cJcfDjBt9/8oCKd39EILRYjU4ds0pFe3+9R6ATOihHWcicuT5XaVbb+lI0rXQQ=="],
+
+    "@mermaid-js/diagram-sequence": ["@mermaid-js/diagram-sequence@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-M+GgSP2efDB7lbpQ16//KxcPsq8JgTkVyxLd7vF1yeKP/nzhyyvHOsL8ABNqe0lXCfPtR+pA5dNPoFcTUhM34A=="],
+
+    "@mermaid-js/diagram-state": ["@mermaid-js/diagram-state@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-1JFEZv13FoWX8jjaD/bSvYpAsjFHMM3NwxHMMX0PqPEePjJw04Te8J3xSnUsUwaeZrNKuS/S31rnG+0wLOHnGw=="],
+
+    "@mermaid-js/diagram-timeline": ["@mermaid-js/diagram-timeline@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-ie8SauXukA33QkOn1ZIm0/D42quyz9QxDnrjcALFBWsD8os+G8N+GPRfOSWrR123V+cj+h75eF4GDsc0OVOoug=="],
+
+    "@mermaid-js/diagram-treemap": ["@mermaid-js/diagram-treemap@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-sBQfJI62PLm0ch2BOToOtD01BkhZmsJ4ONU2SVaaWUvdOcKQWxNjH0B46s+WElpFPsX/6HJpbyOhbQEHqFgfKQ=="],
+
+    "@mermaid-js/diagram-treeview": ["@mermaid-js/diagram-treeview@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-eAPU1msYZA7xY8yETt2L6Yr2SmvPzl4a/Z5St5EXl0PeZL8zLugfeJqs79KABJgG+ckxgA8/jFb5pOUyOm97Kw=="],
+
+    "@mermaid-js/diagram-usecase": ["@mermaid-js/diagram-usecase@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-zNvVG8Mde/ju19umDJfk/RnkpcZO6kFjiVhXL+rUGnS3fSS0urm0mbFMt62PhxBXft3C9J/EHZvkTj74prmJ9g=="],
+
+    "@mermaid-js/diagram-venn": ["@mermaid-js/diagram-venn@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-cCjSjacDeYAnuODI7XBsevICwUzrfnjM4SzJ8EHIT5MJNMoFan4YiXfMgKVjbTVrwZ9Ydld4Tqg3zwb77Z8dEw=="],
+
+    "@mermaid-js/diagram-wardley": ["@mermaid-js/diagram-wardley@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-oSykiiPJY12mxHzbge7KhW50ca+DDqEucRNJBSLLd6E3R5zlCwR0Aou7x7KUupxMi0vto0Tw3vyoUq5rr91Eww=="],
+
+    "@mermaid-js/diagram-xychart": ["@mermaid-js/diagram-xychart@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-VkPxejTHsdFgZhtLg5rG9Oj4tWUtlBeBe1AN+vVYp9SbpEytLOqyje//BYQvUTejA/AEEDElctpWjN3Bw0SVpw=="],
+
+    "@mermaid-js/diagram-zenuml": ["@mermaid-js/diagram-zenuml@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/shared": "13.0.0" } }, "sha512-0IxyAIHM9t1TWwAvrkkSeh1w5YJ092sC4TvZRyHOJ9y3EisppanOUe+w96gr4FquUCyAXLFQ1ZTQmz8hTkkjnA=="],
+
+    "@mermaid-js/mermaid-base": ["@mermaid-js/mermaid-base@13.0.0", "", { "dependencies": { "@mermaid-js/core": "13.0.0" } }, "sha512-PwJMOTxGztNyocJeGWtWVtny3xnPdWjFK74q+LKk8zOWjjD0n10R00TStRT2AM+Bb9bieRM6axzNrioW/1Yi8A=="],
+
+    "@mermaid-js/shared": ["@mermaid-js/shared@13.0.0", "", { "peerDependencies": { "@mermaid-js/core": "13.0.0" } }, "sha512-6joIC1KFJ4v2GaAFG72ypXk5Ja5oH/HwN51gY7H28+gCb7ZRg91Z7cPDrW0e8QTSsOjXIEMkzDw4vtg1mNm8CQ=="],
+
+    "@pipecat-ai/client-js": ["@pipecat-ai/client-js@1.19.0", "", { "dependencies": { "@types/events": "^3.0.3", "bowser": "^2.11.0", "clone-deep": "^4.0.1", "events": "^3.3.0", "typed-emitter": "^2.1.0", "uuid": "^11.1.1" } }, "sha512-STJxKuiiJmGMo0inHtTpr2g5+KS+YKkqyqXlzlr3ootOrtdJ8L4XbGyuc8RaIWCXmzOamk/KhOWcjhS3QvXyvA=="],
+
+    "@pipecat-ai/small-webrtc-transport": ["@pipecat-ai/small-webrtc-transport@1.12.0", "", { "dependencies": { "@daily-co/daily-js": "^0.94.0", "dequal": "^2.0.3", "lodash": "^4.17.21" }, "peerDependencies": { "@pipecat-ai/client-js": "~1.19.0" } }, "sha512-JHq4mIgtKPHNg0v0gXid/Wdhh0rAntcR5Wh0D+a4dicDqAzDtXpy7QAWqrM9cciePc8D8GeGttgpdkZpmJ2I2g=="],
+
+    "@pipecat-ai/websocket-transport": ["@pipecat-ai/websocket-transport@1.9.0", "", { "dependencies": { "@daily-co/daily-js": "^0.94.0", "@protobuf-ts/plugin": "^2.11.0", "@protobuf-ts/runtime": "^2.11.0", "x-law": "^0.3.1" }, "peerDependencies": { "@pipecat-ai/client-js": "~1.19.0" } }, "sha512-vUr1Ic+0O4xDSNB061YHeFLo1vFXhZOO3BkefeCn2F/E1YSjGBOdjZUJx1dRVRMjzUoF6nRTbP74bISSDw8alQ=="],
+
+    "@protobuf-ts/plugin": ["@protobuf-ts/plugin@2.11.1", "", { "dependencies": { "@bufbuild/protobuf": "^2.4.0", "@bufbuild/protoplugin": "^2.4.0", "@protobuf-ts/protoc": "^2.11.1", "@protobuf-ts/runtime": "^2.11.1", "@protobuf-ts/runtime-rpc": "^2.11.1", "typescript": "^3.9" }, "bin": { "protoc-gen-ts": "bin/protoc-gen-ts", "protoc-gen-dump": "bin/protoc-gen-dump" } }, "sha512-HyuprDcw0bEEJqkOWe1rnXUP0gwYLij8YhPuZyZk6cJbIgc/Q0IFgoHQxOXNIXAcXM4Sbehh6kjVnCzasElw1A=="],
+
+    "@protobuf-ts/protoc": ["@protobuf-ts/protoc@2.11.1", "", { "bin": { "protoc": "protoc.js" } }, "sha512-mUZJaV0daGO6HUX90o/atzQ6A7bbN2RSuHtdwo8SSF2Qoe3zHwa4IHyCN1evftTeHfLmdz+45qo47sL+5P8nyg=="],
+
+    "@protobuf-ts/runtime": ["@protobuf-ts/runtime@2.11.1", "", {}, "sha512-KuDaT1IfHkugM2pyz+FwiY80ejWrkH1pAtOBOZFuR6SXEFTsnb/jiQWQ1rCIrcKx2BtyxnxW6BWwsVSA/Ie+WQ=="],
+
+    "@protobuf-ts/runtime-rpc": ["@protobuf-ts/runtime-rpc@2.11.1", "", { "dependencies": { "@protobuf-ts/runtime": "^2.11.1" } }, "sha512-4CqqUmNA+/uMz00+d3CYKgElXO9VrEbucjnBFEjqI4GuDrEQ32MaI3q+9qPBvIGOlL4PmHXrzM32vBPWRhQKWQ=="],
+
+    "@sentry-internal/browser-utils": ["@sentry-internal/browser-utils@8.55.2", "", { "dependencies": { "@sentry/core": "8.55.2" } }, "sha512-GnKod+gL/Y+1FUM/RGV8q6le1CoyiGbT40MitEK7eVwWe+bfTRq1gN7ioupyHFMUg1RlQkDQ4/sENmio/uow5A=="],
+
+    "@sentry-internal/feedback": ["@sentry-internal/feedback@8.55.2", "", { "dependencies": { "@sentry/core": "8.55.2" } }, "sha512-XQy//NWbL0mLLM5w8wNDWMNpXz39VUyW2397dUrH8++kR63WhUVAvTOtL0o0GMVadSAzl1b08oHP9zSUNFQwcg=="],
+
+    "@sentry-internal/replay": ["@sentry-internal/replay@8.55.2", "", { "dependencies": { "@sentry-internal/browser-utils": "8.55.2", "@sentry/core": "8.55.2" } }, "sha512-+W43Z697EVe/OgpGW07B773sa8xO1UbpnW0Cr+E+3FMDb6ZbXlaBUoagPTUkkQPdwBe35SDh6r8y2M3EOPGbxg=="],
+
+    "@sentry-internal/replay-canvas": ["@sentry-internal/replay-canvas@8.55.2", "", { "dependencies": { "@sentry-internal/replay": "8.55.2", "@sentry/core": "8.55.2" } }, "sha512-P/jGiuR7dRLG9IzD/463fLgiibyYceauav/9prRG0ZxJm1AtuO02OKball2Fs3bbzdzwHCTlcsUuL2ivDF4b5A=="],
+
+    "@sentry/browser": ["@sentry/browser@8.55.2", "", { "dependencies": { "@sentry-internal/browser-utils": "8.55.2", "@sentry-internal/feedback": "8.55.2", "@sentry-internal/replay": "8.55.2", "@sentry-internal/replay-canvas": "8.55.2", "@sentry/core": "8.55.2" } }, "sha512-xHuPIEKhx9zw5quWvv4YgZprnwoVMCfxIhmOIf6KJ9iizyUHeUDcKpLS59xERroqwX4RpvK+l/27AZu4zfZlzQ=="],
+
+    "@sentry/core": ["@sentry/core@8.55.2", "", {}, "sha512-YlEBwybUcOQ/KjMHDmof1vwweVnBtBxYlQp7DE3fOdtW4pqqdHWTnTntQs4VgYfxzjJYgtkd9LHlGtg8qy+JVQ=="],
+
+    "@types/events": ["@types/events@3.0.3", "", {}, "sha512-trOc4AAUThEz9hapPtSd7wf5tiQKvTtu5b371UxXdTuqzIh0ArcRspRP0i0Viu+LXstIQ1z96t1nsPxT9ol01g=="],
+
+    "@types/trusted-types": ["@types/trusted-types@2.0.7", "", {}, "sha512-ScaPdn1dQczgbl0QFTeTOmVHFULt394XJgOQNoyVhZ6r2vLnMLJfBPd53SB52T/3G36VI1/g2MZaX0cwDuXsfw=="],
+
+    "@typescript/vfs": ["@typescript/vfs@1.6.6", "", { "dependencies": { "debug": "^4.4.3" }, "peerDependencies": { "typescript": "*" } }, "sha512-gXw0+tpchiQUjTcbnNIPnyLFIhbwJ7M1VaxLQ1vXhjQxtTBK3sdDLY1ih0jxCu1I5K3V0dDxq8CkVZtIMspC3A=="],
+
+    "bowser": ["bowser@2.15.1", "", {}, "sha512-ma47ABeUiTsmG4McKDtGCgQSiTCatM97Mlbn13K42N1kPSFE14oN3WFMjtyL4KubhGvQTqYheKl4Qx2bJtMXLQ=="],
+
+    "clone-deep": ["clone-deep@4.0.1", "", { "dependencies": { "is-plain-object": "^2.0.4", "kind-of": "^6.0.2", "shallow-clone": "^3.0.0" } }, "sha512-neHB9xuzh/wk0dIHweyAXv2aPGZIVk3pLMe+/RNzINf17fe0OG96QroktYAUm7SM1PBnzTabaLboqqxDyMU+SQ=="],
+
+    "debug": ["debug@4.4.3", "", { "dependencies": { "ms": "^2.1.3" } }, "sha512-RGwwWnwQvkVfavKVt22FGLw+xYSdzARwm0ru6DhTVA3umU5hZc28V3kO4stgYryrTlLpuvgI9GiijltAjNbcqA=="],
+
+    "dequal": ["dequal@2.0.3", "", {}, "sha512-0je+qPKHEMohvfRTCEo3CrPG6cAzAYgmzKyxRiYSSDkS6eGJdyVJm7WaYA5ECaAD9wLB2T4EEeymA5aFVcYXCA=="],
+
+    "dompurify": ["dompurify@3.5.1", "", { "optionalDependencies": { "@types/trusted-types": "^2.0.7" } }, "sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg=="],
+
+    "events": ["events@3.3.0", "", {}, "sha512-mQw+2fkQbALzQ7V0MY0IqdnXNOeTtP4r0lN9z7AAawCXgqea7bDii20AYrIBrFd/Hx0M2Ocz6S111CaFkUcb0Q=="],
+
+    "is-plain-object": ["is-plain-object@2.0.4", "", { "dependencies": { "isobject": "^3.0.1" } }, "sha512-h5PpgXkWitc38BBMYawTYMWJHFZJVnBquFE57xFpjB8pJFiF6gZ+bU+WyI/yqXiFR5mdLsgYNaPe8uao6Uv9Og=="],
+
+    "isobject": ["isobject@3.0.1", "", {}, "sha512-WhB9zCku7EGTj/HQQRz5aUQEUeoQZH2bWcltRErOpymJ4boYE6wL9Tbr23krRPSZ+C5zqNSrSw+Cc7sZZ4b7vg=="],
+
+    "kind-of": ["kind-of@6.0.3", "", {}, "sha512-dcS1ul+9tmeD95T+x28/ehLgd9mENa3LsvDTtzm3vyBEO7RPptvAD+t44WVXaUjTBRcrpFeFlC8WCruUR456hw=="],
+
+    "lodash": ["lodash@4.18.1", "", {}, "sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q=="],
+
+    "marked": ["marked@18.4.2", "", { "bin": { "marked": "bin/marked.js" } }, "sha512-EHujIgGWudiac7qfNcbxZNaxyQej0dGsZhcxGzbnO4HeqaAntrvOnVE5RGrDRMMLjnmooblSINei/xD05Ma0wQ=="],
+
+    "mermaid": ["mermaid@13.0.0", "", { "dependencies": { "@mermaid-js/core": "13.0.0", "@mermaid-js/diagram-agentflow": "13.0.0", "@mermaid-js/diagram-architecture": "13.0.0", "@mermaid-js/diagram-block": "13.0.0", "@mermaid-js/diagram-c4": "13.0.0", "@mermaid-js/diagram-class": "13.0.0", "@mermaid-js/diagram-cynefin": "13.0.0", "@mermaid-js/diagram-er": "13.0.0", "@mermaid-js/diagram-eventmodeling": "13.0.0", "@mermaid-js/diagram-flowchart": "13.0.0", "@mermaid-js/diagram-gantt": "13.0.0", "@mermaid-js/diagram-gitgraph": "13.0.0", "@mermaid-js/diagram-info": "13.0.0", "@mermaid-js/diagram-ishikawa": "13.0.0", "@mermaid-js/diagram-journey": "13.0.0", "@mermaid-js/diagram-json": "13.0.0", "@mermaid-js/diagram-kanban": "13.0.0", "@mermaid-js/diagram-mindmap": "13.0.0", "@mermaid-js/diagram-packet": "13.0.0", "@mermaid-js/diagram-pie": "13.0.0", "@mermaid-js/diagram-quadrant": "13.0.0", "@mermaid-js/diagram-radar": "13.0.0", "@mermaid-js/diagram-railroad": "13.0.0", "@mermaid-js/diagram-requirement": "13.0.0", "@mermaid-js/diagram-sankey": "13.0.0", "@mermaid-js/diagram-sequence": "13.0.0", "@mermaid-js/diagram-state": "13.0.0", "@mermaid-js/diagram-timeline": "13.0.0", "@mermaid-js/diagram-treemap": "13.0.0", "@mermaid-js/diagram-treeview": "13.0.0", "@mermaid-js/diagram-usecase": "13.0.0", "@mermaid-js/diagram-venn": "13.0.0", "@mermaid-js/diagram-wardley": "13.0.0", "@mermaid-js/diagram-xychart": "13.0.0", "@mermaid-js/diagram-zenuml": "13.0.0", "@mermaid-js/mermaid-base": "13.0.0", "@mermaid-js/shared": "13.0.0" }, "bin": { "mermaid": "./dist/cli.js" } }, "sha512-0Uk8PJOpT+swi1Pl+tuja0rpeBFNpC8KXNQwFqyBvggxR3ywmM6fA4JJDSJCTjFvPHSjlly7dsuedjHZR4GGIQ=="],
+
+    "ms": ["ms@2.1.3", "", {}, "sha512-6FlzubTLZG3J2a/NVCAleEhjzq5oxgHyaCU9yYXvcLsvoVaHJq/s5xXI6/XXP6tz7R9xAOtHnSO/tXtF3WRTlA=="],
+
+    "rxjs": ["rxjs@7.8.2", "", { "dependencies": { "tslib": "^2.1.0" } }, "sha512-dhKf903U/PQZY6boNNtAGdWbG85WAbjT/1xYoZIC7FAY0yWapOBQVsVrDl58W86//e1VpMNBtRV4MaXfdMySFA=="],
+
+    "shallow-clone": ["shallow-clone@3.0.1", "", { "dependencies": { "kind-of": "^6.0.2" } }, "sha512-/6KqX+GVUdqPuPPd2LxDDxzX6CAbjJehAAOKlNpqqUpAqPM6HeL8f+o3a+JsyGjn2lv0WY8UsTgUJjU9Ok55NA=="],
+
+
+    "tslib": ["tslib@2.9.1", "", {}, "sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA=="],
+
+    "typed-emitter": ["typed-emitter@2.1.0", "", { "optionalDependencies": { "rxjs": "*" } }, "sha512-g/KzbYKbH5C2vPkaXGu8DJlHrGKHLsM25Zg9WuC9pMGfuvT+X25tZQWo5fK1BjBm8+UrVE9LDCvaY0CQk+fXDA=="],
+
+    "typescript": ["typescript@3.9.10", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-w6fIxVE/H1PkLKcCPsFqKE7Kv7QUwhU8qQY2MueZXWx5cPZdwFupLgKK3vntcK98BtNHZtAF4LA/yl2a7k8R6Q=="],
+
+    "uuid": ["uuid@11.1.1", "", { "bin": { "uuid": "dist/esm/bin/uuid" } }, "sha512-vIYxrBCC/N/K+Js3qSN88go7kIfNPssr/hHCesKCQNAjmgvYS2oqr69kIufEG+O4+PfezOH4EbIeHCfFov8ZgQ=="],
+
+    "x-law": ["x-law@0.3.1", "", {}, "sha512-Nvo6OKj6UL2LuzAc08uJkwIDkK2PsTEdpLiY82NkwMptuRpAA1V7arUl7ZY12BcgRYNq8uh1pdAu7G6VeQn7Hg=="],
+
+    "@bufbuild/protoplugin/typescript": ["typescript@5.4.5", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-vcI4UpRgg81oIRUFwR0WSIHKt11nJ7SAVlYNIu+QpqeyXP+gpQJy/Z4+F0aGxSE4MqwjyXvW/TzgkLAx2AGHwQ=="],
+  }
+}

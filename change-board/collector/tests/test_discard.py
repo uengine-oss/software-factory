@@ -656,7 +656,7 @@ class DoneRoundTripTest(unittest.TestCase):
         self.assertIsNone(by["board/d2"]["cleanup"])
         rows = self.client.grid(TAB_CHANGES)
         head = rows[0]
-        self.assertEqual(head[-11:], ["정리", "영상 만들기", "유형", "요청자", "재작업", "작업 진행", "기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트"])   # (v1.10 「영상 만들기」 · v1.13 · v1.26 · v1.30 뒤에 덧붙임)
+        self.assertEqual(head[-13:], ["정리", "영상 만들기", "유형", "요청자", "재작업", "작업 진행", "기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트", "결과물", "소식"])   # (v1.10 「영상 만들기」 · v1.13 · v1.26 · v1.30 뒤에 덧붙임)
         d1 = next(r for r in rows if r[0] == "board/d1")
         self.assertEqual(d1[head.index("정리")], "작업 트리 정리됨 · 보관본 14일")
         meta = discard.read_meta(by["board/d1"]["cleanup"]["backup"] or discard.find_backups()[0][0])

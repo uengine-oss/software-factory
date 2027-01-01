@@ -1,0 +1,31 @@
+[project]
+name = "factory-voice-front"
+version = "0.1.0"
+description = "공장 실시간 음성 1단계 — Pipecat 음성 앞단 · 공장 MCP · say 큐 · PWA 음성 페이지 · A/B 측정 틀"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+  "pipecat-ai[google,openai,webrtc,mcp]==1.18.0",
+  "fastapi>=0.115.6,<1",
+  "uvicorn>=0.32.0,<1",
+  "pillow>=10",
+  "av>=18",
+  "python-multipart>=0.0.20",
+  "segno>=1.6,<2",
+  "mlx-audio[stt]==0.6.10 ; platform_machine == 'arm64' and sys_platform == 'darwin'",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8",
+  "pytest-asyncio>=0.24",
+  "playwright>=1.48",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]

@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+"""오케스트레이터가 change 문서를 원천에서 읽는다(읽기만) — 음성 질문에 답할 때 「AI CTO」가 쓰는 것과 같은 길.
+
+  change-doc <change> [절]                  # design 에서 그 절(머리글에 찾는 말이 든 절)만. 절이 없으면 문서 전체
+  change-doc <change> --doc record          # proposal · design · tasks · record · verify · specs
+  change-doc <change> 구조 > /tmp/a.md && say "구조는 화면에 띄웠어요." --md /tmp/a.md --ref V-1219-02
+
+- <change> 는 키(notes/foo) · 이름(foo) · 이름 일부 · 제목 일부. 열린 change 는 작업 트리, 끝난 change 는 등록 저장소
+  로컬 클론의 openspec/changes/archive/… (없으면 git show origin/main:…) 에서 읽는다. 시트 「문서」 탭과 같은 원천이다.
+- 절을 못 찾으면 종료 코드 1 과 함께 절 목록을 표준 오류로 보인다.
+표준 라이브러리만 쓴다(앞단 가상 환경 없이 돈다).
+"""
+import argparse
+import os
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+from voicefront import wsenv  # noqa: E402
+
+wsenv.apply()
+from voicefront.board import Board  # noqa: E402
+from voicefront.config import DEFAULT_REPOS_FILE  # noqa: E402
+from voicefront.docs import DOC_NAMES  # noqa: E402
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="change-doc", description="change 문서(절) 읽기 — 읽기만")
+    p.add_argument("change", help="change 키 · 이름 · 제목 일부")
+    p.add_argument("section", nargs="?", default="", help="절 머리글에 든 말(예: 구조 · 결정 · 영상)")
+    p.add_argument("--doc", default="design", choices=DOC_NAMES)
+    p.add_argument("--toc", action="store_true", help="절 목록만")
+    p.add_argument("--state", default=os.environ["CHANGEBOARD_STATE_DIR"])
+    p.add_argument("--repos", default=os.environ.get("CHANGEBOARD_REPOS") or str(DEFAULT_REPOS_FILE))
+    a = p.parse_args(argv)
+    board = Board(Path(a.state).expanduser(), repos_file=Path(a.repos).expanduser())
+    r = board.change_doc(a.change, a.doc, a.section)
+    if a.toc and r.get("toc"):
+        print("\n".join(r["toc"]))
+        return 0
+    if not r.get("ok"):
+        print(r.get("summary") or "읽지 못했어요.", file=sys.stderr)
+        for t in r.get("toc") or []:
+            print("  " + t, file=sys.stderr)
+        for c in r.get("candidates") or []:
+            print(f"  {c.get('key')} — {c.get('title')}", file=sys.stderr)
+        return 1
+    md = (r.get("screen") or {}).get("md") or ""
+    sys.stdout.write(md if md.endswith("\n") else md + "\n")
+    print(f"<!-- {r.get('key')} · {a.doc} · {r.get('source')} -->", file=sys.stderr)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

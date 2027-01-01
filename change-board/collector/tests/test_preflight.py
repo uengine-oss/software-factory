@@ -338,7 +338,7 @@ class ToolTest(unittest.TestCase):
 
 class SheetTest(unittest.TestCase):
     def test_columns_are_appended_last(self):
-        self.assertEqual(sheet.HEADERS[sheet.TAB_CHANGES][-5:], ["기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트"])
+        self.assertEqual(sheet.HEADERS[sheet.TAB_CHANGES][-7:], ["기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트", "결과물", "소식"])
         self.assertIn(con.TAB, sheet.QUEUE_TABS)
         self.assertEqual(sheet.HEADERS[con.TAB], con.HEADER)
 

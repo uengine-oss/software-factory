@@ -468,13 +468,19 @@ def auto_cell(item):
 
 def data_cell(item):
     """「물음 자료」 칸 — 대시보드가 읽는 JSON. 옛 승인 요청은 빈칸."""
+    if item.get("origin") == "opinion":      # (v1.47) 의견 원문 · 남긴 사람 · AI 답 — 저절로 진행하는 때가 없다
+        d = dict({"v": 1, "opinions": item.get("opinions") or []}, **({"private": True} if item.get("private") else {}))
+        while len(json.dumps(d, ensure_ascii=False)) > queues.CELL_MAX and len(d["opinions"]) > 1:
+            d["opinions"] = d["opinions"][:-1]
+        return json.dumps(d, ensure_ascii=False, separators=(",", ":"))
     if item.get("origin") != "question" and not item.get("choices"):
-        return ""
+        return '{"v":1,"private":true}' if item.get("private") else ""       # 저널에 싣지 않는 물음(ask.py new --private)
     due = due_at(item)
     out = {"v": 1, "choices": item.get("choices"), "picks": item.get("picks"), "effect": item.get("effect"), "doc": item.get("doc"),
            "hard": is_hard(item) or None, "touches": [TOUCHES[t] for t in item.get("touches") or () if t in TOUCHES] or None,
            "due": iso(due) if due else None, "autoNo": auto_block(item) if item.get("answer") == queues.WAIT else None, "wait": item.get("wait"),
-           "auto": {"waitedMin": item.get("waitedMin") or 0} if item.get("via") == "auto" else None, "changed": [dict(x, text=textutil.truncate_cell(x.get("text") or "", EFFECT_MAX)) for x in (item.get("changed") or [])[-SHOWN_CHANGES:]] or None}
+           "auto": {"waitedMin": item.get("waitedMin") or 0} if item.get("via") == "auto" else None, "changed": [dict(x, text=textutil.truncate_cell(x.get("text") or "", EFFECT_MAX)) for x in (item.get("changed") or [])[-SHOWN_CHANGES:]] or None,
+           "private": True if item.get("private") else None}
     s = json.dumps({k: v for k, v in out.items() if v is not None}, ensure_ascii=False, separators=(",", ":"))
     if len(s) > queues.CELL_MAX and item.get("doc"):            # 칸보다 길면 문서 글부터 뺀다(고를 것은 상한이 있어 늘 들어간다)
         out["doc"] = dict(item["doc"], text="")

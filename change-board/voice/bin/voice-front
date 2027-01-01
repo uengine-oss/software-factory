@@ -1,0 +1,9 @@
+#!/bin/bash
+# 음성 앞단을 띄운다(Pipecat 한 프로세스).  voice/bin/voice-front [--engine gemini-live|gpt-live|fake]
+# 처음 한 번: cd change-board/voice && uv sync   (가상 환경은 그 안의 .venv)
+# 설정: 작업 공간 .env 의 VOICE_* 줄(README.md 「설정」). 보통은 install/ai_cto.py on 으로 띄운다.
+set -eu
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+[ -x "$HERE/.venv/bin/python" ] || { echo "voice/.venv 가 없습니다 — cd $HERE && uv sync" >&2; exit 2; }
+cd "$HERE"
+exec "$HERE/.venv/bin/python" -m voicefront.app "$@"

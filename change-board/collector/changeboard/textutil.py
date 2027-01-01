@@ -897,9 +897,13 @@ def parse_prod_files(record):
 
 
 def review_request_epoch(record):
-    """검수 요청 줄의 시각(「YYYY-MM-DD HH:MM」, 한국 시각) → epoch. 없거나 못 읽으면 None."""
+    """검수 요청 줄의 시각 → epoch. 없거나 못 읽으면 None."""
+    return request_epoch(review_requested(record))
+
+
+def request_epoch(when):
+    """검수 요청 줄의 값(「YYYY-MM-DD HH:MM」, 한국 시각) → epoch. 없거나 못 읽으면 None."""
     import datetime as _dt
-    when = review_requested(record)
     if not when:
         return None
     try:

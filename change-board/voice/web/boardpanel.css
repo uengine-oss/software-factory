@@ -1,0 +1,64 @@
+/* 늘 보이는 칸반 · 대화 맥락(boardpanel.js) — 노트 앱 모양(유리 카드 · 둥근 모서리 · 하늘)에 대시보드 칸반(단계 칸 · 카드)을 얹는다.
+   PC(1000px 넘음): 칸반 왼쪽 · 대화 오른쪽 기둥(아래 입력 줄은 대화 기둥 아래). 무대가 열리면 무대가 칸반 자리를 덮는다.
+   좁은 화면: 머리 아래 「보드 · 대화」 탭 — 아래 입력 · 마이크 줄은 늘 보인다. */
+.bp { display: none; flex-direction: column; min-height: 0; min-width: 0; margin: 4px 0 10px 20px; border-radius: 24px; overflow: hidden; box-shadow: var(--shadow-card); }
+.app.has-board .bp { display: flex; grid-area: board; }
+.bp-bar { flex: none; display: flex; align-items: center; gap: 8px; padding: 12px 14px 8px 18px; overflow-x: auto; scrollbar-width: none; }
+.bp-bar::-webkit-scrollbar { display: none; }
+.bp-title { flex: none; margin: 0 6px 0 0; font-size: 15px; font-weight: 650; white-space: nowrap; }
+.bp-btn { flex: none; height: 30px; padding: 0 12px; border: 0; border-radius: 9999px; background: var(--chip); color: var(--ink); font-size: 13px; cursor: pointer; white-space: nowrap; }
+.bp-btn[hidden] { display: none; }
+.bp-talk { background: var(--dark-btn); color: var(--dark-btn-ink); display: none; }
+.bp-body { flex: 1 1 auto; min-height: 0; overflow: hidden; margin: 0 10px 10px; border-radius: 18px; background: var(--bv-surface); }
+
+/* 대화 맥락 칩 — 대화 기둥 맨 위에 붙어 있음 */
+.ctx-chip { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; max-width: 880px; margin: 0 auto 8px; padding: 6px 6px 6px 12px;
+  border-radius: 9999px; box-shadow: 0 2px 12px rgba(0 0 0 / .08); font-size: 13.5px; }
+.ctx-chip[hidden] { display: none; }
+.ctx-h { flex: none; padding: 1px 9px; border-radius: 9999px; background: var(--accent); color: #fff; font-size: 12px; font-weight: 700; }
+:root[data-theme="dark"] .ctx-h { color: #0b1026; }
+.ctx-text { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctx-all { flex: none; height: 28px; padding: 0 12px; border: 0; border-radius: 9999px; background: var(--dark-btn); color: var(--dark-btn-ink); font-size: 12.5px; cursor: pointer; }
+.app.has-ctx .empty { display: none; }
+
+/* 좁은 화면 탭 */
+.bp-tabs { display: none; }
+.bp-tab { position: relative; flex: 1 1 0; height: 34px; border: 0; border-radius: 9999px; background: transparent; color: var(--muted); font-size: 14px; font-weight: 500; cursor: pointer; }
+.bp-tab[aria-selected="true"] { background: var(--bubble-bot); color: var(--ink); font-weight: 650; box-shadow: 0 1px 4px rgba(0 0 0 / .08); }
+.bp-tab.has-ctx::before { content: "맥락 · "; color: var(--accent); font-weight: 650; }
+.bp-dot { position: absolute; top: 7px; right: 18%; width: 8px; height: 8px; border-radius: 50%; background: var(--attention); }
+.bp-dot[hidden] { display: none; }
+
+@media (min-width: 1000px) {
+  .app.has-board { grid-template-columns: minmax(0, 1fr) minmax(360px, 34%); grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "top top" "gate gate" "board log" "board dock"; }
+  .app.has-board.staged { grid-template-areas: "top top" "gate gate" "stage log" "stage dock"; grid-template-columns: minmax(0, 1fr) minmax(360px, 34%); }
+  .app.has-board.staged .bp { display: none; }
+  .app.has-board .log { padding: 4px 18px 12px 14px; }
+  .app.has-board .line { max-width: 94%; font-size: 15px; }
+  .app.has-board .dock { padding: 4px 18px 12px 14px; }
+  .app.has-board .typebar { max-width: none; }
+  .app.has-board .empty { margin-top: 6vh; }
+  .app.has-board .empty-title { font-size: 26px; }
+}
+@media (max-width: 999px) {
+  .app.has-board { grid-template-rows: auto auto auto minmax(0, 1fr) auto; grid-template-areas: "top" "gate" "tabs" "log" "dock"; }
+  .app.has-board .bp-tabs { grid-area: tabs; display: flex; gap: 4px; margin: 0 12px 6px; padding: 3px; border-radius: 9999px; }
+  .app.has-board[data-tab="board"] .log { display: none; }
+  .app.has-board[data-tab="board"] .bp { grid-area: log; margin: 0 10px 6px; border-radius: 20px; }
+  .app.has-board[data-tab="chat"] .bp { display: none; }
+  .app.has-board.staged { grid-template-rows: auto auto auto minmax(0, 64fr) minmax(0, 36fr) auto; grid-template-areas: "top" "gate" "tabs" "stage" "log" "dock"; }
+  .bp-bar { padding: 8px 8px 6px 14px; gap: 6px; }
+  .bp-title { display: none; }
+  .bp-talk { display: inline-block; }
+  .bp-body { margin: 0 6px 6px; border-radius: 14px; }
+}
+/* 「그림 다시 열기」 알약(아래 줄 위에 뜸)이 휴대폰 보드 탭의 맨 아래(자세히의 마지막 칸)를 가리지 않게 — 녹화에서 찾음(12-20) */
+@media (max-width: 999px) { .app.has-board:has(#stageReopen:not([hidden])) .bp-body { padding-bottom: 48px; } }
+/* 영상 검토(review.js)가 팝업을 대화 옆 · 위에 붙이는 동안(.app.rv-review) — 그 배치(「rv log / dock dock」)가 앞서고 칸반 · 탭은 잠시 숨긴다
+   (무대처럼 — 검토가 끝나면 돌아옴). 숨기지 않으면 그 배치에 없는 「board」 자리로 칸반이 밀려 팝업이 입력 줄을 덮었다(main 합치기 12-20) */
+@media (min-height: 600px) {
+  .app.has-board.rv-review:not(.staged) .bp, .app.has-board.rv-review:not(.staged) .bp-tabs { display: none; }
+  .app.has-board.rv-review:not(.staged) .log { display: block; }
+  .app.has-board.rv-review:not(.staged) .typebar { max-width: 880px; }
+}

@@ -39,7 +39,7 @@ class RowShapeTest(unittest.TestCase):
         self.assertEqual(HEADERS[TAB_CHANGES][28:29], ["연구"])                                        # v1.8
         self.assertEqual(HEADERS[TAB_CHANGES][29:31], ["정리", "영상 만들기"])                          # v1.8.1 · v1.10
         self.assertEqual(HEADERS[TAB_CHANGES][31:34], ["유형", "요청자", "재작업"])                      # v1.13
-        self.assertEqual(HEADERS[TAB_CHANGES][34:], ["작업 진행", "기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트"])   # v1.26 · v1.30 · v1.35 · v1.36
+        self.assertEqual(HEADERS[TAB_CHANGES][34:], ["작업 진행", "기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트", "결과물", "소식"])   # v1.26 · v1.30 · v1.35 · v1.36
         self.assertEqual(HEADERS[TAB_ROLES], ["이메일", "이름(선택)", "po — 프로덕트 오너", "uiux — UI/UX 담당", "architect — 아키텍트", "sales — 영업 담당", "cs — 현장 · CS 담당"])
         self.assertEqual(HEADERS[TAB_DOCS], ["key", "문서", "본문"])
         self.assertEqual(HEADERS[TAB_EVENTS], ["시각", "누가", "key", "종류", "글", "처리 시각", "처리 결과"])
@@ -69,7 +69,7 @@ class RowShapeTest(unittest.TestCase):
         rows = dict(sheet.info_rows([change(), change("notes/b", "구현 중")], "mac", "T1", "T0"))
         self.assertEqual(rows["change 수"], 2)
         self.assertEqual(rows["단계별 수"], "구현 중 1 · 검수 대기 1")          # (v1.5) 흐름 순서
-        self.assertEqual(rows["약속 판"], "1.44")
+        self.assertEqual(rows["약속 판"], "1.47")
         self.assertEqual(rows["등록 저장소"], "")
         repos = [{"short": "notes", "repo": "example-org/notes-app"}, {"short": "board", "repo": None},
                  {"short": "handbook", "repo": "example-org/handbook"}]
@@ -126,7 +126,7 @@ class SyncTest(unittest.TestCase):
         self.do(info, changes=ch2, dh="h2", now=H.NOW + 60)
         writes = [c for c in self.client.calls[n:] if c[0] == "values_batch_update"]
         ranges = [r for c in writes for r in c[1]]
-        self.assertIn("'변경'!A3:AN3", ranges)          # notes/b 한 행만((v1.13) AH = 재작업 · (v1.26) AI = 작업 진행 · (v1.30) AJ = 기다림 · (v1.35) AK = 구현 전 확인 · (v1.36) AL = 기존 설계 · (v1.38) AM = 영향 수준 · (v1.39) AN = 프롬프트)
+        self.assertIn("'변경'!A3:AP3", ranges)          # notes/b 한 행만((v1.13) AH = 재작업 · (v1.26) AI = 작업 진행 · (v1.30) AJ = 기다림 · (v1.35) AK = 구현 전 확인 · (v1.36) AL = 기존 설계 · (v1.38) AM = 영향 수준 · (v1.39) AN = 프롬프트 · AO = 결과물)
         self.assertNotIn("'변경'!A2:T2", ranges)
         self.assertFalse(any(r.startswith("'문서'") for r in ranges))
         self.assertEqual(self.client.grid(TAB_CHANGES)[2][4], "검수 대기")

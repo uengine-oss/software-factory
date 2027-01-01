@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 초기 설정 안내 — install/setup.py 를 부른다. 지금 무엇이 되어 있고 다음에 무엇을 할지 차례로 알려 준다.
-#   bash install/setup.sh [go|practice|repo <경로>|role <이름>|later] …   (Windows PowerShell 만 쓰면: python install\setup.py …)
+#   bash install/setup.sh [go|practice|repo <경로>|role <이름>|later|ai-cto [on|off]] …   (Windows PowerShell 만 쓰면: python install\setup.py …)
 HERE="$(cd "$(dirname "$0")" && pwd)"
 # shellcheck source=pick-python.sh
 . "$HERE/pick-python.sh"

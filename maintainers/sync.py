@@ -10,9 +10,11 @@
 템플릿 파일에 합친다. 그래서 회사 값만 다른 줄은 충돌하지 않고, 템플릿에서 일부러 다르게 쓴 줄은 그대로 남는다.
 합치지 못한 곳은 충돌 표시를 남기고 이름을 알린다. 원본에서 지운 파일은 지우지 않고 알리기만 한다.
 
+처음 옮기는 폴더나 파일은 `--fresh <원본 경로>` 로 준다. 기준 커밋 뒤에 바뀌지 않은 파일까지 모두 새 파일로 가져온다. 다음부터는 바뀐 것만 합친다.
+
 바꿀 글자 목록에는 회사 이름 · 주소가 들어 있으므로 공개 저장소에 두지 않는다: `maintainers/private/replace.json`(비공개 사본에만 있음)
-또는 `--rules <파일>`. 꼴: [["찾을 글자", "바꿀 글자"], …] — 위에서부터 차례로, 글자 그대로 견준다.
-짧은 이름은 「낱말:이름」 으로 적으면 다른 낱말 안에 든 것은 건드리지 않는다.
+또는 `--rules <파일>`(여러 번 — 차례로 이어 붙인다). 꼴: [["찾을 글자", "바꿀 글자"], …] — 위에서부터 차례로, 글자 그대로 견준다.
+짧은 이름은 「낱말:이름」 으로 적으면 다른 낱말 안에 든 것은 건드리지 않는다. 파일 이름에도 같은 바꾸기를 한다(회사 이름이 든 파일 이름).
 """
 import argparse
 import fnmatch
@@ -46,13 +48,13 @@ def match(path, pats):
     return any(fnmatch.fnmatch(path, p) for p in pats)
 
 
-def target(path, m):
-    """원본 경로 → 템플릿 경로. 옮기지 않는 파일은 None."""
+def target(path, m, rules=()):
+    """원본 경로 → 템플릿 경로(이름도 바꾸기). 옮기지 않는 파일은 None."""
     if match(path, m["exclude"]):
         return None
     for frm, to in m["paths"]:
         if path == frm or path.startswith(frm.rstrip("/") + "/"):
-            return to + path[len(frm):]
+            return to + rewrite(path[len(frm):].encode("utf-8"), rules).decode("utf-8")
     return None
 
 
@@ -84,12 +86,13 @@ def merge(ours, base, theirs):
         return p.stdout, p.returncode
 
 
-def steps(src, to, m, rules):
+def steps(src, to, m, rules, fresh=()):
     """바뀐 파일마다 (할 일, 원본 경로, 템플릿 경로, 새 내용 또는 None, 충돌 수, 실행 비트)."""
     base = m["base"]
+    whole = [p for f in fresh for p in git(src, "ls-tree", "-r", "--name-only", "-z", to, "--", f).decode("utf-8").split("\0") if p]
     raw = git(src, "diff", "--name-status", "--no-renames", "-z", base, to).decode("utf-8").split("\0")
-    for st, path in zip(raw[0::2], raw[1::2]):
-        t = target(path, m)
+    for st, path in [("새", p) for p in whole] + [(st, p) for st, p in zip(raw[0::2], raw[1::2]) if p not in set(whole)]:
+        t = target(path, m, rules)
         if not t:
             continue
         dest = os.path.join(ROOT, t)
@@ -97,7 +100,7 @@ def steps(src, to, m, rules):
             yield ("원본에서 지움", path, t, None, 0, False) if os.path.exists(dest) else ("없음", path, t, None, 0, False)
             continue
         theirs = rewrite(show(src, to, path), rules)
-        old = rewrite(show(src, base, path), rules)
+        old = None if st == "새" else rewrite(show(src, base, path), rules)
         exe = git(src, "ls-tree", to, "--", path).startswith(b"100755")
         if not os.path.exists(dest):
             # 기준에 있던 파일인데 템플릿에 없으면 일부러 뺀 것이다
@@ -115,18 +118,21 @@ def steps(src, to, m, rules):
         yield ("충돌" if n else "합침", path, t, new, n, exe)
 
 
-def load_rules(path):
-    if not os.path.exists(path):
-        raise SystemExit("바꿀 글자 목록이 없음: %s — 비공개 사본의 maintainers/private/ 를 쓰거나 --rules 로 주세요." % path)
-    with open(path, encoding="utf-8") as f:
-        return json.load(f)
+def load_rules(paths):
+    out = []
+    for path in paths or [RULES]:
+        if not os.path.exists(path):
+            raise SystemExit("바꿀 글자 목록이 없음: %s — 비공개 사본의 maintainers/private/ 를 쓰거나 --rules 로 주세요." % path)
+        with open(path, encoding="utf-8") as f:
+            out += json.load(f)
+    return out
 
 
 def cmd_steps(a, m):
     rules = load_rules(a.rules)
     to = git(a.src, "rev-parse", a.to).decode().strip()
     n, bad = {}, []
-    for kind, path, t, data, c, exe in steps(a.src, to, m, rules):
+    for kind, path, t, data, c, exe in steps(a.src, to, m, rules, a.fresh or ()):
         n[kind] = n.get(kind, 0) + 1
         if kind in ("충돌", "원본에서 지움", "일부러 뺀 것"):
             bad.append("%s%s  %s" % (kind, " %d곳" % c if c else "", t))
@@ -173,7 +179,7 @@ def cmd_check(a, m):
     if a.src:
         rules = load_rules(a.rules)
         for p in m["identical"]:
-            t = target(p, m)
+            t = target(p, m, rules)
             with open(os.path.join(ROOT, t), "rb") as f:
                 if f.read() != rewrite(show(a.src, m["base"], p), rules):
                     bad.append("%s 가 원본과 다름(같아야 하는 파일)" % t)
@@ -186,7 +192,8 @@ def main(argv=None):
     ap.add_argument("cmd", choices=("plan", "apply", "mark", "check"))
     ap.add_argument("--src", help="원본 보드 저장소(읽기만)")
     ap.add_argument("--to", default="main", help="맞출 원본 커밋(기본 main)")
-    ap.add_argument("--rules", default=RULES, help="바꿀 글자 목록(json)")
+    ap.add_argument("--rules", action="append", help="바꿀 글자 목록(json) — 여러 번 쓸 수 있다. 없으면 maintainers/private/replace.json")
+    ap.add_argument("--fresh", action="append", help="처음 옮기는 원본 폴더 · 파일 — 바뀌지 않은 것까지 가져온다(여러 번)")
     a = ap.parse_args(argv)
     if a.cmd != "check" and not a.src:
         ap.error("--src 가 필요해요")

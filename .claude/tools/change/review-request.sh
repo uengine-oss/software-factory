@@ -216,6 +216,18 @@ if [ "$CLEAR" = 0 ] && [ -f "$IMPACT_TOOL" ]; then
   [ -z "$IMPACT_SAYS" ] || printf '%s\n' "$IMPACT_SAYS" >&2
 fi
 
+# ---- 검수 결과물(2026-12-30) — 검수자가 열어 볼 영상 · 사진 · 문서나 없는 까닭이 record.md 에 있는지 본다. 모델 · 네트워크를 쓰지 않는다.
+# 둘 다 없으면 거절하고 적는 법을 보인다. 피드백 뒤에 새 결과물이나 고친 것이 없으면 알리기만 한다. 도구가 돌지 못하면 알리고 지나간다.
+RESULTS_TOOL="$CHANGEBOARD_ROOT/tools/results.py"
+if [ "$CLEAR" = 0 ] && [ -f "$RESULTS_TOOL" ]; then
+  RESULTS_SAYS="$(python3 "$RESULTS_TOOL" check "$DIR" 2>&1)" || {
+    [ "$?" = 4 ] && { printf '검수 요청 거절 — %s\n' "$RESULTS_SAYS" >&2; exit 4; }
+    printf '알림: 검수 결과물 확인을 돌리지 못함 — %s\n' "$(printf '%s' "$RESULTS_SAYS" | tail -1)" >&2
+    RESULTS_SAYS=""
+  }
+  [ -z "$RESULTS_SAYS" ] || printf '%s\n' "$RESULTS_SAYS" >&2
+fi
+
 if [ "$CLEAR" = 0 ] && [ -f "$DIR/deploy.json" ]; then
 python3 -I - "$DIR" "$DEPLOY_SQL_MARKS" <<'PY' || exit $?
 import json, os, re, subprocess, sys

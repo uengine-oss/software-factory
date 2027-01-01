@@ -73,6 +73,13 @@ window.CB_IMPACT = function (h) {
     const n = notes(k)
     return el('span', { class: 'il-top', title: tip(k), 'data-il': k.level || NONE }, [chip(k.level, nameOf(k)), n.length ? el('span', { class: 'il-note', text: n.join(' · ') }) : null])
   }
+  // 자세히의 머리 — 작은 표시 하나. 알아야 할 것(예상과 다름 · 코드와 다름)이 있으면 느낌표만 붙이고, 까닭은 눌러서
+  function mark(c) {
+    const k = c.level
+    if (!k) return null
+    const n = notes(k).filter((x) => x !== '예상')
+    return el('span', { class: 'il-mark', title: tip(k) + '\n(눌러서 영향받는 대상 보기)', 'data-il-mark': k.level || NONE }, [chip(k.level, nameOf(k)), n.length ? el('b', { class: 'il-bang', 'aria-label': n.join(' · '), text: '!' }) : null])
+  }
   // 카드의 까닭 한 줄(자세한 것은 자세히에). 적은 것이 없으면 신호의 「판정 없음」만
   const reason = (c) => (c.level && c.level.level && c.level.summary ? el('span', { class: 'il-why', 'data-il-why': '1', title: c.level.summary, text: c.level.summary }) : null)
 
@@ -123,7 +130,7 @@ window.CB_IMPACT = function (h) {
     const why = h.fbWhy(c), req = el('div', { class: 'il-req', 'data-il-req': c.key })
     fillRequest(req, c)
     return el('section', { class: 'il-box', 'data-il-box': k.level || NONE, 'aria-label': '영향 수준' }, [
-      el('div', { class: 'sec-title' }, ['영향 수준', k.at ? el('span', { class: 'sec-note', text: (k.human ? '사람이 고침 ' : k.phase === 'expected' ? '예상 ' : '구현한 에이전트가 적음 ') + k.at }) : null,
+      el('div', { class: 'il-meta' }, [k.at ? el('span', { class: 'sec-note', text: (k.human ? '사람이 고침 ' : k.phase === 'expected' ? '예상 ' : '구현한 에이전트가 적음 ') + k.at }) : null,
         why || !k.level ? null : el('button', { type: 'button', class: 'wt-link il-say', 'data-il-say': '1', onclick: () => h.feedback(c, '영향 수준 「' + nameOf(k) + '」 — 그게 아니라 ') }, '수준이 틀려요')]),
       lamps(k),
       el('p', { class: 'il-sum' }, k.level ? saysOf(k) : '판정 없음 — ' + (k.why || '만든 에이전트가 아직 적지 않았어요. 검수를 요청하기 전에 적어요') + '.'),
@@ -310,5 +317,5 @@ window.CB_IMPACT = function (h) {
       .concat(((c.check && c.check.findings) || []).filter((f) => f.kind === 'overlap').map((f) => [go(f.about), '겹치는 일 · ' + f.why]))
     return rows.length ? el('ul', { class: 'il-items' }, rows.map((r) => el('li', null, [r[0], p(r[1])]))) : null
   }
-  return { DOC, SORT, LEVELS, parse, parseDoc, signal, reason, on, ok, rank, fill, box, fillRequest, confirmLine, open, close, isOpen: () => shown }
+  return { DOC, SORT, LEVELS, parse, parseDoc, signal, mark, reason, on, ok, rank, fill, box, fillRequest, confirmLine, open, close, isOpen: () => shown }
 }

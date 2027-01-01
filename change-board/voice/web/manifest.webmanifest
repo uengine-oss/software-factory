@@ -1,0 +1,16 @@
+{
+  "name": "AI CTO 와 대화하기",
+  "short_name": "AI CTO",
+  "description": "소프트웨어 공장 · AI CTO 와 대화하기 — 공장 오케스트레이터와 말로 상태 묻기 · 설계 보기 · 일 맡기기",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#bfcde8",
+  "theme_color": "#8aa3d3",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

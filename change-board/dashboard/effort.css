@@ -23,11 +23,7 @@
 .ef-kv dt { color: var(--ink-2); }
 .ef-kv dd { margin: 0; overflow-wrap: anywhere; }
 .ef-h { margin: 0 0 6px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
-.ef-pics { display: flex; gap: 10px; overflow-x: auto; padding: 2px 0 6px; }
-.ef-pic { flex: 0 1 auto; display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); text-decoration: none; max-width: 300px; min-width: 120px; }
-.ef-pic img { height: 170px; width: 100%; object-fit: cover; object-position: top; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); }
-.ef-pic span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ef-pic:focus-visible, .ef-dot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
+.ef-dot:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; border-radius: 8px; }
 .va-tile.ef-tile { cursor: default; }
 .va-tile.ef-tile:hover { background: transparent; }
 #efBody .va-kpi { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 18px; }

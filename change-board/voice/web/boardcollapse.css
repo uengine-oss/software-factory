@@ -1,0 +1,34 @@
+/* 칸반 접기(boardcollapse.js) — 노트 앱 산출물 목록의 접기 단추 · 접힌 띠(ArtifactList.vue `.fold` · `.rail` · `.tile`)와 같은 크기 · 모양 · 움직임.
+   PC(1000px 이상)에서만. 접으면 칸반 자리는 56px 띠 하나, 대화가 나머지를 쓴다. */
+.bp-strip { display: none; }
+.bp-fold { display: none; }
+/* 펼친 머리의 접기 단추 — 노트 앱 `.fold`: 30px 알약 · 얇은 꺾쇠 16px · 배경 = 단추 배경(--chip) · 색 = 보조 글자색 */
+.bp-fold, .bp-open { flex: none; align-items: center; justify-content: center; border: 0; color: var(--muted); background: var(--chip); cursor: pointer; transition: color .15s, scale .15s; }
+.bp-fold { height: 30px; min-width: 30px; padding: 0 6px; border-radius: 15px; gap: 2px; margin-right: 2px; }
+.bp-fold:hover, .bp-open:hover { color: var(--ink); }
+.press:active { scale: .96; } /* 노트 앱 base.css `.press:active` */
+.bp-fold:focus-visible, .bp-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* 접힌 띠의 펼치기 단추 — 노트 앱 `.rail .fold`: 꺾쇠 위 · 검수 대기 수 아래(세로로 쌓음), 모서리 14px */
+.bp-open { display: flex; flex-direction: column; gap: 2px; height: auto; min-width: 30px; padding: 6px 4px; border-radius: 14px; }
+.bp-open .rn { font-size: 11.5px; font-weight: 600; color: var(--ink); }
+.bp-open .rn[hidden] { display: none; }
+.bp-tiles { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 8px; min-height: 0; overflow: hidden; }
+/* 단계 타일 — 노트 앱 `.rail .tile`: 40px · 모서리 11 · 흰 굵은 글씨 · 작은 그림자(색은 칸반 단계 색) */
+.bp-tile { flex: none; width: 40px; height: 40px; border-radius: 11px; display: grid; place-content: center; justify-items: center; gap: 0; line-height: 1.05; color: #fff;
+  background: var(--st, #6b6b66); box-shadow: 0 2px 8px rgba(0 0 0 / .14); font-weight: 700; }
+.bp-tile i { font-style: normal; font-size: 10px; }
+.bp-tile b { font-size: 14px; font-variant-numeric: tabular-nums; }
+:root[data-theme="dark"] .bp-tile { color: #0b1026; }
+@media (min-width: 1000px) {
+  .bp-fold { display: inline-flex; }
+  /* 폭이 .35s 스프링으로 바뀐다(노트 앱 `transition: width .35s var(--spring)`) */
+  .app.has-board:not(.staged):not(.rv-review):not(.stage-big) { transition: grid-template-columns .35s var(--spring); }
+  .app.has-board.bp-collapsed:not(.staged):not(.rv-review):not(.stage-big) { grid-template-columns: 56px minmax(0, 1fr); }
+  .app.has-board.bp-collapsed:not(.staged):not(.rv-review):not(.stage-big) .bp { display: none; }
+  .app.has-board.bp-collapsed:not(.staged):not(.rv-review):not(.stage-big) .bp-strip { grid-area: board; display: flex; flex-direction: column; align-items: center; align-self: start;
+    min-height: 0; margin: 4px 0 10px 20px; padding: 8px 4px; border-radius: 24px; overflow: hidden; box-shadow: var(--shadow-card); cursor: pointer; animation: bp-strip-in .35s var(--spring) both; }
+  .app.has-board.bp-collapsed:not(.staged):not(.rv-review):not(.stage-big) .log { padding-left: 24px; }
+  .app.has-board.bp-collapsed:not(.staged):not(.rv-review):not(.stage-big) .line { max-width: min(94%, 980px); }
+}
+@keyframes bp-strip-in { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .app.has-board { transition: none !important; } .bp-strip { animation: none !important; } }

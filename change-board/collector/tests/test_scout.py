@@ -130,7 +130,7 @@ class SheetTabTest(Base):
         with open(config.SNAPSHOT_FILE) as f:
             snap = json.load(f)
         self.assertEqual(snap["scout"][0]["제목"], "새 에이전트 브라우저")
-        self.assertEqual(dict(client.grid("정보")[1:])["약속 판"], "1.44")
+        self.assertEqual(dict(client.grid("정보")[1:])["약속 판"], "1.47")
 
 
 class _NoGh:

@@ -37,9 +37,9 @@ from changeboard.sheet import load_json, save_json  # noqa: E402
 WEB = os.path.join(os.path.dirname(HERE), "dashboard")
 HOST, PORT, PORT_TRIES = "127.0.0.1", 4310, 20
 TICKET_SEC, BODY_MAX = 600, 64 * 1024
-PARTS = ("atlas", "values", "effort", "prompts", "constitution", "impact", "specs")
+PARTS = ("atlas", "values", "effort", "pics", "prompts", "constitution", "impact", "specs", "specgraph", "journal", "talk", "tv")
 FILES = frozenset(["app.js", "localhost.js"] + [p + e for p in PARTS for e in (".js", ".css")])
-CSP = ("default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com; "
+CSP = ("default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com https://drive.google.com https://*.googleusercontent.com; "
        "font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; "
        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 

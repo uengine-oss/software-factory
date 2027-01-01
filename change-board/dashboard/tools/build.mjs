@@ -65,8 +65,11 @@ let html = fs.readFileSync(path.join(HERE, 'index.html'), 'utf8')
 if (!html.includes('</head>') || !html.includes('<!--CB:SOURCE-->')) throw new Error('index.html 에 </head> 또는 <!--CB:SOURCE--> 가 없어요')
 fs.mkdirSync(outAbs, { recursive: true })
 const copy = (f, to = f) => fs.copyFileSync(path.join(HERE, f), path.join(outAbs, to))
-copy('prompts.js'); copy('prompts.css'); copy('specs.js'); copy('specs.css') // (v1.39) 배포판 · 미리 보기판 모두
+copy('prompts.js'); copy('prompts.css'); copy('specs.js'); copy('specs.css'); copy('specgraph.js'); copy('specgraph.css') // (v1.39) 배포판 · 미리 보기판 모두
 copy('effort.js'); copy('effort.css') // (v1.43)
+copy('pics.js'); copy('pics.css') // 그림 크게 보기
+copy('journal.js'); copy('journal.css'); copy('tv.js'); copy('tv.css') // 저널 · TV 모드
+copy('talk.js'); copy('talk.css') // 저널의 반응 · 의견
 const json = (v) => JSON.stringify(v).replace(/</g, '\\u003c')
 
 if (preview) {
@@ -100,6 +103,12 @@ if (preview) {
         for (const f of ['proposal', 'design']) if (fs.existsSync(path.join(dir, f + '.md'))) list.push({ doc: f, body: body(rd(path.join(dir, f + '.md'))) })
         const sd = path.join(dir, 'specs')
         if (fs.existsSync(sd)) for (const cap of fs.readdirSync(sd).sort()) { const f = path.join(sd, cap, 'spec.md'); if (fs.existsSync(f)) list.push({ doc: 'spec:' + cap, body: body(rd(f)) }) }
+        // 연구 보고서 · 근거 — 수집기가 시트에 싣는 이름 그대로(research:<보고서>.md · research:<이름>/<근거>.md)
+        const rs = path.join(dir, 'research'), md = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { withFileTypes: true }) : [])
+        for (const x of md(rs)) {
+          if (x.isFile() && x.name.endsWith('.md')) list.push({ doc: 'research:' + x.name, body: body(rd(path.join(rs, x.name))) })
+          else if (x.isDirectory()) for (const y of md(path.join(rs, x.name))) if (y.isFile() && y.name.endsWith('.md')) list.push({ doc: 'research:' + x.name + '/' + y.name, body: body(rd(path.join(rs, x.name, y.name))) })
+        }
         for (const f of ['tasks', 'record']) if (fs.existsSync(path.join(dir, f + '.md'))) list.push({ doc: f, body: body(rd(path.join(dir, f + '.md'))) })
       }
     }
@@ -157,6 +166,10 @@ const head = `<meta name="robots" content="noindex,nofollow">
 <script src="https://accounts.google.com/gsi/client" async></script>
 `
 html = html.replace('<script src="prompts.js"></script>', `<script src="prompts.js?v=${BUILD_MARK}"></script>`).replace('href="prompts.css"', `href="prompts.css?v=${BUILD_MARK}"`) // (v1.39)
+html = html.replace('<script src="pics.js"></script>', `<script src="pics.js?v=${BUILD_MARK}"></script>`).replace('href="pics.css"', `href="pics.css?v=${BUILD_MARK}"`)
+html = html.replace('<script src="journal.js"></script>', `<script src="journal.js?v=${BUILD_MARK}"></script>`).replace('href="journal.css"', `href="journal.css?v=${BUILD_MARK}"`)
+  .replace('<script src="talk.js"></script>', `<script src="talk.js?v=${BUILD_MARK}"></script>`).replace('href="talk.css"', `href="talk.css?v=${BUILD_MARK}"`)
+html = html.replace('<script src="tv.js"></script>', `<script src="tv.js?v=${BUILD_MARK}"></script>`).replace('href="tv.css"', `href="tv.css?v=${BUILD_MARK}"`)
 html = html.replace('<script src="specs.js"></script>', `<script src="specs.js?v=${BUILD_MARK}"></script>`).replace('href="specs.css"', `href="specs.css?v=${BUILD_MARK}"`) // (v1.42)
 html = html.replace('</head>', `${head}</head>`).replace('<!--CB:SOURCE-->', `<script src="sheets.js?v=${BUILD_MARK}"></script>`)
   .replace('<script src="app.js"></script>', `<script src="app.js?v=${BUILD_MARK}"></script>`)
@@ -180,8 +193,9 @@ fs.writeFileSync(path.join(outAbs, 'manifest.webmanifest'), JSON.stringify(manif
 for (const [name, bytes] of iconSet()) fs.writeFileSync(path.join(outAbs, name), bytes)
 const SHELL = ['./', 'index.html', 'app.js', 'atlas.js', 'atlas.css', 'values.js', 'values.css', 'effort.js', 'effort.css', 'constitution.js', 'constitution.css', 'impact.js', 'impact.css', 'sheets.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'apple-touch-icon.png']
 const h = crypto.createHash('sha256')
-SHELL.push('prompts.js', 'prompts.css', 'specs.js', 'specs.css') // (v1.39)
-for (const f of SHELL.slice(1)) h.update(f + '\0').update(fs.readFileSync(path.join(outAbs, f)))
+SHELL.push('journal.js', 'journal.css', 'talk.js', 'talk.css', 'tv.js', 'tv.css', 'pics.js', 'pics.css', 'prompts.js', 'prompts.css', 'specs.js', 'specs.css') // (v1.39)
+for (const f of SHELL.slice(1).concat('specgraph.js', 'specgraph.css')) h.update(f + '\0').update(fs.readFileSync(path.join(outAbs, f)))
+// (v1.45) 관계 그림(specgraph)은 껍데기에 넣지 않는다 — 그림을 열 때만 받는다. 내용이 바뀌면 판은 바뀐다
 const version = h.digest('hex').slice(0, 12)
 fs.writeFileSync(path.join(outAbs, 'index.html'), html.replaceAll(BUILD_MARK, version))
 fs.writeFileSync(path.join(outAbs, 'version.json'), JSON.stringify({ build: version }) + '\n') // 열어 둔 탭이 견줄 지금 판(껍데기 캐시에는 넣지 않음)

@@ -7,12 +7,16 @@
     python3 …/progress_report.py question "PO 가 정해야 할 것"  --why "왜 묻는지" --reversible \\
         --option "안 이름 | 장점 | 단점" --option "다른 안 | 장점 | 단점" --recommend 1 [--doc "design.md#5"]
         (결정이 여럿이면 --choices 파일.json · 되돌리기 어려우면 --irreversible --effect "고르면 일어나는 일")
+    python3 …/progress_report.py tried    "될지 몰라 해 본 것과 그 결과" --end 됨|안됨|모름 [--why "된 까닭 · 안 된 까닭"]
 
 카드에는 가장 늦은 plan 이 「계획」으로, 그 뒤의 가장 늦은 change · blocked · question 이 그 아래 줄로 보인다. 그래서 change 에는 달라진 것만 쓰고,
 계획을 통째로 다시 세웠거나 막힘이 풀렸으면 plan 을 다시 보낸다(--why 를 붙일 수 있음) — 새 plan 이 앞의 막힘 · 물을 것을 카드에서 내린다.
 
 (v1.31) question 은 「승인 요청」에도 올라가 PO 가 카드 · 자세히 보기 · 승인 요청에서 바로 고른다. 번호(A-MMDD-NN)를 찍어 준다. 같은 물음이 이미
 기다리면 새로 만들지 않고, 오케스트레이터가 손으로 올린 것이 있으면 --ask 로 잇는다. 추천안이 있고 --reversible 이면 1시간(설정값) 뒤 추천안으로 진행한다.
+
+(design-recall) tried 는 카드에 보이지 않는다 — 끝난 뒤 「왜 이렇게 만들었나 · 몇 번째에 됐나」를 물을 때 찾는 까닭 기록(tools/recall.py take)으로 옮겨진다.
+될지 몰라 해 본 것만 남긴다. 늘 되는 일이나 명령을 잘못 친 것은 남기지 않는다.
 
 훅과 같은 진행 파일(<상태 폴더>/progress/<약칭>__<이름>.jsonl)에 한 줄을 덧붙인다(파일 잠금). 갈래는 첫 인자로만 정한다 —
 글을 읽어 짐작하지 않는다. 글 · 까닭은 훅의 설명 글과 같은 가림(비밀값 꼴 · 메일 · 전화 · 홈 경로)을 거친 뒤 160자까지만 남고, 남은 글을 그대로
@@ -28,7 +32,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from changeboard import config, progress_event as pe  # noqa: E402
 
-LABEL = {"plan": "계획", "change": "방향 바꿈", "blocked": "막힘", "question": "물을 것"}
+LABEL = {"plan": "계획", "change": "방향 바꿈", "blocked": "막힘", "question": "물을 것", "tried": "해 봄"}
+ENDS = {"됨": "됨", "안됨": "안 됨", "안 됨": "안 됨", "모름": "모름"}      # 까닭 기록(changeboard/recall.py ENDS)의 글자
 WHY_NEEDED = ("change", "blocked")
 
 
@@ -93,10 +98,11 @@ def raise_ask(a, key, text, why, index, now, home):
 def main(argv=None, env=None, now=None, cwd=None):
     env = os.environ if env is None else env
     ap = argparse.ArgumentParser(prog="progress_report.py", description="진행 보고 한 줄을 change 보드 카드에 남긴다")
-    ap.add_argument("kind", choices=pe.REPORT_KINDS, help="plan 계획 · change 방향 바꿈(달라진 것) · blocked 막힘 · question PO 에게 물을 것")
+    ap.add_argument("kind", choices=pe.REPORT_KINDS, help="plan 계획 · change 방향 바꿈(달라진 것) · blocked 막힘 · question PO 에게 물을 것 · tried 해 본 것과 결과")
     ap.add_argument("text", help="한 문장(160자까지 — 80자 안팎이 카드에서 잘 보임)")
     ap.add_argument("--why", help="까닭 한 문장(change · blocked 는 꼭)")
     ap.add_argument("--change", help="<약칭>/<이름> — 안 주면 지금 폴더의 작업 트리로 앎")
+    ap.add_argument("--end", choices=sorted(ENDS), help="tried 의 결과(꼭)")
     if "question" in (sys.argv[1:] if argv is None else argv)[:1]:
         from changeboard import questions, queues
         questions.add_args(ap)
@@ -116,6 +122,8 @@ def main(argv=None, env=None, now=None, cwd=None):
         return fail("글이 비었어요")
     if a.kind in WHY_NEEDED and not why:
         return fail("%s 은 --why 로 까닭을 함께 적어요" % LABEL[a.kind])
+    if (a.kind == "tried") != bool(a.end):
+        return fail("--end 됨 · 안됨 · 모름 은 tried 에만, 꼭 적어요")
     d = pe.progress_dir(env)
     index = pe.load_index(d)
     if not index:
@@ -127,6 +135,8 @@ def main(argv=None, env=None, now=None, cwd=None):
     ev = dict(pe.stamp(now), tool=pe.REPORT, kind=a.kind, text=text)
     if why:
         ev["why"] = why
+    if a.end:
+        ev["end"] = ENDS[a.end]
     note = ""
     if a.kind == "question":
         try:
@@ -137,7 +147,7 @@ def main(argv=None, env=None, now=None, cwd=None):
         pe.append(os.path.join(d, fname), ev)
     except OSError as e:
         return fail("쓰기 실패 — %s" % e)
-    print("남김 · %s · %s — %s%s" % (key, LABEL[a.kind], text, (" (까닭: %s)" % why) if why else ""))
+    print("남김 · %s · %s — %s%s%s" % (key, LABEL[a.kind], text, " → " + ev["end"] if a.end else "", (" (까닭: %s)" % why) if why else ""))
     if note:
         print(note)
     if any(t and t.endswith("…") for t in (text, why)):

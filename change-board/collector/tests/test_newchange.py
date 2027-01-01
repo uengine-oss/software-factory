@@ -321,6 +321,7 @@ class ReviewRequestScriptTest(unittest.TestCase):
 
     def run_script(self, *args):
         return subprocess.run([H.BASH, REVIEW_SCRIPT] + list(args), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                              env=dict(os.environ, CHANGEBOARD_ROOT=os.path.join(self.root, "없는-보드")),   # 다른 관문은 건너뜀(test_common_tools 가 본다)
                               text=True, timeout=60)
 
     def read(self):
@@ -404,7 +405,7 @@ class ReviewRequestVerifyGateTest(unittest.TestCase):
         self.env.__exit__()
 
     def run_script(self, *args):
-        e = dict(os.environ, CHANGEBOARD_OPENSPEC=os.path.join(self.root, "없는-openspec"))
+        e = dict(os.environ, CHANGEBOARD_OPENSPEC=os.path.join(self.root, "없는-openspec"), CHANGEBOARD_ROOT=os.path.join(self.root, "없는-보드"))
         return subprocess.run([H.BASH, REVIEW_SCRIPT, self.ch, "--at", self.AT] + list(args), stdout=subprocess.PIPE,
                               stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, text=True, timeout=60, env=e)
 

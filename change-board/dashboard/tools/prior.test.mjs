@@ -26,7 +26,7 @@ export async function priorTests(h) {
     assert.match(await box.locator('[data-pr-row="notes/share-link"] .pr-parts').textContent(), /그때 정한 것.*버린 안.*이번에는.*그때 까닭은 지금도 맞나/s)
     assert.equal(await box.locator('[data-pr-row="notes/share-link"] button').count(), 0) // 보드에 없는 change 는 단추가 아니다
     // 요청보다 위 · 같은 말을 두 번 하지 않음
-    assert.equal(await page.evaluate(() => !!(document.querySelector('#drawer .pr-box').compareDocumentPosition(document.querySelector('#drawer .req-body')) & 4)), true)
+    assert.equal(await page.evaluate(() => !!document.querySelector('#drawer [data-panel="proposal"] .d-fold[data-fold="prior"] .pr-box')), true)
     assert.equal(await page.locator('#drawer .ck-found', { hasText: '다시 보이지 않아야' }).count(), 0)
     assert.equal(await page.locator('#drawer .tab[data-doc^="prior:"]').count(), 0)
     await box.scrollIntoViewIfNeeded(); await page.waitForTimeout(300)
@@ -66,8 +66,9 @@ export async function priorTests(h) {
   await check('(v1.36) 스펙 문서 — 요구사항 끝에 온 곳 · 기계가 쓰는 주석은 보이지 않음', async () => {
     const { ctx, page } = await start('spec')
     await open(page, LINK)
-    await page.locator('#drawer .tab[data-doc="spec:sharing"]').click()
-    const doc = page.locator('#drawer .doc-panel')
+    await page.locator('#drawer .tab[data-doc="spec"]').click()
+    const doc = page.locator('#drawer .d-panel:not([hidden]) .doc-panel')
+    await doc.locator('[data-sk-from]').first().waitFor()
     assert.deepEqual(await doc.locator('[data-sk-from]').evaluateAll((n) => n.map((x) => x.dataset.skFrom)), ['share-link', 'share-link share-revoke'])
     assert.doesNotMatch(await doc.textContent(), /<!--|base:/)
     await doc.evaluate((n) => n.scrollIntoView()); await page.waitForTimeout(200)

@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""affected-tests launcher: runs code_graph.affected in the tool's own venv (<cache>/venv) when there is one, else with this Python."""
+import os, subprocess, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(HERE))
+from code_graph.paths import venv_dir   # noqa: E402  (stdlib only)
+
+def venv_python():
+    env = os.environ.get('CODE_GRAPH_PYTHON')
+    if env and Path(env).exists():
+        return env
+    v = venv_dir()
+    for rel in ('bin/python', 'Scripts/python.exe'):
+        if (v / rel).exists():
+            return str(v / rel)
+    return None
+
+if __name__ == '__main__':
+    py = venv_python()
+    again = os.name == 'nt' and not sys.flags.utf8_mode      # Windows: Korean text in and out is UTF-8, not the console's code page
+    if again:
+        py = py or sys.executable
+        os.environ['PYTHONUTF8'] = '1'
+    if py and (again or Path(py).resolve() != Path(sys.executable).resolve()):
+        env = dict(os.environ, PYTHONPATH=str(HERE) + os.pathsep + os.environ.get('PYTHONPATH', ''))
+        sys.exit(subprocess.call([py, '-m', 'code_graph.affected', *sys.argv[1:]], env=env))
+    try:
+        from code_graph.affected import main
+    except ImportError as e:
+        print(f'code-graph: 필요한 패키지가 없어요({e}) — python3 {HERE}/install.py', file=sys.stderr)
+        sys.exit(1)
+    sys.exit(main())

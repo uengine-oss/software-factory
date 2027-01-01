@@ -1,0 +1,20 @@
+/* 보드 보기(boardview.js) — 대시보드 화면(/dash/)을 무대 · 옆 보드에 끼우는 자리와, 접힌 띠 · 대화 카드의 단계 색(대시보드의 낱말 · 색). 보드 안의 모양은 dashboard/ 의 것 */
+:root {
+  --bv-recv: #0f8b8d; --bv-gate: #7b3fe4; --bv-work: #257de0; --bv-review: #f47230; --bv-hold: #64748b; --bv-fail: #dc3c3d; --bv-spec: #e0a000; --bv-done: #008a17; --bv-drop: #9aa0aa;
+  --bv-surface: rgba(255 255 255 / .74);
+}
+:root[data-theme="dark"] {
+  --bv-recv: #36b9bb; --bv-gate: #a27cf0; --bv-work: #338ced; --bv-review: #e76624; --bv-hold: #94a3b8; --bv-fail: #eb6263; --bv-spec: #fbb315; --bv-done: #0aac23; --bv-drop: #5b6068;
+  --bv-surface: rgba(20 24 44 / .72);
+}
+.st-recv { --st: var(--bv-recv); } .st-gate { --st: var(--bv-gate); } .st-work { --st: var(--bv-work); } .st-review { --st: var(--bv-review); }
+.st-hold { --st: var(--bv-hold); } .st-fail { --st: var(--bv-fail); } .st-spec { --st: var(--bv-spec); } .st-done { --st: var(--bv-done); } .st-drop { --st: var(--bv-drop); }
+
+.dash-frame { display: block; width: 100%; height: 100%; border: 0; border-radius: inherit; background: var(--bv-surface); }
+.dash-frame[hidden] { display: none; }
+/* 저널 TV 모드 — 끼운 화면을 창 가득. 조상의 흐림 · 움직임이 고정 자리를 가두지 않게 푼다 */
+.dash-frame.tv-wide { position: fixed; inset: 0; width: 100vw; height: 100dvh; z-index: 900; border-radius: 0; }
+.tv-on :has(> .tv-wide), .tv-on :has(.tv-wide) { transform: none !important; filter: none !important; backdrop-filter: none !important; animation: none !important; contain: none !important; overflow: visible !important; z-index: auto !important; }
+.stage.board-mode .stage-view { background: var(--bv-surface); cursor: default; }
+.line.board-line .text { font-size: 14px; color: var(--muted); }
+.line.board-line .wide-btn { margin: 8px 0 0; display: inline-block; }

@@ -389,6 +389,25 @@ class ToolTest(Base):
     def test_time_that_could_not_be_measured_says_why(self):
         self.assertEqual(dict(zip(E.HEADER, E.row("app/one", {"actual": {"ok": "맡긴 기록이 없음"}})))["실제"], "? ·  · 맡긴 기록이 없음")
 
+    def test_mock_remembers_the_original_file(self):
+        """AI CTO 가 띄운 시안을 볼 때 이 맥의 원본을 먼저 찾는다 — 올린 때의 자리와 크기를 적어 둔다(aicto-sees-open-picture)."""
+        import importlib.util
+        from types import SimpleNamespace
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location("effort_tool", TOOL)
+        t = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(t)
+        shot = os.path.join(self.env.root, "01 목록.png")
+        H.write(shot, "그림")
+        up = json.dumps({"files": [{"path": shot, "name": "1230-101010-01 목록.png", "url": "https://drive.google.com/file/d/mockpicture01/view"}]}, ensure_ascii=False)
+        runs = [SimpleNamespace(returncode=0, stdout=up, stderr=""), SimpleNamespace(returncode=0, stdout="올림 · A-1230-01", stderr="")]
+        with mock.patch.dict(os.environ, EFFORT_RUNS_DIR=os.path.join(self.env.root, "runs")), mock.patch.object(t, "key_of", return_value=("app/one", self.cdir)), mock.patch.object(t.subprocess, "run", side_effect=runs), mock.patch("builtins.print"):
+            self.assertEqual(t.mock(self.cdir, "봐 주세요", [shot], "", self.repos), 0)
+        [pic] = E.load()["changes"]["app/one"]["mock"]["pics"]
+        st = os.stat(shot)
+        self.assertEqual(pic, {"id": "mockpicture01", "name": "01 목록.png", "path": shot, "sig": [int(st.st_mtime), st.st_size]})
+
     def test_a_mock_already_shown_is_not_asked_again(self):
         self.seed()
         self.assertEqual(self.tool("pick", "app/one", "ui=on", "--who", "하윤")[0], 0)

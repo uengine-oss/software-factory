@@ -78,12 +78,20 @@ class LocalEventTest(LocalBase):
         """(v1.41) 이 컴퓨터의 대시보드에서 누른 Accept · 반려도 판단 보류를 푼다(이 길은 PO)."""
         self.make_branch()
         localevents.append("r/x", "hold", "", now=T0)
-        a = localevents.append("r/x", "feedback", "글자를 키워 주세요", now=T0 + 1)
-        localevents.append("r/x", "hold", "", now=T0 + 2)
-        b = localevents.append("r/x", "accept", "head=" + self.head, now=T0 + 3)
+        b = localevents.append("r/x", "accept", "head=" + self.head, now=T0 + 1)
         self.local_round()
-        self.assertEqual(self.processed(a)["result"], "피드백 받음 — record.md 에 덧붙임 · 보류 풀림")
         self.assertEqual(self.processed(b)["result"], "진행 중 — 확인 끝 · archive 할 차례")
+        self.assertEqual(load_json(config.holds_file(), {})["holds"], {})
+
+    def test_held_review_reject_releases_and_goes_back(self):
+        """AI CTO 화면의 반려도 보류를 풀고 구현 중으로 돌린다 — 다시 검수를 요청하기 전에 온 Accept 는 받지 않는다."""
+        self.make_branch()
+        localevents.append("r/x", "hold", "", now=T0)
+        a = localevents.append("r/x", "feedback", "글자를 키워 주세요", now=T0 + 1)
+        b = localevents.append("r/x", "accept", "head=" + self.head, now=T0 + 2)
+        self.local_round()
+        self.assertEqual(self.processed(a)["result"], "피드백 받음 — record.md 에 덧붙임 · 보류 풀림 · 구현 중으로 돌아감")
+        self.assertEqual(self.processed(b)["result"], events.NOT_READY_FB)
         self.assertEqual(load_json(config.holds_file(), {})["holds"], {})
 
     def test_dedupe_same_line_is_handled_once(self):

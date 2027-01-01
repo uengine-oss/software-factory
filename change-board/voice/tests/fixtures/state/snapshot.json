@@ -1,0 +1,309 @@
+{
+ "version": 1,
+ "generatedAt": "2026-12-17T19:10:00+09:00",
+ "host": "test-host",
+ "changes": [
+  {
+   "key": "notes/milestone-trip-reminders",
+   "repo": null,
+   "repoShort": "notes",
+   "name": "milestone-trip-reminders",
+   "title": "마일스톤 · 출장 알림 일반화",
+   "stage": "구현 중",
+   "createdAt": "2026-12-15T09:00:00+09:00",
+   "updatedAt": "2026-12-17T16:35:00+09:00",
+   "request": "> 마일스톤 · 출장 알림 일반화\n\n- 받은 때: 2026-12-15 09:00 · 받은 곳: 채팅\n- 요청자 역할: PO",
+   "where": {
+    "worktree": "/tmp/wt/milestone-trip-reminders",
+    "branch": "feat/milestone-trip-reminders",
+    "dirty": 0,
+    "dirtyAll": 0,
+    "ahead": 1
+   },
+   "pr": null,
+   "videos": [],
+   "hold": null,
+   "approvals": {
+    "proposal": {
+     "at": "2026-12-15",
+     "group": "PO",
+     "auto": true
+    }
+   },
+   "type": "기능 추가",
+   "requester": "채팅",
+   "rework": 0
+  },
+  {
+   "key": "notes/login-fix",
+   "repo": null,
+   "repoShort": "notes",
+   "name": "login-fix",
+   "title": "로그인 화면 오류 고치기",
+   "stage": "검수 대기",
+   "createdAt": "2026-12-15T09:00:00+09:00",
+   "updatedAt": "2026-12-17T15:10:00+09:00",
+   "request": "> 로그인 화면 오류 고치기\n\n- 받은 때: 2026-12-15 09:00 · 받은 곳: 채팅\n- 요청자 역할: PO",
+   "where": {
+    "worktree": "/tmp/wt/login-fix",
+    "branch": "feat/login-fix",
+    "dirty": 0,
+    "dirtyAll": 0,
+    "ahead": 1
+   },
+   "pr": null,
+   "videos": [
+    {
+     "id": "x1",
+     "label": "데모"
+    },
+    {
+     "id": "x2",
+     "label": "설명"
+    }
+   ],
+   "hold": null,
+   "approvals": {
+    "proposal": {
+     "at": "2026-12-15",
+     "group": "PO",
+     "auto": true
+    }
+   },
+   "type": "기능 추가",
+   "requester": "채팅",
+   "rework": 0
+  },
+  {
+   "key": "board/voice-front-phase1",
+   "repo": null,
+   "repoShort": "board",
+   "name": "voice-front-phase1",
+   "title": "공장 실시간 음성 1단계 — voice-front",
+   "stage": "구현 중",
+   "createdAt": "2026-12-15T09:00:00+09:00",
+   "updatedAt": "2026-12-17T19:13:00+09:00",
+   "request": "> 공장 실시간 음성 1단계\n\n- 받은 때: 2026-12-15 09:00 · 받은 곳: 채팅\n- 요청자 역할: PO",
+   "where": {
+    "worktree": null,
+    "branch": "feat/voice-front-phase1",
+    "dirty": 0,
+    "dirtyAll": 0,
+    "ahead": 3
+   },
+   "pr": null,
+   "videos": [],
+   "hold": null,
+   "approvals": {
+    "proposal": {
+     "at": "2026-12-15",
+     "group": "PO",
+     "auto": true
+    }
+   },
+   "type": "기능 추가",
+   "requester": "채팅",
+   "rework": 0
+  },
+  {
+   "key": "web/mobile-kanban",
+   "repo": null,
+   "repoShort": "web",
+   "name": "mobile-kanban",
+   "title": "휴대폰 칸반 다듬기",
+   "stage": "스펙 반영 대기",
+   "createdAt": "2026-12-15T09:00:00+09:00",
+   "updatedAt": "2026-12-16T11:00:00+09:00",
+   "request": "> 휴대폰 칸반 다듬기\n\n- 받은 때: 2026-12-15 09:00 · 받은 곳: 채팅\n- 요청자 역할: PO",
+   "where": {
+    "worktree": "/tmp/wt/mobile-kanban",
+    "branch": "feat/mobile-kanban",
+    "dirty": 0,
+    "dirtyAll": 0,
+    "ahead": 1
+   },
+   "pr": null,
+   "videos": [],
+   "hold": null,
+   "approvals": {
+    "proposal": {
+     "at": "2026-12-15",
+     "group": "PO",
+     "auto": true
+    }
+   },
+   "type": "기능 추가",
+   "requester": "채팅",
+   "rework": 0
+  },
+  {
+   "key": "notes/folder-trash",
+   "repo": null,
+   "repoShort": "notes",
+   "name": "folder-trash",
+   "title": "공유 폴더 휴지통",
+   "stage": "검수 대기",
+   "createdAt": "2026-12-15T09:00:00+09:00",
+   "updatedAt": "2026-12-16T20:00:00+09:00",
+   "request": "> 공유 폴더 휴지통\n\n- 받은 때: 2026-12-15 09:00 · 받은 곳: 채팅\n- 요청자 역할: PO",
+   "where": {
+    "worktree": "/tmp/wt/folder-trash",
+    "branch": "feat/folder-trash",
+    "dirty": 0,
+    "dirtyAll": 0,
+    "ahead": 1
+   },
+   "pr": null,
+   "videos": [],
+   "hold": {
+    "by": "PO"
+   },
+   "approvals": {
+    "proposal": {
+     "at": "2026-12-15",
+     "group": "PO",
+     "auto": true
+    }
+   },
+   "type": "기능 추가",
+   "requester": "채팅",
+   "rework": 0
+  },
+  {
+   "key": "notes/old-thing",
+   "repo": null,
+   "repoShort": "notes",
+   "name": "old-thing",
+   "title": "휴대폰 알림 묶기",
+   "stage": "종료",
+   "createdAt": "2026-12-15T09:00:00+09:00",
+   "updatedAt": "2026-12-01T10:00:00+09:00",
+   "request": "> 끝난 일\n\n- 받은 때: 2026-12-15 09:00 · 받은 곳: 채팅\n- 요청자 역할: PO",
+   "where": {
+    "worktree": null,
+    "branch": "main"
+   },
+   "pr": null,
+   "videos": [],
+   "hold": null,
+   "approvals": {
+    "proposal": {
+     "at": "2026-12-15",
+     "group": "PO",
+     "auto": true
+    }
+   },
+   "type": "기능 추가",
+   "requester": "채팅",
+   "rework": 0,
+   "archivedAt": "2026-12-16",
+   "archivePath": "openspec/changes/archive/2026-12-01-old-thing"
+  },
+  {
+   "key": "notes/dropped-thing",
+   "repo": null,
+   "repoShort": "notes",
+   "name": "dropped-thing",
+   "title": "버린 일",
+   "stage": "버림",
+   "createdAt": "2026-12-15T09:00:00+09:00",
+   "updatedAt": "2026-12-02T10:00:00+09:00",
+   "request": "> 키 예시 sk-ABCDEFGHIJKLMNOPQRSTUVWX 가 섞인 요청",
+   "where": {
+    "worktree": "/tmp/wt/dropped-thing",
+    "branch": "feat/dropped-thing",
+    "dirty": 0,
+    "dirtyAll": 0,
+    "ahead": 1
+   },
+   "pr": null,
+   "videos": [],
+   "hold": null,
+   "approvals": {
+    "proposal": {
+     "at": "2026-12-15",
+     "group": "PO",
+     "auto": true
+    }
+   },
+   "type": "기능 추가",
+   "requester": "채팅",
+   "rework": 0
+  },
+  {
+   "key": "erp/milestone-report",
+   "repo": null,
+   "repoShort": "erp",
+   "name": "milestone-report",
+   "title": "마일스톤 보고서 화면",
+   "stage": "proposal 검토",
+   "createdAt": "2026-12-15T09:00:00+09:00",
+   "updatedAt": "2026-12-14T10:00:00+09:00",
+   "request": "> 마일스톤 보고서 화면\n\n- 받은 때: 2026-12-15 09:00 · 받은 곳: 채팅\n- 요청자 역할: PO",
+   "where": {
+    "worktree": "/tmp/wt/milestone-report",
+    "branch": "feat/milestone-report",
+    "dirty": 0,
+    "dirtyAll": 0,
+    "ahead": 1
+   },
+   "pr": null,
+   "videos": [],
+   "hold": null,
+   "approvals": {
+    "proposal": {
+     "at": "2026-12-15",
+     "group": "PO",
+     "auto": true
+    }
+   },
+   "type": "기능 추가",
+   "requester": "채팅",
+   "rework": 0
+  },
+  {
+   "key": "web/mobile-tabs",
+   "repo": null,
+   "repoShort": "web",
+   "name": "mobile-tabs",
+   "title": "휴대폰 탭 정리",
+   "stage": "종료",
+   "createdAt": "2026-12-15T09:00:00+09:00",
+   "updatedAt": "2026-12-15T10:00:00+09:00",
+   "request": "> 끝난 일\n\n- 받은 때: 2026-12-15 09:00 · 받은 곳: 채팅\n- 요청자 역할: PO",
+   "where": {
+    "worktree": null,
+    "branch": "main"
+   },
+   "pr": {
+    "number": 261,
+    "state": "MERGED",
+    "url": "https://example.invalid/pr/261"
+   },
+   "videos": [
+    {
+     "id": "x9",
+     "url": "https://example.invalid/v/x9"
+    }
+   ],
+   "hold": null,
+   "approvals": {
+    "proposal": {
+     "at": "2026-12-15",
+     "group": "PO",
+     "auto": true
+    }
+   },
+   "type": "기능 추가",
+   "requester": "채팅",
+   "rework": 0,
+   "archivedAt": "2026-12-15",
+   "archivePath": "openspec/changes/archive/2026-12-15-mobile-tabs"
+  }
+ ],
+ "stats": [],
+ "reviewers": [],
+ "asks": [],
+ "qa": [],
+ "scout": []
+}

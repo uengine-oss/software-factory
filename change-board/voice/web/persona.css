@@ -1,0 +1,39 @@
+/* 가상 직원 — 얼굴 칸 · 고르기 창(persona.js). 얼굴 칸은 대화 칸 아래쪽(.dock) 맨 위에 놓여 보드 · 그림 무대를 가리지 않는다.
+   얼굴 위아래로 큰 흐림(backdrop-filter)을 두지 않는다 — 3D 를 매번 다시 그리므로(persona-3d-live-lipsync). */
+.aj-btn { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 13px 0 10px; border: 0; border-radius: 9999px; font: inherit; font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.aj-btn[hidden] { display: none; }
+.aj-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.aj-btn.on { color: var(--accent); }
+.aj-btn:focus-visible, .aj-pop :focus-visible, .aj-face button:focus-visible, .aj-hush:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.aj-pop { position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(340px, calc(100vw - 24px)); max-height: calc(100dvh - 90px); overflow: auto; padding: 16px 18px; border-radius: 20px; background: var(--panel); box-shadow: var(--shadow-card); font-size: 14px; }
+.aj-pop[hidden] { display: none; }
+.aj-pop fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.aj-pop fieldset + fieldset { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.aj-pop legend { padding: 0; float: left; width: 100%; margin-bottom: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.aj-pop label { clear: both; display: flex; gap: 10px; align-items: flex-start; padding: 7px 0; min-height: 40px; cursor: pointer; line-height: 1.4; }
+.aj-pop label:has(:disabled) { cursor: default; color: var(--muted); }
+.aj-pop input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
+.aj-pop small { display: block; margin-top: 2px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+.aj-pop .aj-note { margin: 12px 0 0; padding: 9px 12px; border-radius: 12px; background: var(--chip); font-size: 13px; line-height: 1.45; }
+
+.aj-face { position: relative; width: 100%; height: clamp(170px, 27dvh, 250px); margin: 0 0 8px; border-radius: 20px; overflow: hidden; background: #bdb5ad; box-shadow: 0 2px 12px rgb(29 29 31 / .1); }
+.aj-face[hidden] { display: none; }
+.aj-face .aj-view, .aj-face canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.aj-face[data-state="loading"] .aj-view { visibility: hidden; }
+.aj-face .aj-wait { position: absolute; inset: 0; display: none; place-items: center; margin: 0; font-size: 13.5px; color: #3a3632; }
+.aj-face[data-state="loading"] .aj-wait { display: grid; }
+.aj-face button { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgb(29 29 31 / .5); color: #fff; font-size: 13px; cursor: pointer; }
+
+.aj-hush { display: block; margin: 0 auto 8px; height: 36px; padding: 0 18px; border: 0; border-radius: 9999px; background: var(--dark-btn); color: var(--dark-btn-ink); font: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; }
+.aj-hush[hidden] { display: none; }
+.line.bot .unheard { color: var(--faint); }
+
+.app.app.stage-big :is(.aj-face, .aj-hush) { display: none; } /* 전체 화면 — 그림만. 말은 이어진다 */
+@media (max-width: 640px) {
+  .aj-btn { width: 34px; padding: 0; justify-content: center; }
+  .aj-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .aj-pop { position: fixed; top: calc(env(safe-area-inset-top) + 62px); right: 12px; left: 12px; width: auto; }
+  .aj-pop label { min-height: 44px; }
+  .aj-face { height: clamp(130px, 22dvh, 180px); }
+}

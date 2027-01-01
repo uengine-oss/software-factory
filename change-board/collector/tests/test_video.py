@@ -118,11 +118,19 @@ class VideoEventTest(ProcessorBase):
         self.assertEqual(self.inbox(), [])
         self.assertNotIn("## 영상 요청", self.record())
 
+    def test_drive_only_videos_count_as_made(self):
+        """(2026-12-30) 드라이브에만 올린 영상도 이미 있는 것이다."""
+        c = next(x for x in self.changes if x["key"] == "board/p")
+        c["results"] = {"items": [{"kind": "video", "src": "drive", "id": "vidDrive0001", "name": "데모"}, {"kind": "video", "src": "drive", "id": "vidDrive0000", "name": "데모", "old": True}], "fixed": [], "none": ""}
+        rows = [ev("video", "board/p", "", at=AT)]
+        self.round(rows)
+        self.assertEqual((rows[0][6], self.inbox()), (events.HAS_VIDEO % 1, []))
+
 
 class SheetColumnTest(unittest.TestCase):
     def test_change_row_video_column(self):
         i = HEADERS[TAB_CHANGES].index("영상 만들기")
-        self.assertEqual(HEADERS[TAB_CHANGES][i + 1:], ["유형", "요청자", "재작업", "작업 진행", "기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트"])   # (v1.13 · v1.26 · v1.30 뒤에 덧붙임)
+        self.assertEqual(HEADERS[TAB_CHANGES][i + 1:], ["유형", "요청자", "재작업", "작업 진행", "기다림", "구현 전 확인", "기존 설계", "영향 수준", "프롬프트", "결과물", "소식"])   # (v1.13 · v1.26 · v1.30 뒤에 덧붙임)
         base = {"key": "board/p", "name": "p", "stage": "검수 대기"}
         row = change_row(dict(base, videoReq={"state": "만드는 중", "at": "2026-12-08 03:35", "note": ""}))
         self.assertEqual(len(row), len(HEADERS[TAB_CHANGES]))

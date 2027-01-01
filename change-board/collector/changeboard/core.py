@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from . import config, deployplan, gitlocal, impactlevel, preflight, prior, releases, textutil
 from . import prompts   # (v1.39) 프롬프트 · 호출의 흐름
+from . import results as review_results   # 검수 결과물
 from .github import ARCHIVE_RE, CHANGES
 from .progress_event import short_text
 
@@ -79,6 +80,7 @@ def decide_stage(f, now):
          — (v1.17) 받은 곳이 채팅이면(textutil.from_chat) 이 규칙을 건너뛰고 곧바로 「구현 중」(채팅 요청 = 이미 승인됨)
          — (v1.18) 요청자가 PO 인 change(textutil.po_requested — PO 요청 줄)도 같다(PO 가 올린 요청 = proposal 승인 필요 없음)
       5. spec · design 거절이 걸려 있으면 「검수 대기」 대신 「구현 중」(다시 승인되면 풀림 — 거절을 두고 Accept 하지 않게)
+    그 뒤에 returns.apply 가 하나를 더 얹는다: 검수 대기에서 받은 피드백이 걸려 있으면 「검수 대기」 · 「병합 실패」 대신 「구현 중」.
     구현 흔적(f["impl_started"]) = 열린 PR · 기본 브랜치보다 앞선 커밋 · openspec/ 밖 미커밋 · tasks 체크 · record.md 작업 기록 ·
     검수 요청 줄. 흔적이 있으면 승인 전이라도 「구현 중」에 둔다 — v1.4 까지 승인 없이 일하던 change 가 「접수」로 몰리지 않게(이주)."""
     stage, archived_at, visible = _decide_stage(f, now)
@@ -413,6 +415,8 @@ def collect(repos, cache, store, now=None, log=None, force_gh=False):
     log = log or (lambda *a: None)
     scanner = LocalScanner(cache, log)
     changes, docs_rows, stats = [], {}, {"repos": {}, "ghFetched": []}
+    from . import returns
+    returned = returns.load()
     # GitHub 목록은 저장소마다 따로 기다리지 않게 한꺼번에(주기가 안 됐으면 캐시라 바로 끝남)
     remote_pre = {}
     gh_repos = [r["repo"] for r in repos if r["repo"]]
@@ -432,6 +436,7 @@ def collect(repos, cache, store, now=None, log=None, force_gh=False):
             log("저장소 %s 건너뜀: %s" % (repo["short"], e))
             continue
         for ch, drows in out:
+            returns.apply(ch, returned)      # 검수 대기에서 받은 피드백 — 다시 검수를 요청할 때까지 「구현 중」
             changes.append(ch)
             docs_rows[ch["key"]] = drows
     prior.drop_shown(docs_rows)
@@ -653,6 +658,7 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
             sources.append("pr")
         if pl["main_oid"] or pl["arch"]:
             sources.append("main")
+        videos = textutil.find_videos(rec_md, prop_md)
         ch = {
             "key": key, "repo": gh_repo, "repoShort": short, "name": nm, "title": title,
             "stage": stage, "createdAt": iso_from_any(created), "updatedAt": iso(updated),
@@ -662,9 +668,12 @@ def _collect_repo(repo, scanner, store, now, log, remote_pre, stats):
             # (CS) 릴리즈 — record.md 의 「- 판: <제품> <버전>」 · 「- 이동 주의: …」 줄(반영된 change 만 「릴리즈」 탭에 비친다)
             "release": releases.parse_release((docs or {}).get("record.md")),
             "where": where, "pr": _pr_out(pr), "docs": docs_summary(docs),
-            "videos": textutil.find_videos((docs or {}).get("record.md"), (docs or {}).get("proposal.md")),
+            "videos": videos,
             "archivedAt": archived_at, "sources": sources,
+            # (2026-12-30) 검수 결과물 — record.md 「## 영상」 · 「## 결과물」에 적힌 유튜브 · 드라이브 링크와 고친 것 · 없는 까닭
+            "results": review_results.card(docs, videos, log),
             # (v1.3) 계획 검토 표시 · 문서 승인(record.md 「## 승인」)
+            "reviewRequest": textutil.review_requested(rec_md),   # 검수 요청 줄의 값 그대로(없으면 None) — returns 가 피드백과 견줌
             "planReview": facts["plan_marked"],
             "approvals": approvals,
             # (v1.5) 걸려 있는 거절(승인 안 된 문서의 마지막 거절 줄) — {문서: {at, group, by, reason, fixedAt}}

@@ -50,9 +50,9 @@
     }
 
     /* ── 자료 읽기 — 같은 갱신 판은 한 번만 ── */
-    const PART = (name) => (name === 'erd' ? 'erd' : /^(spec|trace|groups)/.test(name) ? 'specs' : 'map')
+    const PART = (name) => (name === 'erd' ? 'erd' : /^(spec|trace|groups|rel$|scopes$)/.test(name) ? 'specs' : 'map')
     function doc(name, repo = A.repo) {
-      const r = row(PART(name), repo), key = repo + '\n' + name + '\n' + (r ? r.atText + (name === 'notes' || name === 'groups' ? r.sum : '') : '')   // 설명은 자료보다 나중에 채워진다 — 요약의 셈이 바뀌면 다시 읽음
+      const r = row(PART(name), repo), key = repo + '\n' + name + '\n' + (r ? r.atText + (name === 'notes' || name === 'groups' ? r.sum : '') : '') + (name === 'scopes' ? Math.floor(Date.now() / 60000) : '')   // 설명은 자료보다 나중에 채워진다 — 요약의 셈이 바뀌면 다시 읽음. 고른 시험(scopes)은 따로 실려서 1분마다 새로 본다
       if (!A.cache[key]) {
         A.cache[key] = h.src().atlasDoc(repo, name)
         A.cache[key].catch(() => { delete A.cache[key] })

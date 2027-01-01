@@ -41,7 +41,7 @@ window.CB_PROMPTS = function (h) {
     if (!p) return null
     const body = el('div', { class: 'pm-body' })
     const out = el('div', { class: 'pm-box', 'data-pm-box': c.key }, [
-      el('div', { class: 'sec-title', 'data-sec': '프롬프트' }, ['프롬프트와 호출 흐름', p.extra ? el('span', { class: 'sec-note', text: '작업 완료 후 보드에 추가한 기록' }) : null]), body])
+      p.extra ? el('p', { class: 'sec-note d-fold-note', text: '작업 완료 후 보드에 추가한 기록' }) : null, body])
     if (p.bad) { body.append(el('p', { class: 'doc-msg bad', text: '프롬프트 기록을 읽지 못했어요. ' + p.bad })); return out }
     if (p.secret) {
       body.append(el('p', { class: 'doc-msg', 'data-pm-secret': '1', text: '고객사 비공개 저장소라 호출 이름만 보여요. 프롬프트와 호출 기록은 저장소에서 확인해 주세요.' }), el('ol', { class: 'pm-names' }, p.names.map((n) => el('li', { text: n }))))

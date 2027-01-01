@@ -189,9 +189,17 @@ def scan_ownership(wt, base):
         for k, d in dirs.items():
             if d in there:
                 del dirty[k]
+    # 이미 기본 가지의 보관 폴더에 있는 change 는 끝난 것이다. 다른 가지가 그 문서에 덧쓰기만 해도 이 가지의 change 로 보여,
+    # 「종료」가 되살아나고 그 카드의 Accept 가 이 가지를 병합하려 했다(2026-12-30). 제 이름의 가지(feat/<이름>)만 그대로 둔다.
+    mine = (wt.get("branch") or "").rsplit("/", 1)[-1]
+    arch = sorted(CHANGES + "/archive/" + k.split(":", 1)[1] for k in set(dirty) | committed
+                  if k.startswith("archive:") and ARCHIVE_RE.match(k.split(":", 1)[1]).group(2) != mine)
+    ended = set(git(["ls-tree", "-d", "--name-only", "-z", base, "--"] + arch, wt["path"], check=False).split("\0")) if base and arch else set()
     owned = {}
     for k in set(dirty) | committed:
         kind, name = k.split(":", 1)
+        if kind == "archive" and CHANGES + "/archive/" + name in ended:
+            continue
         rel = CHANGES + "/" + name if kind == "active" else CHANGES + "/archive/" + name
         if not os.path.isdir(os.path.join(wt["path"], rel)):
             continue  # 지워졌거나 옮겨진 폴더

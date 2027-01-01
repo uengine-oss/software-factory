@@ -87,6 +87,7 @@ bash install/setup.sh later    # 나중에 켜도 되는 것과 켜는 법
 |---|---|
 | 구글 시트 · 로그인 | 여러 사람이 각자 계정으로 보고 역할을 나눔 · 파일과 음성 첨부 · 휴대폰 |
 | GitHub(`gh`) | 원격 저장소의 change 를 PR 로 올리고 CI 뒤에 병합 |
+| AI CTO — 「AI CTO 켜 줘」 | 말이나 글로 묻고, 데모 영상 · 그림 · 붙인 화면 위에 표시해 고칠 점을 보냄. 이 컴퓨터에서만 · 유료 엔진 없이. 맥과 리눅스에서 켜지고, 아직 Windows에서는 쓸 수 없다 |
 | 음성 · 나레이션, 영상 | 말로 요청하기 · 기능마다 설명 영상 |
 | 운영 반영 | Accept 가 곧 운영 반영 승인(꺼져 있으면 병합만) |
 | CS · 영업 | 고객 문의와 유지보수를 공장 요청으로 |
@@ -112,10 +113,11 @@ bash install/setup.sh later    # 나중에 켜도 되는 것과 켜는 법
 | 메모리 씨앗 | `.claude/memory/` | 일하는 규칙 · 주의할 점 · 판단 기준. `install.sh`가 Claude Code 자동 메모리 폴더로 복사한다 |
 | change 도구 | `.claude/tools/change/` | `new-change.sh`(change · 작업 트리 · 브랜치 만들기), `review-request.sh`(검수 요청), `watch.sh`(감시), `check.sh`(놓친 일 보기), `spec-check.sh`(스펙이 요청에 맞는지), `attach.py`(첨부 올리기), `transcribe.py`(음성 받아쓰기) |
 | 소프트웨어 공장 | `change-board/` | (선택) `tools/code-graph/`(코드 · 스펙 그래프), 수집기 `collector/`(1분마다 등록 저장소의 change를 모으고, 대시보드에서 누른 동작을 처리), 대시보드 `dashboard/`(이 컴퓨터에서는 `collector/dashboard.py`, 구글을 연결하면 시트를 읽는 정적 페이지), 약속 `docs/CONTRACT.md` |
+| AI CTO | `change-board/voice/` | (선택) 묻고 답하는 화면과 판서. 켜기 · 끄기는 `install/ai_cto.py`, 설정과 구조는 [README](change-board/voice/README.md) |
 | 도구 | `.claude/tools/` | `reclock.sh`(긴 시험 · 녹화를 한 번에 하나씩 실행), `prodcheck.sh`(운영 반영 확인), `run_prod_sql.py`(운영 SQL — 승인 후에만 실행), `check_mermaid.mjs`(Mermaid 그림 확인), `load-env.sh`, `video/`(녹화 · 편집 · 나레이션 · 업로드) |
 | 일하는 방식 | [docs/how-we-work.md](docs/how-we-work.md) | 요청에서 change · 검수 · Accept · 병합까지의 흐름, 역할, 승인, 사람만 하는 일 |
-| 이식 튜토리얼 | [docs/tutorial/](docs/tutorial/README.md) | 0 소개 · 1 준비물 · 2 설치 · 3 맞추기 · 4 소프트웨어 공장 · 5 요청 → change · 6 계획 검토 · 7 검수 → Accept → 병합 · 8 기능 묶음 · 9 녹화 검토 · 10 영상 · 11 운영 반영 · 12 메모리 · 훅 · 도구 · 13 점검표 |
-| 설치 · 점검 | `install/` | `setup.sh`(초기 설정 안내), `install.sh` · `install.ps1`(Windows PowerShell), `doctor.sh` · `doctor.ps1`, `claude_paths.py`(자동 메모리 폴더), `envset.py`, `env.example`, `checklist.md`, `fill-placeholders.py`, `values.example.txt` |
+| 이식 튜토리얼 | [docs/tutorial/](docs/tutorial/README.md) | 0 소개 · 1 준비물 · 2 설치 · 3 맞추기 · 4 소프트웨어 공장 · 5 요청 → change · 6 계획 검토 · 7 검수 → Accept → 병합 · 8 기능 묶음 · 9 녹화 검토 · 10 영상 · 11 운영 반영 · 12 메모리 · 훅 · 도구 · 13 점검표 · 14 AI CTO(선택) |
+| 설치 · 점검 | `install/` | `setup.sh`(초기 설정 안내), `install.sh` · `install.ps1`(Windows PowerShell), `doctor.sh` · `doctor.ps1`, `ai_cto.py`(AI CTO 켜기 · 끄기), `claude_paths.py`(자동 메모리 폴더), `envset.py`, `env.example`, `checklist.md`, `fill-placeholders.py`, `values.example.txt` |
 
 ## 들어 있지 않은 것
 
@@ -131,4 +133,4 @@ bash install/setup.sh later    # 나중에 켜도 되는 것과 켜는 법
 
 ## 라이선스
 
-[Apache License 2.0](LICENSE). 단, `.claude/skills/ddd-starter/` 의 DDD Crew 자료는 원 저작물과 같은 CC BY-SA 4.0 을, `lecture-studio` 의 highlight.js 는 BSD 3-Clause 를 따릅니다. 자세한 것은 [NOTICE](NOTICE) 를 보세요.
+[Apache License 2.0](LICENSE). 단, `.claude/skills/ddd-starter/` 의 DDD Crew 자료는 원 저작물과 같은 CC BY-SA 4.0 을, `lecture-studio` 의 highlight.js 는 BSD 3-Clause 를, AI CTO 화면에 묶어 넣은 라이브러리는 저마다의 라이선스(MIT · BSD · Apache-2.0)를 따릅니다. 자세한 것은 [NOTICE](NOTICE) 를 보세요.

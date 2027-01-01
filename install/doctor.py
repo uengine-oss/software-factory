@@ -618,6 +618,28 @@ def check_code_graph():
         say("경고", "코드 그래프", "설치되지 않았거나 status 가 안 돎(안 써도 됨)", install)
 
 
+# ---------------------------------------------------------------- 7c. AI CTO(선택)
+def check_ai_cto():
+    head("7c. AI CTO(선택)")
+    import ai_cto
+    how = PYC + " install/ai_cto.py on"
+    if ai_cto.WINDOWS:
+        say("선택", "AI CTO", ai_cto.NO_WINDOWS)
+        return
+    if not ai_cto.ready():
+        say("선택", "AI CTO", "켜지 않음 — 안 써도 됨", how)
+        return
+    r = ai_cto.running()
+    if r:
+        say("통과", "AI CTO", "켜져 있음 — " + ai_cto.url(r))
+    elif os.path.isfile(ai_cto.run_file()):
+        say("경고", "AI CTO", "켜 두었는데 지금은 꺼져 있음", how)
+    else:
+        say("선택", "AI CTO", "설치됐지만 꺼져 있음", how)
+    ok, why = ai_cto.stt_state()
+    say("통과" if ok else "선택", "로컬 받아쓰기", "쓸 수 있음" if ok else why)
+
+
 def main():
     check_prereqs()
     env = check_env()
@@ -628,6 +650,7 @@ def main():
     repos = check_repos(config)
     check_runtime(config, repos)
     check_code_graph()
+    check_ai_cto()
     check_dashboard(config)
     n = {k: sum(1 for r in RESULTS if r["level"] == k) for k in ("통과", "경고", "실패", "사람", "선택")}
     if AS_JSON:

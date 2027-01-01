@@ -327,6 +327,31 @@ class GitHubRepoTest(unittest.TestCase):
         self.assertEqual(set(gitlocal.scan_ownership(d, base)), {"active:mine", "active:fresh"})
         self.assertTrue(gitlocal.worktree_signature(d, base)["merging"])
 
+    def test_ended_change_edited_by_another_branch_is_not_owned(self):
+        """(12-30) 다른 가지가 끝난 change 의 보관 문서에 덧쓰자 「종료」 카드들이 되살아나고 Accept 가 그 가지를 병합하려던 일."""
+        from changeboard import gitlocal
+        wt = os.path.join(self.env.root, "wt-e")
+        H.git(self.clone, "worktree", "add", "-q", "-b", "feat/setup", wt, "origin/main")
+        done = os.path.join(wt, "openspec/changes/archive/2026-12-26-done-one/record.md")
+        os.makedirs(os.path.dirname(done))
+        H.write(done, "끝남\n")
+        H.commit_all(wt, "done")
+        base = H.git(wt, "rev-parse", "HEAD").strip()
+        own = lambda: set(gitlocal.scan_ownership({"path": wt, "head": H.git(wt, "rev-parse", "HEAD").strip(),
+                                                   "branch": H.git(wt, "branch", "--show-current").strip()}, base))
+        H.git(wt, "switch", "-q", "-c", "feat/mine")
+        H.write_change(wt, "mine", "내 것", source="채팅")
+        H.write(done, "끝남\n덧씀\n")
+        self.assertEqual(own(), {"active:mine"})            # 미커밋으로 고침
+        H.commit_all(wt, "mine")
+        self.assertEqual(own(), {"active:mine"})            # 커밋으로 고침
+        new = os.path.join(wt, "openspec/changes/archive/2026-12-30-mine-done/record.md")
+        os.makedirs(os.path.dirname(new))
+        H.write(new, "보관함\n")
+        self.assertIn("archive:2026-12-30-mine-done", own())   # 아직 기본 가지에 없는 보관은 이 가지의 것
+        H.git(wt, "switch", "-q", "-c", "feat/done-one")
+        self.assertIn("archive:2026-12-26-done-one", own())    # 제 이름의 가지는 그대로
+
     def test_finished_change_not_revived_by_follow_up_pr(self):
         """(12-26) 끝난 change 의 옛 폴더를 싣고 있는 후속 PR 때문에 「종료」가 「구현 중」으로 보이던 일. 제 가지의 PR 이면 그대로 연다."""
         r = self.fixture["repos"]["o/r"]

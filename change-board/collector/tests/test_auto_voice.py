@@ -256,7 +256,7 @@ class RoundTripTest(Base):
             try:
                 run_once(repos, sheet_client=client, log=self.logs.append, now=T0)
                 info = dict((r[0], r[1]) for r in client.grid(TAB_INFO)[1:])
-                self.assertEqual((info["약속 판"], info["등록 저장소"]), ("1.44", "board"))
+                self.assertEqual((info["약속 판"], info["등록 저장소"]), ("1.47", "board"))
                 client.append_event("2026-12-06T13:05:00+09:00", "po@example.invalid", "auto", "propose", voice_only())
                 run_once(repos, sheet_client=client, log=self.logs.append, now=T0 + 60)
                 self.assertEqual(client.grid(TAB_EVENTS)[1][6], "접수 — 저장소 배분 대기")

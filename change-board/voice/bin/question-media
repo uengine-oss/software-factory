@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""Resolve only locally stored media belonging to a specific AI CTO question."""
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from voicefront import wsenv
+
+wsenv.apply()
+from voicefront.config import load
+from voicefront.inbox import VoiceInbox
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('ref')
+    ref = parser.parse_args().ref
+    cfg = load()
+    row = VoiceInbox(cfg.voice_inbox).find(ref)
+    if not row or row.get('who') != 'access-key' or not row.get('attachments'):
+        raise SystemExit('이 맥에서 첨부한 질문 번호를 확인하세요.')
+    root = cfg.voice_dir / 'question-media'
+    for item in row['attachments']:
+        path = Path(item['path'])
+        if (path.parent != root or path.is_symlink() or root.is_symlink()
+                or not re.fullmatch(r'[a-f0-9]{64}\.(jpg|png|gif|webp|webm|mov|m4v|mp4)', path.name)
+                or path.stat().st_size != item['size']):
+            raise SystemExit('첨부 경로 또는 크기가 바뀌었습니다.')
+        with path.open('rb') as src:
+            digest = hashlib.sha256()
+            while chunk := src.read(1024*1024):
+                digest.update(chunk)
+            if digest.hexdigest() != path.stem:
+                raise SystemExit('첨부 내용이 바뀌었습니다.')
+    print(json.dumps({'id':ref, 'attachments':row['attachments']},ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

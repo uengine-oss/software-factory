@@ -1,0 +1,45 @@
+{
+ "version": 1,
+ "items": {
+  "Q-1217-01": {
+   "id": "Q-1217-01",
+   "at": "2026-12-17T09:00:00+09:00",
+   "source": "대시보드",
+   "class": "질문",
+   "text": "대시보드 알림이 늦게 와요",
+   "interpret": "",
+   "status": "접수",
+   "startedAt": "",
+   "answer": "",
+   "answeredAt": "",
+   "ackAt": "",
+   "ackBy": "",
+   "ask": "",
+   "change": "",
+   "follow": "",
+   "fromRequest": "",
+   "links": [],
+   "movedAt": ""
+  },
+  "Q-1216-03": {
+   "id": "Q-1216-03",
+   "at": "2026-12-16T09:00:00+09:00",
+   "source": "대시보드",
+   "class": "단순 작업",
+   "text": "끝난 질문",
+   "interpret": "",
+   "status": "확인함",
+   "startedAt": "",
+   "answer": "답",
+   "answeredAt": "",
+   "ackAt": "",
+   "ackBy": "",
+   "ask": "",
+   "change": "",
+   "follow": "",
+   "fromRequest": "",
+   "links": [],
+   "movedAt": ""
+  }
+ }
+}
