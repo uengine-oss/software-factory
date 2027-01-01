@@ -481,9 +481,11 @@ async def test_local_original_first(tmp_path, monkeypatch):
     pic = Pic("localpicture1", "a", KEY, "mock", path=str(p), sig=list(progress._sig(str(p))))
     store = PictureStore("off")
     assert not (await store.get(pic)).small and st.st_size
-    Image.new("RGB", (41, 30), "blue").save(p)  # 올린 뒤 바뀐 파일은 그 그림이 아니다
-    with pytest.raises(NoPicture):
-        await PictureStore("off").get(pic)
+    for size, at in (((400, 300), st.st_mtime), ((40, 30), st.st_mtime + 2)):  # 올린 뒤 바뀐 파일은 그 그림이 아니다 — 지문은 크기(바이트)와 고친 때(초)
+        Image.new("RGB", size, "blue").save(p)
+        os.utime(p, (at, at))
+        with pytest.raises(NoPicture):
+            await PictureStore("off").get(pic)
 
 
 async def test_two_askers_fetch_once(monkeypatch):

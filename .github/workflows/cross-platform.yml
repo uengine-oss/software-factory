@@ -38,14 +38,13 @@ jobs:
           python change-board/tools/code-graph/install.py --no-build --no-dense --no-schedule
           python change-board/tools/code-graph/bin/code-graph status || test $? -eq 3
 
-  # AI CTO(change-board/voice, 선택 기능) — 가짜 엔진으로 도는 단위 시험과 켜기 · 끄기. 맥이 기준이고, 리눅스는 결과만 본다(아직 확인하지 않은 환경)
+  # AI CTO(change-board/voice, 선택 기능) — 가짜 엔진으로 도는 단위 시험과 켜기 · 끄기. 맥과 리눅스만 — Windows 에서는 아직 쓸 수 없다(docs/windows.md)
   ai-cto:
     strategy:
       fail-fast: false
       matrix:
         os: [macos-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.os != 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -53,9 +52,13 @@ jobs:
         run: |
           git config --global user.email "ci@example.com"
           git config --global user.name "ci"
+      - name: ffmpeg — 영상에서 사진을 뽑고 녹화를 만드는 시험에 쓴다(없으면 그 시험을 건너뛰므로 여기서 갖춘다)
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then brew install --quiet ffmpeg; else sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; fi
+          ffmpeg -version | head -1
       - name: 단위 시험
         working-directory: change-board/voice
-        run: uv sync --frozen && .venv/bin/python -m pytest -q
+        run: uv sync --frozen && .venv/bin/python -m pytest -q -rs
       - name: 켜기 · 확인 · 끄기
         run: |
           python3 install/ai_cto.py on --no-browser

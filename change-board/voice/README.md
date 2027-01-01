@@ -78,11 +78,13 @@ python3 install/ai_cto.py status    # 확인    · 끄기: off · 다시 열기:
 
 ```bash
 cd change-board/voice && uv sync --frozen
-.venv/bin/python -m pytest -q                                  # 가짜 엔진 — 키 · 네트워크 없음
+.venv/bin/python -m pytest -q                                  # 가짜 엔진 — 키 · 네트워크 없음. 영상을 만드는 시험은 ffmpeg 가 없으면 건너뛴다
 .venv/bin/playwright install chromium
 .venv/bin/python tests/e2e/marks_flow.py /tmp/marks            # 화면 시험(실제 브라우저)
 ```
 
 ## 확인한 환경
 
-애플 실리콘 맥에서 확인했다. 리눅스와 Windows에서는 아직 확인하지 않았다. 로컬 받아쓰기와 목소리는 애플 실리콘 맥에서만 된다.
+애플 실리콘 맥에서 화면까지 확인했다. 리눅스는 자동 시험(가짜 엔진으로 도는 단위 시험, 켜기와 끄기)만 통과했고 화면은 사람이 확인하지 않았다. 아직 Windows에서는 쓸 수 없다(켜려고 하면 그렇게 알려 준다). 로컬 받아쓰기와 목소리는 애플 실리콘 맥에서만 된다.
+
+표시한 장면의 녹화(`clip.mp4`)와 데모 영상의 장면 사진은 `ffmpeg`가 있을 때만 만든다. 없으면 「클립 못 만듦」으로 보이고, 표시한 그림과 글은 그대로 넘어간다.

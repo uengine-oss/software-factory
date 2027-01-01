@@ -7,7 +7,9 @@ import asyncio
 import io
 import json
 import struct
+import sys
 import wave
+from types import ModuleType, SimpleNamespace
 
 import numpy as np
 import pytest
@@ -187,8 +189,28 @@ def test_dictation_unavailable_is_503(cfg):
 
 
 def test_transcriber_reports_missing_model_without_downloading(monkeypatch):
+    """받아쓰기 도구는 있고 모델만 없을 때 — 받는 법을 알려 주고, 이 확인으로 내려받지는 않는다."""
+    asked = []
+
+    def nothing_here(repo, **kw):
+        asked.append(kw.get("local_files_only"))
+        raise OSError("없음")
+
+    for name in ("mlx_audio", "mlx_audio.stt"):  # 애플 실리콘 맥에만 깔리는 도구라 어디서나 있는 것처럼
+        monkeypatch.setitem(sys.modules, name, ModuleType(name))
+    monkeypatch.setitem(sys.modules, "huggingface_hub", SimpleNamespace(snapshot_download=nothing_here))
     tr = dictation.LocalTranscriber("mlx-community/no-such-model-for-test")
-    assert tr.available() is False and "install/ai_cto.py stt" in tr.why_unavailable()
+    assert tr.available() is False and "install/ai_cto.py stt" in tr.why_unavailable() and set(asked) == {True}
+
+
+def test_transcriber_says_so_where_it_cannot_run(monkeypatch):
+    """애플 실리콘 맥이 아니면 모델을 받으라고 하지 않는다 — 받아도 쓸 수 없다."""
+    monkeypatch.setitem(sys.modules, "mlx_audio", None)
+    tr = dictation.LocalTranscriber("whisper-turbo")
+    assert tr.available() is False and "이 기기에서 쓸 수 없어요" in tr.why_unavailable() and "ai_cto.py stt" not in tr.why_unavailable()
+
+
+def test_transcriber_names():
     assert dictation.LocalTranscriber("whisper-turbo").processor == "openai/whisper-large-v3-turbo"
 
 

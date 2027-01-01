@@ -16,6 +16,7 @@ from engine_stub import EngineStub
 from fixtures.pictures_fixture import KEY
 from test_pictureeye import MINI, eye, images, small, start, texts  # noqa: F401
 from test_pictures import P1, made, pic_cfg, talk, until  # noqa: F401
+from test_review import needs_ffmpeg
 from voicefront import dictation, marks, review
 from voicefront.history import ConversationStore
 from voicefront.said import subject
@@ -443,12 +444,15 @@ async def test_two_works_in_one_scene(pic_cfg, repos_file, tmp_path):  # noqa: F
     assert "휴대폰 칸반 다듬기를 줄여" in two and "로그인 시안" not in two and LOGIN not in two, two
 
 
-async def test_dictation_hands_the_marks_over(pic_cfg):  # noqa: F811
-    """음성 입력 — 엔진 없이 원문과 함께. 녹음은 말한 때에 맞춰 놓인다."""
+@pytest.mark.parametrize("ffmpeg", [pytest.param(True, marks=needs_ffmpeg), False])
+async def test_dictation_hands_the_marks_over(pic_cfg, ffmpeg):  # noqa: F811
+    """음성 입력 — 엔진 없이 원문과 함께. 녹음은 말한 때에 맞춰 놓인다. ffmpeg 가 없으면 녹화만 빠지고 나머지는 그대로 넘어간다."""
     class Front:
         cfg, runtime, history = pic_cfg, None, ConversationStore(pic_cfg.voice_dir)
 
     desk = review.desk_for(pic_cfg)
+    if not ffmpeg:
+        desk.frames.ffmpeg = None
     m = await stage(desk, [ring(CARD, t=[.2, .6])])
     m.opened -= 3.0
     desk.on_recording(np.full(16000, .2, dtype="float32"), m.opened + 1.5, "다른 사람")
@@ -460,7 +464,7 @@ async def test_dictation_hands_the_marks_over(pic_cfg):  # noqa: F811
     assert out["reviewed"] == [m.id] and out["context"] == LOGIN and row["text"].startswith(f"[맥락 {LOGIN}]") and row["raw"]
     assert row["review"]["moments"][0]["heard"] == "이 제목을 짧게" and not m.open and m.receipts == [row["id"]]
     await until(lambda: m.clip in ("ok", "failed"), 30)
-    assert m.clip == "ok"
+    assert m.clip == ("ok" if ffmpeg else "failed") and (m.dir / "clip.mp4").exists() == ffmpeg
 
 
 async def test_recording_shows_strokes_when_they_were_drawn(tmp_path):

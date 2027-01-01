@@ -12,7 +12,7 @@ from PIL import Image
 
 from voicefront import review
 
-from test_review import ink_png, settle  # 같은 시험 도구
+from test_review import ink_png, needs_ffmpeg, settle  # 같은 시험 도구
 
 
 def jpeg(color=(200, 40, 40), size=(1280, 720)) -> str:
@@ -163,9 +163,10 @@ def test_http_client_and_frame(tmp_path, cfg):
         assert f.status_code == 200 and f.headers["content-type"] == "image/jpeg"
 
 
-async def test_desktop_moment_while_playing_still_gets_a_clip(tmp_path):
-    """보면서 글 · 말한 장면(멈추지 않음)도 받은 영상이 없으면 그 순간 그림 + 목소리 클립."""
+async def still_moment(tmp_path, ffmpeg=True):
     desk = review.ReviewDesk(tmp_path / "voice", video_file=tmp_path / "없음.mp4")
+    if not ffmpeg:
+        desk.frames.ffmpeg = None
     desk.set_client("w", "desktop")
     b = desk.start({"id": "x1", "key": "k", "label": "데모"}, who="w")
     m = desk.open_moment(b.rid, 5, "text", False, who="w")
@@ -173,7 +174,19 @@ async def test_desktop_moment_while_playing_still_gets_a_clip(tmp_path):
     await settle(desk)
     desk.close_moment(b.rid, m.id, who="w")
     await settle(desk, 20)
+    return m
+
+
+@needs_ffmpeg
+async def test_desktop_moment_while_playing_still_gets_a_clip(tmp_path):
+    """보면서 글 · 말한 장면(멈추지 않음)도 받은 영상이 없으면 그 순간 그림 + 목소리 클립."""
+    m = await still_moment(tmp_path)
     assert m.clip == "ok" and (m.dir / "clip.mp4").exists()
+
+
+async def test_without_ffmpeg_the_picture_stays_and_only_the_clip_is_missing(tmp_path):
+    m = await still_moment(tmp_path, ffmpeg=False)
+    assert m.clip == "failed" and not (m.dir / "clip.mp4").exists() and (m.dir / "composite.png").exists()
 
 
 async def test_last_connected_screen_decides_the_path(tmp_path):

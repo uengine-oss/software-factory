@@ -11,6 +11,7 @@ import os
 import shutil
 import stat
 import subprocess
+import time
 from pathlib import Path
 
 import pytest
@@ -22,7 +23,7 @@ from voicefront.inbox import VoiceInbox
 from voicefront.tools import FactoryTools, Session
 
 FFMPEG = shutil.which("ffmpeg")
-needs_ffmpeg = pytest.mark.skipif(FFMPEG is None, reason="ffmpeg 없음")
+needs_ffmpeg = pytest.mark.skipif(FFMPEG is None, reason="ffmpeg 가 없으면 영상에서 사진을 뽑거나 녹화를 만들지 못한다 — 없을 때의 동작은 test_without_ffmpeg_… 가 본다")
 
 
 @pytest.fixture(scope="module")
@@ -184,7 +185,7 @@ def test_old_bundles_and_cache_are_pruned(tmp_path):
     (cache / "x1.mp4").write_bytes(b"0")
     desk = review.ReviewDesk(tmp_path / "voice", log_days=30)
     assert not old.exists() and not (cache / "x1.mp4").exists()
-    desk.frames.used["x1"] = 0.0  # 한참 안 씀
+    desk.frames.used["x1"] = time.monotonic() - desk.frames.idle_secs - 1  # 한참 안 씀(켠 지 얼마 안 된 컴퓨터는 monotonic 이 작아 0 으로는 안 된다)
     (cache / "x1.mp4").write_bytes(b"0")
     desk.frames.sweep()
     assert not (cache / "x1.mp4").exists()
@@ -523,16 +524,19 @@ async def test_only_our_channel_is_downloaded(tmp_path, fake_ytdlp):
     assert len(log.read_text().splitlines()) == n
 
 
-async def test_channels_setting(tmp_path, fake_ytdlp, monkeypatch):
+def test_channels_setting(tmp_path, monkeypatch):
     from voicefront import config as config_mod
 
     monkeypatch.setenv("VOICE_REVIEW_CHANNELS", "UCabcdefghijklmnopqrstuv, UCourChannelExample00001 ,")
     assert config_mod.load("fake").review_channels == ["UCabcdefghijklmnopqrstuv", "UCourChannelExample00001"]
     monkeypatch.delenv("VOICE_REVIEW_CHANNELS")
     assert config_mod.load("fake").review_channels == []  # 기본: 없음 — 우리 채널을 적어야 장면 사진을 받는다
-    exe, log = fake_ytdlp
-    fs = review.FrameSource(tmp_path / "cache", ytdlp=str(exe), channels=["UCabcdefghijklmnopqrstuv", "엉터리"])
-    assert fs.channels == ("UCabcdefghijklmnopqrstuv",)  # 채널 ID 꼴만
+    assert review.FrameSource(tmp_path / "cache", channels=["UCabcdefghijklmnopqrstuv", "엉터리"]).channels == ("UCabcdefghijklmnopqrstuv",)  # 채널 ID 꼴만
+
+
+@needs_ffmpeg
+async def test_only_the_channels_in_the_setting_are_downloaded(tmp_path, fake_ytdlp):
+    fs = review.FrameSource(tmp_path / "cache", ytdlp=str(fake_ytdlp[0]), channels=["UCabcdefghijklmnopqrstuv"])
     assert await fs._download("other2") is not None  # 설정에 넣은 채널이면 받음
     assert await fs._download("ours2") is None
 
