@@ -25,6 +25,7 @@ services:
       db:
         condition: service_healthy
     environment:
+      TZ: ${TZ:-Asia/Seoul}
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/muldang
       SPRING_DATASOURCE_USERNAME: muldang
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 를 정해 주세요}

@@ -131,7 +131,7 @@ sudo systemctl start muldang-server
 PostgreSQL 까지 함께 켭니다. 묶음을 푼 폴더에서 부릅니다.
 
 ```bash
-cp docker/env.example docker/.env                 # DB_PASSWORD 를 적습니다
+cp docker/env.example docker/.env                 # DB_PASSWORD 와 시간대를 적습니다
 docker compose -f docker/compose.yaml up -d --build
 docker compose -f docker/compose.yaml exec server cat /data/setup-code.txt
 ```
