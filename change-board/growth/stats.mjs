@@ -27,16 +27,8 @@ export function needPerVariant(baseline, lift) {
   return Math.ceil((Z * Math.sqrt(2 * mid * (1 - mid)) + POWER * Math.sqrt(p * (1 - p) + q * (1 - q))) ** 2 / lift ** 2)
 }
 
-/**
- * a · b = { seen: 본 사람, done: 마친 사람 } → { verdict, numbers, need }
- * verdict: unknown 아직 모름 · broken-split 나뉜 수가 이상함 · higher B 가 나음 · lower A 가 나음 · no-clear-difference 차이를 확인하지 못함
- * 아직 모를 때는 비율과 차이를 내지 않는다. 본 사람이 미리 이긴 쪽을 고르지 않게.
- */
-export function judge(a, b, { perVariant, minDays, days }) {
-  const numbers = { aSeen: a.seen, aDone: a.done, bSeen: b.seen, bDone: b.done, perVariant }
-  const need = { perVariant: Math.max(0, perVariant - Math.min(a.seen, b.seen)), days: Math.max(0, minDays - days) }
-  if (a.seen + b.seen >= 100 && splitP(a.seen, b.seen) < 0.001) return { verdict: 'broken-split', numbers, need: null }
-  if (need.perVariant || need.days) return { verdict: 'unknown', numbers, need }
+// 모두 채운 뒤의 견줌 — 비율 · 차이 · 차이의 범위와, 그 차이를 우연으로 보기 어려운지.
+function compare(a, b, numbers) {
   const pa = a.done / a.seen, pb = b.done / b.seen, diff = pb - pa
   const half = Z * Math.sqrt(pa * (1 - pa) / a.seen + pb * (1 - pb) / b.seen)
   const all = (a.done + b.done) / (a.seen + b.seen), spread = Math.sqrt(all * (1 - all) * (1 / a.seen + 1 / b.seen))
@@ -46,4 +38,30 @@ export function judge(a, b, { perVariant, minDays, days }) {
     numbers: { ...numbers, aRate: round(pa), bRate: round(pb), diff: round(diff), low: round(diff - half), high: round(diff + half) },
     need: null,
   }
+}
+
+/**
+ * 시험의 두 안. a · b = { seen: 본 사람, done: 마친 사람 } → { verdict, numbers, need }
+ * verdict: unknown 아직 모름 · broken-split 나뉜 수가 이상함 · higher B 가 나음 · lower A 가 나음 · no-clear-difference 차이를 확인하지 못함
+ * 아직 모를 때는 비율과 차이를 내지 않는다. 본 사람이 미리 이긴 쪽을 고르지 않게.
+ */
+export function judge(a, b, { perVariant, minDays, days }) {
+  const numbers = { aSeen: a.seen, aDone: a.done, bSeen: b.seen, bDone: b.done, perVariant }
+  const need = { perVariant: Math.max(0, perVariant - Math.min(a.seen, b.seen)), days: Math.max(0, minDays - days) }
+  if (a.seen + b.seen >= 100 && splitP(a.seen, b.seen) < 0.001) return { verdict: 'broken-split', numbers, need: null }
+  if (need.perVariant || need.days) return { verdict: 'unknown', numbers, need }
+  return compare(a, b, numbers)
+}
+
+/**
+ * 시험 없이 바꾼 것의 앞(before)과 뒤(after). 반반으로 나눈 것이 아니므로 나뉜 수는 보지 않는다.
+ * 앞의 기록은 더 모을 수 없다. 앞이 적은 만큼 뒤를 더 모으고, 앞이 필요한 수의 반도 안 되면 need 없이 unknown(견줄 수 없음)이다.
+ * 다른 이유로 달라졌을 수 있다는 말은 부르는 쪽이 늘 함께 보인다.
+ */
+export function judgeBeforeAfter(before, after, { perVariant, minDays, days }) {
+  const numbers = { aSeen: before.seen, aDone: before.done, bSeen: after.seen, bDone: after.done, perVariant }
+  const room = 2 / perVariant - 1 / before.seen
+  if (!(before.seen > 0) || room <= 0) return { verdict: 'unknown', numbers, need: null }
+  const need = { perVariant: Math.max(0, Math.ceil(1 / room) - after.seen), days: Math.max(0, minDays - days) }
+  return need.perVariant || need.days ? { verdict: 'unknown', numbers, need } : compare(before, after, numbers)
 }

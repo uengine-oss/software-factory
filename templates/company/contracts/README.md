@@ -75,7 +75,8 @@ node change-board/growth/growth.mjs report --app service --source practice      
 node change-board/growth/growth.mjs report --app service --since 2027-01-05 --full # 그날부터, 지도의 칸을 모두
 node change-board/growth/growth.mjs practice --app service --people 2400 --seed 7  # 연습용 기록 만들기(practice/ 에만)
 node change-board/growth/growth.mjs need --baseline 0.20 --lift 0.07               # 한 안에 필요한 사람 수
-node change-board/growth/growth.mjs judge --a 598,122 --b 606,164 --need 575 --days 14
+node change-board/growth/growth.mjs judge --a 598,122 --b 606,164 --need 575 --days 14            # 시험의 두 안
+node change-board/growth/growth.mjs judge --before 612,104 --after 41,9 --need 575 --days 3       # 시험 없이 바꾼 것의 앞뒤
 node change-board/growth/growth.mjs wipe --app service --source practice           # 그 기록을 모두 지움
 ```
 
@@ -93,6 +94,7 @@ node change-board/growth/growth.mjs wipe --app service --source practice        
 
 - 필요한 사람 수는 시험을 시작하기 전에 정합니다. 20%가 27%가 되는 차이를 알아보려면 한 안에 575명이 필요합니다.
 - 모두 채운 뒤 처음 읽은 결과로 한 번만 정하고 장부에 적습니다(`decided`). 그 뒤에는 그 결과를 보입니다.
+- 시험 없이 바꾼 것은 앞뒤를 견줍니다. 앞의 기록은 더 모을 수 없으므로 앞이 적은 만큼 뒤를 더 모읍니다. 앞이 필요한 수의 반도 안 되면 견줄 수 없습니다. 그사이 다른 이유로 달라졌을 수 있다고 늘 함께 적습니다.
 - 방문자가 100명이 되지 않는 자리와 온 곳은 항목으로 내지 않습니다.
 - 시작한 뒤에 목표나 필요한 수를 바꾸면 그 시험은 읽지 않습니다. 새 이름으로 다시 시작합니다.
 

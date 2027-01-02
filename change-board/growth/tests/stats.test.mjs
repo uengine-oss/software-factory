@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { judge, needPerVariant, splitP } from '../stats.mjs'
+import { judge, judgeBeforeAfter, needPerVariant, splitP } from '../stats.mjs'
 
 const rule = { perVariant: 575, minDays: 7, days: 14 }
 const group = (seen, done) => ({ seen, done })
@@ -38,4 +38,14 @@ test('나뉜 수가 반반에서 크게 벗어나면 읽지 않는다', () => {
   assert.equal(judge(group(900, 180), group(700, 210), rule).verdict, 'broken-split')
   assert.ok(splitP(598, 606) > 0.5)
   assert.ok(splitP(900, 700) < 0.001)
+})
+
+test('앞뒤를 견줄 때는 나뉜 수를 보지 않고, 앞이 적으면 뒤를 더 모은다', () => {
+  const early = judgeBeforeAfter(group(612, 104), group(41, 9), { ...rule, days: 3 })
+  assert.equal(early.verdict, 'unknown')
+  assert.deepEqual(early.need, { perVariant: 502, days: 4 })
+  assert.ok(!('bRate' in early.numbers))
+  assert.equal(judgeBeforeAfter(group(598, 122), group(2000, 540), rule).verdict, 'higher')
+  assert.deepEqual(judgeBeforeAfter(group(200, 40), group(5000, 1400), rule), { verdict: 'unknown', numbers: { aSeen: 200, aDone: 40, bSeen: 5000, bDone: 1400, perVariant: 575 }, need: null })
+  assert.equal(judgeBeforeAfter(group(0, 0), group(600, 100), rule).need, null)
 })

@@ -23,11 +23,11 @@ p { margin:0 } .soft { color:var(--ink-2) } .small { font-size:13.5px }
 section { background:var(--surface); border-radius:12px; padding:20px 22px; margin-top:16px }
 .verdict { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:20px 36px; align-items:center }
 .big { font-size:40px; font-weight:750; letter-spacing:-.03em; line-height:1.2; margin-top:10px } .big small { font-size:15px; font-weight:400; letter-spacing:0; color:var(--ink-2) }
-.chart { width:100%; height:auto; display:block; overflow:visible } .chart text { fill:var(--ink); font-size:14px } .chart .t { fill:var(--ink-2); font-size:13px }
+.chart { display:grid; gap:16px } .chart p { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px } .chart .bar { justify-content:flex-start; flex-wrap:nowrap; align-items:center; gap:10px; margin-top:5px } .chart i { height:20px; min-width:2px; border-radius:0 4px 4px 0 } .chart b { white-space:nowrap }
 .map { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:28px; margin-top:14px }
 .tabs { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px } .tabs button { font:inherit; font-size:14px; padding:6px 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer } .tabs [aria-pressed=true] { background:var(--ink); color:var(--surface); border-color:var(--ink) }
 .sheet { position:relative; background:var(--surface-2); border:1px solid var(--line); border-radius:8px; overflow:hidden }
-.sheet svg { display:block; width:100%; height:auto } .sheet .box { fill:var(--surface); stroke:var(--axis); stroke-width:.05 } .sheet text { fill:var(--ink); font-size:.8px; paint-order:stroke; stroke:var(--surface); stroke-width:.2px }
+.sheet svg { display:block; width:100%; height:auto } .sheet .box { fill:var(--surface); stroke:var(--axis); stroke-width:.05 } .sheet text { fill:var(--ink); paint-order:stroke; stroke:var(--surface); stroke-width:.2px }
 .read { min-height:22px; margin-top:6px }
 .bars { list-style:none; margin:10px 0 0; padding:0 } .bars li { padding:7px 0 } .bars div { display:flex; justify-content:space-between; gap:12px } .bars i { display:block; height:8px; border-radius:0 4px 4px 0; background:var(--blue); margin-top:4px; min-width:2px } .bars em { font-style:normal; color:var(--warn-ink); background:var(--warn-soft); border-radius:5px; padding:1px 6px; font-size:12.5px; white-space:nowrap }
 .drafts { display:grid; gap:2px; margin-top:14px } .draft { background:var(--surface-2); padding:16px 18px; display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:10px 28px } .draft:first-child { border-radius:10px 10px 0 0 } .draft:last-child { border-radius:0 0 10px 10px }
@@ -39,7 +39,6 @@ details { margin-top:12px } summary { cursor:pointer; color:var(--ink-2) }
 @media (max-width:760px) {
   .wrap { padding:16px 12px 40px } section { padding:16px 14px } .verdict,.map,.draft { grid-template-columns:minmax(0,1fr) } .map { gap:16px }
   .steps { grid-template-columns:1fr } .steps li { display:flex; justify-content:space-between; gap:12px; padding:9px 14px } .steps li:first-child { border-radius:12px 12px 0 0 } .steps li:last-child { border-radius:0 0 12px 12px } .steps span { text-align:right }
-  .sheet text { font-size:1.25px }
 }
 </style>
 </head>
@@ -60,24 +59,18 @@ const VERDICT = {
   higher: '새 화면(B)에서 더 많이 마쳤어요', lower: '지금 화면(A)에서 더 많이 마쳤어요', 'no-clear-difference': '두 화면의 차이를 확인하지 못했어요',
   unknown: '아직 모름', 'broken-split': '나뉜 수가 이상해서 읽지 않았어요',
 }
-const need = (n) => [n.perVariant ? `한 화면에 ${num(n.perVariant)}명` : '', n.days ? `${n.days}일` : ''].filter(Boolean).join(', ') + '이 더 필요해요.'
+const need = (n, each = '한 화면에 ') => [n.perVariant ? `${each}${num(n.perVariant)}명` : '', n.days ? `${n.days}일` : ''].filter(Boolean).join(', ') + '이 더 필요해요.'
 
 // 정하기 전에는 비율을 보이지 않고 얼마나 모였는지만 보인다. 미리 이긴 쪽을 고르지 않게.
 function chart(f, e) {
-  const n = f.numbers, known = n.aRate != null, W = 460
-  const top = known ? Math.max(.1, n.aRate, n.bRate) * 1.28 : n.perVariant
-  const rows = e.variants.map((v, i) => {
-    const seen = i ? n.bSeen : n.aSeen, done = i ? n.bDone : n.aDone, value = known ? (i ? n.bRate : n.aRate) : Math.min(seen, n.perVariant), y = 30 + i * 62
-    const w = Math.max(2, W * value / top), label = known ? pct(value) : `${num(seen)}명`
-    return [
-      sv('text', { x: 0, y: y - 9 }, `${v.id} ${v.label}`),
-      known ? null : sv('rect', { x: 0, y, width: W, height: 20, rx: 4, fill: 'var(--surface-3)' }),
-      sv('path', { d: `M0 ${y}h${w - Math.min(4, w)}q${Math.min(4, w)} 0 ${Math.min(4, w)} 4v12q0 4 ${-Math.min(4, w)} 4H0z`, fill: i ? 'var(--b)' : 'var(--a)' }, sv('title', {}, label)),
-      sv('text', { x: known ? w + 10 : Math.min(w + 10, W - 60), y: y + 15, 'font-weight': 600 }, label),
-      known ? sv('text', { class: 't', x: W, y: y - 9, 'text-anchor': 'end' }, `${num(seen)}명 가운데 ${num(done)}명`) : sv('text', { class: 't', x: W, y: y - 9, 'text-anchor': 'end' }, `${num(n.perVariant)}명까지`),
-    ]
-  })
-  return sv('svg', { class: 'chart', viewBox: `0 0 ${W} 116`, role: 'img', 'aria-label': known ? '두 화면에서 목표를 마친 사람의 비율' : '두 화면을 본 사람이 얼마나 모였나' }, rows.flat().filter(Boolean))
+  const n = f.numbers, known = n.aRate != null, top = known ? Math.max(n.aRate, n.bRate, .001) : n.perVariant
+  return el('div', { class: 'chart' }, e.variants.map((v, i) => {
+    const seen = i ? n.bSeen : n.aSeen, done = i ? n.bDone : n.aDone, value = known ? (i ? n.bRate : n.aRate) : Math.min(seen, n.perVariant)
+    return el('div', {}, [
+      el('p', {}, [el('span', {}, `${v.id} ${v.label}`), el('span', { class: 'soft' }, known ? `${num(seen)}명 가운데 ${num(done)}명` : `${num(n.perVariant)}명까지 모아요`)]),
+      el('p', { class: known ? 'bar' : 'bar track' }, [el('i', { style: `width:${(value / top * 82).toFixed(1)}%;background:var(--${i ? 'b' : 'a'})` }), el('b', {}, known ? pct(value) : `${num(seen)}명`)]),
+    ])
+  }))
 }
 
 function experiments() {
@@ -101,6 +94,17 @@ function maps() {
   const name = Object.fromEntries(page.elements.map((e) => [e.id, e.label]))
   const half = Math.max(8, ...Object.values(m.boxes).flatMap((b) => [-b[0], b[0] + b[2]]), ...[...m.moves, ...m.clicks].flatMap((c) => [-c[0], c[0] + 1]))
   const TABS = [['moves', '마우스가 움직인 자리', '번'], ['clicks', '누른 자리', '번'], ['reached', '어디까지 보았나', '명']]
+  // 이름끼리 겹치지 않게 — 상자 안, 위, 아래 가운데 비어 있는 첫 자리에 놓는다
+  const labels = () => {
+    const size = matchMedia('(max-width:760px)').matches ? 1.25 : .82, taken = []
+    return Object.entries(m.boxes).sort((a, b) => a[1][1] - b[1][1] || a[1][0] - b[1][0]).map(([id, b]) => {
+      const w = name[id].length * size * .95, x = Math.min(b[0] + .3, half - w)
+      const spots = [b[1] + size * 1.2, b[1] - .35, b[1] + b[3] + size * 1.1, b[1] - .5 - size * 1.3]
+      const y = spots.find((v) => !taken.some((t) => x < t.x + t.w && t.x < x + w && Math.abs(v - t.y) < size * 1.15)) ?? spots[0]
+      taken.push({ x, y, w })
+      return sv('text', { x, y, 'font-size': size, 'pointer-events': 'none' }, name[id])
+    })
+  }
   const draw = (kind) => {
     const unit = TABS.find((t) => t[0] === kind)[2]
     const cells = kind === 'reached' ? m.reached.map((v, i) => [-half, i * m.rows / 10, v, half * 2, m.rows / 10]) : m[kind].map(([c, r, v]) => [c, r, v, 1, 1])
@@ -108,7 +112,7 @@ function maps() {
     const svg = sv('svg', { viewBox: `${-half} 0 ${half * 2} ${m.rows}`, role: 'img', 'aria-label': `${page.label} — ${TABS.find((t) => t[0] === kind)[1]}` }, [
       ...Object.values(m.boxes).map((b) => sv('rect', { class: 'box', x: b[0], y: b[1], width: b[2], height: b[3], rx: .2 })),
       ...cells.map(([c, r, v, w, h]) => { const q = sv('rect', { x: c, y: r, width: w, height: h, fill: `rgba(var(--heat),${(kind === 'reached' ? .55 * v / max : .12 + .78 * Math.sqrt(v / max)).toFixed(3)})` }); q.addEventListener('pointerenter', () => { readout.textContent = kind === 'reached' ? `이 높이까지 본 사람 ${num(v)}명 (${pct(v / m.visitors)})` : `이 칸 ${num(v)}${unit}` }); return q }),
-      ...Object.entries(m.boxes).map(([id, b]) => sv('text', { x: b[0] + .3, y: b[1] + 1, 'pointer-events': 'none' }, name[id])),
+      ...labels(),
     ])
     show.replaceChildren(el('div', { class: 'sheet' }, svg))
     for (const b of bar.children) b.setAttribute('aria-pressed', b.dataset.kind === kind)
@@ -127,6 +131,7 @@ function maps() {
 const evidence = (e) => R.findings.find((f) => f.id === e.finding)?.text ?? '근거를 찾을 수 없어요'
 const STATE = { draft: '초안', asked: '답을 기다려요', accepted: '받아들임', declined: '하지 않음' }
 function drafts() {
+  if (!D.proposals.length) return el('section', {}, [el('h2', {}, '다음에 할 일의 초안'), el('p', { class: 'soft' }, '아직 없어요. 읽은 결과로 말할 수 있는 것이 생기면 여기에 나와요.')])
   return el('section', {}, [
     el('h2', {}, '다음에 할 일의 초안'),
     el('p', { class: 'soft' }, '받아들이기 전에는 아무 일도 시작하지 않아요. 대시보드의 「승인 요청」에서 정해 주세요.'),
@@ -143,8 +148,8 @@ function again() {
   return el('section', {}, [el('h2', {}, '앞서 바꾼 것을 다시 재기'), el('div', { class: 'scroll' }, el('table', {}, [
     el('thead', {}, el('tr', {}, ['바꾼 것', '전', '후', '결과'].map((t) => el('th', { scope: 'col' }, t)))),
     el('tbody', {}, D.compare.map((c) => el('tr', {}, [
-      el('th', { scope: 'row' }, c.title), el('td', {}, `${pct(c.before.done / c.before.seen)} (${num(c.before.seen)}명)`), el('td', {}, c.need ? `${num(c.after.seen)}명 모임` : `${pct(c.after.done / c.after.seen)} (${num(c.after.seen)}명)`),
-      el('td', {}, [el('b', {}, VERDICT[c.verdict]), c.need ? el('div', { class: 'soft small' }, need(c.need)) : null, c.how === 'before-after' ? el('div', { class: 'soft small' }, '앞뒤를 견준 것이라 다른 이유로 달라졌을 수도 있어요.') : null])])))])),
+      el('th', { scope: 'row' }, c.title), el('td', {}, `${pct(c.before.done / c.before.seen)} (${num(c.before.seen)}명)`), el('td', {}, c.verdict === 'unknown' ? `${num(c.after.seen)}명 모임` : `${pct(c.after.done / c.after.seen)} (${num(c.after.seen)}명)`),
+      el('td', {}, [el('b', {}, VERDICT[c.verdict]), c.need ? el('div', { class: 'soft small' }, need(c.need, '바꾼 화면을 본 사람 ')) : c.verdict === 'unknown' ? el('div', { class: 'soft small' }, '바꾸기 전의 기록이 적어서 견줄 수 없어요.') : null, c.how === 'before-after' ? el('div', { class: 'soft small' }, '앞뒤를 견준 것이라 다른 이유로 달라졌을 수도 있어요.') : null])])))])),
   ])
 }
 

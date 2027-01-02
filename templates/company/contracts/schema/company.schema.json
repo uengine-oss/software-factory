@@ -31,7 +31,7 @@
               "type": "object",
               "additionalProperties": false,
               "required": ["tool", "min"],
-              "properties": {"tool": {"enum": ["java", "node"]}, "min": {"type": "integer", "minimum": 1}}
+              "properties": {"tool": {"enum": ["java", "node"]}, "min": {"type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "이 판 이상. 예 17 · 20.19"}}
             }
           },
           "prepare": {"$ref": "#/$defs/command"},
