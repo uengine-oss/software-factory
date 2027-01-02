@@ -76,7 +76,7 @@
     {"id": "site-home", "label": "홈페이지 첫 화면", "post": null, "visitors": 1106, "done": 128},
     {"id": "site-product", "label": "제품 소개", "post": null, "visitors": 402, "done": 52},
     {"id": "site-blog", "label": "블로그", "post": 3, "visitors": 241, "done": 41},
-    {"id": "desktop", "label": "물당번 수첩", "post": null, "visitors": 96, "done": 19},
+    {"id": "server", "label": "물당번 기업용", "post": null, "visitors": 96, "done": 19},
     {"id": "other", "label": "그 밖", "post": null, "visitors": 586, "done": 47}
   ],
   "pages": [
@@ -87,7 +87,7 @@
       "elements": [
         {"id": "home-start", "label": "무료로 시작하기", "clickable": true, "visitors": 1142, "clicks": 1204, "moves": 15075},
         {"id": "home-roster", "label": "보기로 보여 준 당번표", "clickable": false, "visitors": 742, "clicks": 1311, "moves": 169368},
-        {"id": "home-import", "label": "수첩에서 가져오기", "clickable": true, "visitors": 171, "clicks": 188, "moves": 2987},
+        {"id": "home-import", "label": "파일에서 가져오기", "clickable": true, "visitors": 171, "clicks": 188, "moves": 2987},
         {"id": "home-start-end", "label": "아래쪽 시작하기", "clickable": true, "visitors": 133, "clicks": 141, "moves": 2959},
         {"id": "home-steps", "label": "쓰는 차례", "clickable": false, "visitors": 38, "clicks": 41, "moves": 37693}
       ],

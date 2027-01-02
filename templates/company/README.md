@@ -4,8 +4,8 @@
 
 | 폴더 | 무엇 | 켜면 생기는 저장소 | 약칭 |
 |---|---|---|---|
-| `desktop/` | 물당번 수첩 — 혼자 쓰는 설치형 제품(Java) | `company/desktop` | `sample-desktop` |
-| `service/` | 물당번 함께 — 여럿이 쓰는 온라인 서비스(Node.js) | `company/service` | `sample-service` |
+| `server/` | 물당번 기업용 — 회사가 자기 서버에 설치하는 제품(Java · Spring Boot). 부서와 역할, 작업 지시와 승인, 감사 기록, 현황, REST API | `company/server` | `sample-server` |
+| `service/` | 물당번 함께 — 작은 모둠이 가입해서 바로 쓰는 온라인 서비스(Node.js) | `company/service` | `sample-service` |
 | `site/` | 두잎상회 홈페이지 — 두 제품의 소개 · 블로그 · 변경 소식 · 튜토리얼(Vue 3) | `company/site` | `sample-site` |
 | `contracts/` | 셋과 공장이 함께 쓰는 자료의 꼴 · 예시 · 검사기 | 만들지 않음 | |
 
@@ -20,4 +20,4 @@ bash install/setup.sh company open     # 서비스 · 웹사이트 · 수집기�
 bash install/setup.sh company off      # 보드에서 빼고 멈춤(폴더는 지우지 않음)
 ```
 
-세 제품은 화분 목록 파일 `plants.csv` 로 이어집니다. 수첩에서 내보낸 파일을 「함께」가 가져오고, 「함께」에서 내려받은 파일을 수첩이 엽니다.
+두 제품은 화분 목록 파일 `plants.csv` 로 이어집니다. 「함께」로 시작한 모둠이 회사 전체로 커지면 목록을 내려받아 「기업용」의 부서로 가져오고, 거꾸로 「기업용」의 부서 하나를 「함께」로 옮길 수도 있습니다. 웹사이트는 두 제품을 소개합니다.

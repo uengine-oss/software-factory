@@ -1,30 +1,40 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "release/1 — 설치형 제품의 새 판 하나",
-  "description": "desktop 의 dist/<판>/release.json. 웹사이트의 내려받기 쪽은 이 꼴을 모은 data/releases.json 을 읽는다. 새 판을 공개하는 일은 사람이 한다.",
+  "description": "server 의 dist/<판>/release.json. 웹사이트의 내려받기 쪽은 이 꼴을 모은 data/releases.json 을 읽는다. 새 판을 공개하는 일은 사람이 한다.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["v", "version", "date", "notes", "files"],
+  "required": ["v", "version", "date", "notes", "needs", "files"],
   "properties": {
     "v": {"const": "release/1"},
     "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
     "date": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
     "notes": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"type": "string", "maxLength": 200}},
-    "files": {
+    "needs": {
       "type": "array",
       "minItems": 1,
-      "maxItems": 10,
+      "maxItems": 5,
+      "description": "설치할 서버에 미리 있어야 하는 것",
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["os", "kind", "name", "bytes", "sha256", "signed"],
+        "required": ["tool", "min"],
+        "properties": {"tool": {"enum": ["java", "postgresql"]}, "min": {"type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "이 판 이상"}}
+      }
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "description": "설치 묶음. 실행 파일(jar) · 시작 스크립트 · systemd 설정 · 설정 예시가 한 파일에 들어 있고, 운영체제마다 나누지 않는다",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "bytes", "sha256"],
         "properties": {
-          "os": {"enum": ["mac", "windows", "linux"]},
-          "kind": {"enum": ["installer", "zip"]},
-          "name": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$"},
+          "name": {"type": "string", "pattern": "^[A-Za-z0-9._-]+\\.(zip|tar\\.gz)$"},
           "bytes": {"type": "integer", "minimum": 1},
-          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
-          "signed": {"type": "boolean", "description": "서명하지 않은 파일이면 내려받기 쪽이 여는 법을 함께 보인다"}
+          "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "description": "받은 파일이 그대로인지 확인하는 값"}
         }
       }
     }

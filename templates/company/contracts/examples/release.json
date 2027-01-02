@@ -2,15 +2,13 @@
   "v": "release/1",
   "version": "1.1.0",
   "date": "2026-12-22",
-  "notes": ["적어 둔 화분을 파일로 내보낼 수 있어요."],
+  "notes": ["부서의 화분 목록을 plants.csv 로 내보낼 수 있어요."],
+  "needs": [{"tool": "java", "min": "17"}, {"tool": "postgresql", "min": "15"}],
   "files": [
     {
-      "os": "mac",
-      "kind": "installer",
-      "name": "muldangbeon-1.1.0.dmg",
+      "name": "muldangbeon-server-1.1.0.zip",
       "bytes": 48211034,
-      "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-      "signed": false
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
     }
   ]
 }

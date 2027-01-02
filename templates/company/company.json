@@ -5,16 +5,17 @@
   "notice": "두잎상회와 물당번은 배우기 위해 지어낸 회사와 제품이에요.",
   "projects": [
     {
-      "id": "desktop",
-      "short": "sample-desktop",
-      "dir": "desktop",
-      "title": "물당번 수첩",
-      "kind": "설치형 제품(Java)",
+      "id": "server",
+      "short": "sample-server",
+      "dir": "server",
+      "title": "물당번 기업용",
+      "kind": "설치형 제품(Java · Spring Boot)",
       "promote": true,
       "needs": [{"tool": "java", "min": "17"}],
       "test": ["mvnw", "-q", "test"],
-      "start": ["mvnw", "-q", "compile", "exec:java"],
-      "release": ["java", "tools/Release.java"]
+      "start": ["mvnw", "-q", "spring-boot:run"],
+      "release": ["java", "tools/Release.java"],
+      "port": 4320
     },
     {
       "id": "service",
