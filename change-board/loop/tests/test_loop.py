@@ -338,6 +338,18 @@ class ProposalTests(AfterReading):
             self.loop("accepted", pid, ok=False)
         self.assertEqual((len(self.ledger("declined")), self.ledger("accepted")), (2, []))
 
+    def test_an_opened_page_follows_the_next_steps(self):
+        page = self.at(".change-board/loop/result.html")
+        pid = self.draft("apply")
+        self.loop("ask", pid)
+        self.assertFalse(os.path.exists(page))                                     # 열어 보지 않았으면 만들지 않는다
+        self.loop("page")
+        self.answer(list(self.asks())[0], "승인")
+        self.loop("accepted", pid)
+        with open(page, encoding="utf-8") as f:
+            d = json.loads(f.read().split('id="data">')[1].split("</script>")[0])
+        self.assertEqual(d["steps"][3]["text"], "승인 1건")
+
     def test_page_holds_everything_in_one_file(self):
         pid = self.draft("explore", why="</script><script>alert(1)</script> 눌러 본 사람이 많아요.")
         self.loop("ask", pid)

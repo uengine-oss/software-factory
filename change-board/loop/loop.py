@@ -42,6 +42,7 @@ from changeboard.core import iso, to_epoch  # noqa: E402
 from changeboard.sheet import load_json, save_json  # noqa: E402
 
 HOME = os.path.join(ROOT, ".change-board", "loop")
+PAGE = os.path.join(HOME, "result.html")
 GROWTH = os.path.join(BOARD, "growth", "growth.mjs")
 PRACTICE_HEAD = "(연습용 기록을 근거로 한 요청)"
 SOURCE_KO = {"real": "실제 기록", "practice": "연습용 기록"}
@@ -591,7 +592,8 @@ def posts(ref):
     return ["%s %d편" % (ko, kinds.count(k)) for k, ko in (("news", "소식"), ("blog", "글"), ("product", "소개"), ("shorts-script", "쇼츠 대본")) if k in kinds] or ["글 1건"]
 
 
-def page(show=False):
+def draw():
+    """결과 화면을 지금 상태로 쓰고 그 자리를 돌려준다."""
     read_ones = lines("reported")
     r = report(read_ones[-1]["ref"], full=True) if read_ones else None
     if not r:
@@ -607,9 +609,13 @@ def page(show=False):
             "decided": {x["ref"]: x["at"][:10] for x in lines("decided", source=r["source"])}}
     with open(os.path.join(HERE, "page.html"), encoding="utf-8") as f:
         html = f.read().replace("/*LOOP_DATA*/", json.dumps(data, ensure_ascii=False).replace("<", "\\u003c"), 1)
-    path = os.path.join(HOME, "result.html")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
+    with open(PAGE, "w", encoding="utf-8", newline="\n") as f:
         f.write(html)
+    return PAGE
+
+
+def page(show=False):
+    path = draw()
     print("결과 화면: " + path)
     if show:
         webbrowser.open("file://" + path)
@@ -676,6 +682,11 @@ def main(argv=None):
                 page(a.open)
             else:
                 status()
+            if a.cmd in ("read", "ask", "accepted", "compare") and os.path.exists(PAGE):          # 열어 본 화면이 앞 단계에 머물지 않게
+                try:
+                    draw()
+                except Stop:                                                                     # 할 일은 이미 끝났다
+                    pass
     except Stop as e:
         print(str(e), file=sys.stderr)
         return 1
