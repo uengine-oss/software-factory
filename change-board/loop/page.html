@@ -12,7 +12,7 @@
 body { margin:0; background:var(--page); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; word-break:keep-all }
 a { color:var(--blue-ink); text-underline-offset:3px } :focus-visible { outline:2px solid var(--blue); outline-offset:2px; border-radius:6px }
 .wrap { max-width:1120px; margin:0 auto; padding:24px 20px 56px }
-h1 { margin:0; font-size:26px; line-height:1.3; letter-spacing:-.02em } h2 { margin:0 0 4px; font-size:19px; line-height:1.4; letter-spacing:-.015em } h3 { margin:0; font-size:17px; line-height:1.45; letter-spacing:-.01em }
+h1 { margin:0; font-size:26px; line-height:1.3; letter-spacing:-.02em } h2 { margin:0 0 4px; font-size:19px; line-height:1.4; letter-spacing:-.015em } h3 { margin:0; font-size:17px; line-height:1.45; letter-spacing:-.01em } h3 small { font-size:13.5px; font-weight:400 }
 p { margin:0 } .soft { color:var(--ink-2) } .small { font-size:13.5px }
 .head { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline; justify-content:space-between }
 .practice { margin:14px 0 0; padding:10px 14px; border-radius:10px; background:var(--warn-soft); color:var(--warn-ink); font-weight:600 }
@@ -32,7 +32,6 @@ section { background:var(--surface); border-radius:12px; padding:20px 22px; marg
 .bars { list-style:none; margin:10px 0 0; padding:0 } .bars li { padding:7px 0 } .bars div { display:flex; justify-content:space-between; gap:12px } .bars i { display:block; height:8px; border-radius:0 4px 4px 0; background:var(--blue); margin-top:4px; min-width:2px } .bars em { font-style:normal; color:var(--warn-ink); background:var(--warn-soft); border-radius:5px; padding:1px 6px; font-size:12.5px; white-space:nowrap }
 .drafts { display:grid; gap:2px; margin-top:14px } .draft { background:var(--surface-2); padding:16px 18px; display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:10px 28px } .draft:first-child { border-radius:10px 10px 0 0 } .draft:last-child { border-radius:0 0 10px 10px }
 .draft p { margin-top:6px } .draft ul { margin:4px 0 0; padding-left:18px } .draft .kind { font-size:13.5px; color:var(--ink-2) } .draft dt { font-weight:600; margin-top:8px } .draft dt:first-child { margin-top:0 } .draft dd { margin:0; color:var(--ink-2) } .draft dl { margin:0; font-size:14px }
-.go { display:inline-block; margin-top:14px; padding:9px 16px; border-radius:8px; background:var(--blue-ink); color:#fff; text-decoration:none; font-weight:600 } @media (prefers-color-scheme:dark) { .go { color:#0b0b0b } }
 table { width:100%; border-collapse:collapse; margin-top:10px; font-variant-numeric:tabular-nums } th,td { text-align:left; padding:8px 10px 8px 0; border-bottom:1px solid var(--line); vertical-align:top } thead th { font-size:13.5px; font-weight:500; color:var(--ink-2) } .n { text-align:right } .scroll { overflow-x:auto }
 details { margin-top:12px } summary { cursor:pointer; color:var(--ink-2) }
 .limits { margin:8px 0 0; padding-left:18px; color:var(--ink-2) }
@@ -125,8 +124,8 @@ function maps() {
   return el('section', {}, [
     el('h2', {}, `${page.label}에서 무엇을 보고 눌렀나`),
     el('p', { class: 'soft' }, `${m.width === 'phone' ? '휴대폰으로' : '넓은 화면으로'} 본 ${num(m.visitors)}명의 기록이에요. 왜 눌렀는지는 이 기록으로 알 수 없어요.`), bar,
-    el('div', { class: 'map' }, [el('div', {}, [show, readout]), el('div', {}, [el('h3', {}, '누른 사람 수'), el('ul', { class: 'bars' }, top.map((e) => el('li', {}, [
-      el('div', {}, [el('span', {}, [e.label, ' ', e.clickable ? null : el('em', {}, '눌러도 반응 없음')]), el('b', {}, `${num(e.visitors)}명`)]), el('i', { style: `width:${(e.visitors / most * 100).toFixed(1)}%` })])))])]),
+    el('div', { class: 'map' }, [el('div', {}, [show, readout]), el('div', {}, [el('h3', {}, ['누른 사람 수 ', el('small', { class: 'soft' }, '모든 화면을 합해')]), el('ul', { class: 'bars' }, top.map((e) => el('li', {}, [
+      el('div', {}, [el('span', {}, [e.label, ' ', e.clickable ? null : el('em', {}, '눌러도 반응 없음')]), el('b', {}, `${num(e.visitors)}명`)]), e.visitors ? el('i', { style: `width:${(e.visitors / most * 100).toFixed(1)}%` }) : null])))])]),
   ])
 }
 
@@ -140,7 +139,6 @@ function drafts() {
       el('div', {}, [el('span', { class: 'kind' }, `${p.kind === 'promotion' ? '홍보 전략' : p.basis === 'apply' ? '적용하기' : '더 알아보기'} · ${STATE[p.state]}${p.ask ? ' ' + p.ask : ''}`), el('h3', {}, p.title), el('p', {}, p.why)]),
       el('dl', {}, [el('dt', {}, '근거'), ...p.facts.map((text) => el('dd', {}, text)), el('dt', {}, '아직 모르는 것'), ...p.unknowns.map((u) => el('dd', {}, u))]),
     ]))),
-    D.dashboard ? el('a', { class: 'go', href: D.dashboard }, '대시보드에서 정하기') : null,
   ])
 }
 
