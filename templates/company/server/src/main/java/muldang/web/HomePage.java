@@ -61,7 +61,7 @@ class HomePage {
     @PostMapping("/work/issue-due")
     String issueAllDue(@Me Actor me, @RequestParam(required = false) Long department, RedirectAttributes flash) {
         int count = desk.issueAllDue(me, department);
-        flash.addFlashAttribute("done", count == 0 ? "지시할 것이 없습니다. 담당을 먼저 정해 주세요." : count + "건을 지시했습니다.");
+        flash.addFlashAttribute("done", count == 0 ? "지시할 일에 담당자가 정해져 있지 않습니다. 담당자를 먼저 정해 주세요." : count + "건을 지시했습니다.");
         return "redirect:/";
     }
 

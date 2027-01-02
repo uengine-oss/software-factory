@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** 로그인 · 첫 설정 · 내 암호와 API 열쇠. */
+/** 로그인 · 첫 설정 · 내 비밀번호와 API 키. */
 @Controller
 class MyPages {
     private final FirstSetup setup;
@@ -39,7 +39,7 @@ class MyPages {
         @NotNull(message = "아이디를 적어 주세요.")
         @Pattern(regexp = "[a-z0-9._-]{3,40}", message = "아이디는 영문 소문자 · 숫자 · . _ - 로 3~40자입니다.") String loginId,
         @NotBlank(message = "이름을 적어 주세요.") @Size(max = 40, message = "이름은 40자까지입니다.") String name,
-        @NotNull(message = "암호를 적어 주세요.") String password,
+        @NotNull(message = "비밀번호를 적어 주세요.") String password,
         String again) {
     }
 
@@ -57,7 +57,7 @@ class MyPages {
     String createAdmin(@Valid FirstAdmin admin, RedirectAttributes flash) throws IOException {
         same(admin.password(), admin.again());
         setup.createAdmin(admin.code(), admin.loginId(), admin.name(), admin.password());
-        flash.addFlashAttribute("done", "첫 관리자를 정했습니다. 로그인해 주세요.");
+        flash.addFlashAttribute("done", "첫 관리자를 만들었습니다. 로그인해 주세요.");
         return "redirect:/login";
     }
 
@@ -82,7 +82,7 @@ class MyPages {
             flash.addFlashAttribute("problem", e.getMessage());
             return "redirect:/me/password";
         }
-        // 다른 곳에 열려 있던 것까지 모두 끊고 새 암호로 다시 들어오게 한다
+        // 다른 곳에 열려 있던 것까지 모두 끊고 새 비밀번호로 다시 들어오게 한다
         request.logout();
         return "redirect:/login?changed";
     }
@@ -90,7 +90,7 @@ class MyPages {
     @PostMapping("/me/tokens")
     String createToken(@Me Actor me, @RequestParam String name, RedirectAttributes flash) {
         if (name.isBlank() || name.length() > 40) {
-            throw new Refused("어디에 쓸 열쇠인지 40자 안으로 적어 주세요.");
+            throw new Refused("사용할 프로그램 이름을 1~40자로 입력해 주세요.");
         }
         flash.addFlashAttribute("newKey", tokens.create(me, name));
         return "redirect:/me";
@@ -99,13 +99,13 @@ class MyPages {
     @PostMapping("/me/tokens/{id}/delete")
     String deleteToken(@Me Actor me, @PathVariable long id, RedirectAttributes flash) {
         tokens.delete(me, id);
-        flash.addFlashAttribute("done", "열쇠를 지웠습니다.");
+        flash.addFlashAttribute("done", "API 키를 지웠습니다. 이 키를 쓰던 프로그램은 이제 이 키로 물당번을 사용할 수 없습니다.");
         return "redirect:/me";
     }
 
     private static void same(String password, String again) {
         if (!password.equals(again)) {
-            throw new Refused("두 번 적은 암호가 서로 다릅니다.");
+            throw new Refused("두 번 입력한 비밀번호가 서로 다릅니다. 같은 비밀번호를 입력해 주세요.");
         }
     }
 }

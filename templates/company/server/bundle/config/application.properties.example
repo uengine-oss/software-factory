@@ -1,4 +1,4 @@
-# 이 파일을 application.properties 로 복사해 고칩니다. 암호가 들어가므로 물당번 계정만 읽게 합니다.
+# 이 파일을 application.properties 로 복사해 고칩니다. 비밀번호가 들어가므로 물당번 계정만 읽게 합니다.
 
 # ---- 데이터베이스(PostgreSQL 15 이상) ----
 spring.datasource.url=jdbc:postgresql://127.0.0.1:5432/muldang

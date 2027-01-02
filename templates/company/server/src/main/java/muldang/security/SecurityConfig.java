@@ -18,7 +18,7 @@ import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy;
 
 /**
- * 문을 지키는 곳. 길은 둘이다: 다른 프로그램은 열쇠로 /api/v1 을, 사람은 로그인해서 화면을 쓴다.
+ * 문을 지키는 곳. 길은 둘이다: 다른 프로그램은 API 키로 /api/v1 을, 사람은 로그인해서 화면을 쓴다.
  * 여기서는 들어올 수 있는지만 보고, 무엇을 할 수 있는지는 rule.Actor 와 rule.WorkOrder 가 정한다.
  */
 @Configuration

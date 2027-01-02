@@ -35,7 +35,7 @@ class OrganizationPages {
         @NotBlank(message = "이름을 적어 주세요.") @Size(max = 40, message = "이름은 40자까지입니다.") String name,
         @NotNull(message = "역할을 골라 주세요.") Role role,
         Long department,
-        @NotNull(message = "처음 암호를 적어 주세요.") String password) {
+        @NotNull(message = "첫 로그인 비밀번호를 적어 주세요.") String password) {
     }
 
     @GetMapping("/org")
@@ -79,20 +79,20 @@ class OrganizationPages {
     @PostMapping("/people")
     String addMember(@Me Actor me, @Valid NewMember member, RedirectAttributes flash) {
         organization.addMember(me, member.loginId(), member.name(), member.role(), member.department(), member.password());
-        return done(flash, "「" + member.loginId() + "」 사용자를 더했습니다. 처음 들어올 때 암호를 바꾸게 됩니다.", "/people");
+        return done(flash, "「" + member.loginId() + "」 사용자를 더했습니다. 사용자는 처음 로그인할 때 비밀번호를 바꿔야 합니다.", "/people");
     }
 
     @PostMapping("/people/{id}/place")
     String place(@Me Actor me, @PathVariable long id, @RequestParam Role role, @RequestParam(required = false) Long department,
                  @RequestParam(defaultValue = "false") boolean active, RedirectAttributes flash) {
         organization.placeMember(me, id, role, department, active);
-        return done(flash, "권한을 바꿨습니다. 그 사람은 다시 로그인합니다.", "/people");
+        return done(flash, "역할 · 부서 · 로그인 허용 여부를 바꿨습니다. 해당 사용자는 자동으로 로그아웃되어 다시 로그인해야 합니다.", "/people");
     }
 
     @PostMapping("/people/{id}/password")
     String resetPassword(@Me Actor me, @PathVariable long id, @RequestParam String password, RedirectAttributes flash) {
         organization.resetPassword(me, id, password);
-        return done(flash, "암호를 다시 정했습니다. 처음 들어올 때 바꾸게 됩니다.", "/people");
+        return done(flash, "비밀번호를 다시 정했습니다. 사용자는 다음에 로그인할 때 비밀번호를 바꿔야 합니다.", "/people");
     }
 
     private static String done(RedirectAttributes flash, String words, String path) {

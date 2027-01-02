@@ -84,7 +84,7 @@ public class PlantBook {
     public void retire(Actor by, long id) {
         Plant plant = managed(by, id);
         if (plans.ofPlant(id).stream().anyMatch(p -> p.openWorkId() != null)) {
-            throw new Refused("끝나지 않은 작업이 있습니다. 먼저 끝내거나 취소해 주세요.");
+            throw new Refused("진행 중인 작업이 있습니다. 먼저 끝내거나 취소해 주세요.");
         }
         plant.retire();
         audit.write(by, "화분 치움", plant.getName(), where(plant));

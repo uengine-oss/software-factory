@@ -1,4 +1,4 @@
--- 배울 때만 넣는 본보기 자료. 이름은 모두 지어냈다. 암호는 Sample 이 무작위로 정해 넣는다.
+-- 배울 때만 넣는 연습용 자료. 이름은 모두 지어냈다. 비밀번호는 Sample 이 무작위로 정해 넣는다.
 insert into departments (name) values ('총무팀'), ('시설팀'), ('연구소');
 insert into buildings (name) values ('본관'), ('별관'), ('온실');
 

@@ -14,7 +14,7 @@
   <nav aria-label="메뉴">
     <a th:href="@{/}" th:aria-current="${menu == 'home'} ? 'page'">현황판</a>
     <a th:href="@{/work}" th:aria-current="${menu == 'work'} ? 'page'" th:text="${boss} ? '작업 지시' : '내 작업'">작업 지시</a>
-    <a th:if="${boss}" th:href="@{/approvals}" th:aria-current="${menu == 'approvals'} ? 'page'">승인<span class="count" th:if="${waiting > 0}" th:text="${waiting}">0</span></a>
+    <a th:if="${boss}" th:href="@{/approvals}" th:aria-current="${menu == 'approvals'} ? 'page'">승인 대기<span class="count" th:if="${waiting > 0}" th:text="${waiting}">0</span></a>
     <a th:href="@{/plants}" th:aria-current="${menu == 'plants'} ? 'page'">화분</a>
     <a th:if="${boss}" th:href="@{/report}" th:aria-current="${menu == 'report'} ? 'page'">기간별 현황</a>
     <th:block th:if="${me.admin}">

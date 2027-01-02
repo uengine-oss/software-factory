@@ -95,7 +95,7 @@ public class Organization {
         return members.workersOf(by.scope(department));
     }
 
-    /** 처음 암호는 관리자가 정해 알려 주고, 본인이 처음 들어올 때 바꾼다. */
+    /** 처음 비밀번호는 관리자가 정해 알려 주고, 본인이 처음 들어올 때 바꾼다. */
     public Member addMember(Actor by, String loginId, String name, Role role, Long departmentId, String firstPassword) {
         by.mustBeAdmin();
         if (members.findByLoginId(loginId).isPresent()) {
@@ -112,14 +112,14 @@ public class Organization {
         Member member = members.findById(id).orElseThrow(NotVisible::new);
         if (member.getRole() == Role.ADMIN && member.isActive() && (role != Role.ADMIN || !active)
             && members.countByRoleAndActiveTrue(Role.ADMIN) == 1) {
-            throw new Refused("마지막 관리자입니다. 다른 관리자를 먼저 정해 주세요.");
+            throw new Refused("관리자가 한 명도 남지 않아 바꿀 수 없습니다. 다른 관리자를 먼저 정해 주세요.");
         }
         Department next = departmentFor(role, departmentId);
         boolean leaves = !active || !member.actor().belongsTo(next == null ? null : next.getId());
         if (leaves) {
             long open = work.openWorkOf(id);
             if (open > 0) {
-                throw new Refused("맡은 작업 " + open + "건이 끝나지 않았습니다. 먼저 끝내거나 취소해 주세요.");
+                throw new Refused("진행 중인 작업이 " + open + "건 있어 부서를 바꾸거나 로그인 허용을 해제할 수 없습니다. 먼저 작업을 완료하거나 취소해야 합니다.");
             }
             work.forget(id);
         }
@@ -132,19 +132,19 @@ public class Organization {
         by.mustBeAdmin();
         Member member = members.findById(id).orElseThrow(NotVisible::new);
         member.changePassword(passwords.encode(Password.checked(firstPassword, member.getLoginId())), true);
-        audit.write(by, "암호 다시 정함", member.getLoginId(), "");
+        audit.write(by, "비밀번호 다시 정함", member.getLoginId(), "");
     }
 
     public void changeOwnPassword(Actor by, String now, String next) {
         Member member = members.findById(by.id()).orElseThrow(NotVisible::new);
         if (!passwords.matches(now, member.getPasswordHash())) {
-            throw new Refused("지금 암호가 맞지 않습니다.");
+            throw new Refused("현재 비밀번호가 맞지 않습니다. 다시 확인해 주세요.");
         }
         if (now.equals(next)) {
-            throw new Refused("지금과 다른 암호로 정해 주세요.");
+            throw new Refused("지금과 다른 비밀번호로 정해 주세요.");
         }
         member.changePassword(passwords.encode(Password.checked(next, member.getLoginId())), false);
-        audit.write(by, "자기 암호 바꿈", member.getLoginId(), "");
+        audit.write(by, "자기 비밀번호 바꿈", member.getLoginId(), "");
     }
 
     private Department departmentFor(Role role, Long id) {
@@ -159,6 +159,6 @@ public class Organization {
 
     private static String placeOf(Member member) {
         return member.getRole().title() + (member.getDepartment() == null ? "" : " · " + member.getDepartment().getName())
-            + (member.isActive() ? "" : " · 쓰지 않음");
+            + (member.isActive() ? "" : " · 로그인 허용 안 함");
     }
 }

@@ -3,7 +3,7 @@
 <body>
 <footer class="foot" th:fragment="foot">
   <span>두잎상회와 물당번은 배우기 위해 지어낸 회사와 제품입니다.</span>
-  <span th:text="'판 ' + ${version}">판</span>
+  <span th:text="'버전 ' + ${version}">판</span>
 </footer>
 
 <span class="state" th:fragment="state(status)" th:classappend="${status.name()}" th:text="${status.title()}">상태</span>
@@ -38,7 +38,7 @@
     </tr>
     </tbody>
   </table>
-  <p class="none" th:if="${works.isEmpty()}">해당하는 작업이 없습니다.</p>
+  <p class="none" th:if="${works.isEmpty()}">조건에 맞는 작업이 없습니다. 조건을 바꿔 조회해 주세요.</p>
 </div>
 
 <!-- 기간별 현황의 한 줄 -->
@@ -49,7 +49,7 @@
     <td class="n" data-label="승인" th:text="${l.approved}">0</td>
     <td class="n" data-label="승인 대기" th:text="${l.waiting}">0</td>
     <td class="n" data-label="기한 지남" th:text="${l.late}" th:classappend="${l.late > 0} ? 'late'">0</td>
-    <td class="n" data-label="기한 안에 끝냄" th:text="${l.onTime} + '건 (' + ${l.onTimeRate} + '%)'">0%</td>
+    <td class="n" data-label="기한 내 완료" th:text="${l.onTime} + '건 (' + ${l.onTimeRate} + '%)'">0%</td>
   </th:block>
 </tr></table>
 </body>

@@ -34,7 +34,7 @@ public class Member {
     private boolean mustChangePassword;
     private int failedLogins;
     private Instant lockedUntil;
-    /** 권한이나 암호가 바뀌면 1 늘린다. 번호가 다른 옛 로그인은 끊긴다. */
+    /** 권한이나 비밀번호가 바뀌면 1 늘린다. 번호가 다른 옛 로그인은 끊긴다. */
     private int sessionStamp;
 
     protected Member() {

@@ -22,7 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * 첫 관리자를 정하는 일. 기본 암호는 없다. 서버를 켠 사람만 아는 번호를 적어야 하므로,
+ * 첫 관리자를 정하는 일. 기본 비밀번호는 없다. 서버를 켠 사람만 아는 번호를 적어야 하므로,
  * 켜 두기만 한 서버를 다른 사람이 먼저 차지하지 못한다.
  */
 @Service
@@ -56,7 +56,7 @@ public class FirstSetup {
         if (isNeeded()) {
             code = PrivateFile.randomWords();
             PrivateFile.write(file, code);
-            log.warn("첫 관리자를 정해 주세요. 브라우저로 열어 설정 번호를 적습니다. 번호는 {} 에 있습니다.", file.toAbsolutePath().normalize());
+            log.warn("첫 관리자를 만들어 주세요. 브라우저로 열어 설정 번호를 적습니다. 번호는 {} 에 있습니다.", file.toAbsolutePath().normalize());
         }
     }
 
@@ -67,7 +67,7 @@ public class FirstSetup {
         }
         String hash = passwords.encode(Password.checked(password, loginId));
         Member admin = members.saveAndFlush(new Member(loginId, name.strip(), hash, false, Role.ADMIN, null));
-        audit.write(admin.actor(), "첫 관리자 정함", loginId, "");
+        audit.write(admin.actor(), "첫 관리자 만듦", loginId, "");
         Files.deleteIfExists(file);
     }
 

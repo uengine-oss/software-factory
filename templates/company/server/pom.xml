@@ -13,7 +13,7 @@
 
   <groupId>muldang</groupId>
   <artifactId>muldang-server</artifactId>
-  <!-- 판 번호는 여기가 아니라 CHANGELOG.md 와 tools/Release.java 가 정한다 -->
+  <!-- 버전 번호는 여기가 아니라 CHANGELOG.md 와 tools/Release.java 가 정한다 -->
   <version>0-SNAPSHOT</version>
   <name>물당번 기업용</name>
 
@@ -96,7 +96,7 @@
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
         <configuration>
-          <!-- ./mvnw spring-boot:run 은 배우는 방식(H2 와 본보기 자료)으로 켠다 -->
+          <!-- ./mvnw spring-boot:run 은 배우는 방식(H2 와 연습용 자료)으로 켠다 -->
           <profiles>
             <profile>learn</profile>
           </profiles>
@@ -105,7 +105,7 @@
           <execution>
             <id>repackage</id>
             <configuration>
-              <!-- 설치하는 jar 에는 H2 를 넣지 않는다. 그래서 본보기 자료로는 켤 수 없다 -->
+              <!-- 설치하는 jar 에는 H2 를 넣지 않는다. 그래서 연습용 자료로는 켤 수 없다 -->
               <excludes>
                 <exclude>
                   <groupId>com.h2database</groupId>

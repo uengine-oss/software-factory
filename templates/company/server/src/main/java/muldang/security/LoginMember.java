@@ -76,7 +76,7 @@ public final class LoginMember implements UserDetails, CredentialsContainer {
         return active;
     }
 
-    /** 확인이 끝나면 암호의 흔적을 세션에 남기지 않는다. */
+    /** 확인이 끝나면 비밀번호의 흔적을 세션에 남기지 않는다. */
     @Override
     public void eraseCredentials() {
         passwordHash = null;

@@ -38,7 +38,7 @@ class PlantsFileTest extends CompanyTest {
     void 틀린_줄이_하나라도_있으면_하나도_가져오지_않는다() throws Exception {
         long before = countOf("plants");
         bring(manager, office, HEADER + "허브,7,\n허브,0,\n@허브,7,\n")
-            .andExpect(flash().attribute("problem", containsString("3번째 줄"))).andExpect(flash().attribute("problem", containsString("4번째 줄")));
+            .andExpect(flash().attribute("problem", containsString("3번째 행"))).andExpect(flash().attribute("problem", containsString("4번째 행")));
         bring(manager, office, "가".repeat(100_000)).andExpect(flash().attribute("problem", containsString("너무 큽니다")));
         assertEquals(before, countOf("plants"));
     }

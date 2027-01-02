@@ -8,7 +8,7 @@
 ./mvnw -q test                          # 시험. 끝내기 전에 꼭 돌린다
 ./mvnw -q test -Dtest=WorkOrderTest     # 하나만
 PORT=4321 ./mvnw -q spring-boot:run     # 켜기. 적지 않으면 4320
-java tools/Release.java <판>            # 설치 묶음. CHANGELOG.md 에 그 판의 절이 먼저 있어야 한다
+java tools/Release.java <버전>            # 설치 묶음. CHANGELOG.md 에 그 버전의 절이 먼저 있어야 한다
 ```
 
 켜 보고 나면 직접 켠 것을 끈다. `data/` · `target/` · `dist/` 는 커밋하지 않는다.
@@ -22,11 +22,11 @@ java tools/Release.java <판>            # 설치 묶음. CHANGELOG.md 에 그 �
 - **표는 `db/migration` 에 새 번호의 파일로만 바꾼다.** 이미 내보낸 `V1` · `V2` 는 고치지 않는다. H2 와 PostgreSQL 에서 함께 도는 SQL 만 쓰고, 옛 자료가 살아남는지 `UpgradeTest` 에 더한다.
 - 화면의 글은 `th:text` 로만 끼운다. `th:utext`, `<script>`, `style=` 는 쓰지 않는다. 보안 머리말이 막는다.
 - 보내는 양식은 `th:action` 으로 적는다. 그래야 다른 사이트에서 보낸 것과 가려진다.
-- 본보기 계정과 H2 는 `learn` 에서만 쓴다. 설치하는 쪽에 기본 계정이나 암호를 넣지 않는다.
+- 연습용 계정과 H2 는 `learn` 에서만 쓴다. 설치하는 쪽에 기본 계정이나 비밀번호를 넣지 않는다.
 - `plants.csv` 의 꼴은 「물당번 함께」와의 약속이다. 여기서만 바꾸지 않는다.
 - 쓰는 사람에게 달라지는 것은 `CHANGELOG.md` 에 적는다. 설치하는 법이 달라지면 `bundle/INSTALL.md` 도 고친다.
 - 방문이나 쓰는 모습을 모으지 않는다.
-- 새 판을 어디에 올리는 것은 사람이 한다.
+- 새 버전을 어디에 올리는 것은 사람이 한다.
 
 ## 화면
 

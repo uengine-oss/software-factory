@@ -28,7 +28,7 @@ check() {
   version=$("$JAVA" -version 2>&1 | sed -n 's/.*version "\([0-9]*\).*/\1/p' | head -n 1)
   [ "${version:-0}" -ge "$OLDEST_JAVA" ] || stop_with "자바 $OLDEST_JAVA 이상이 필요합니다. 지금은 $("$JAVA" -version 2>&1 | head -n 1) 입니다."
   [ -r "$CONFIG" ] || stop_with "설정 파일을 읽을 수 없습니다: $CONFIG
-  config/application.properties.example 을 복사해 데이터베이스 주소와 암호를 적어 주세요. (INSTALL.md 3)"
+  config/application.properties.example 을 복사해 데이터베이스 주소와 비밀번호를 적어 주세요. (INSTALL.md 3)"
   mkdir -p "$DATA" 2>/dev/null && [ -w "$DATA" ] || stop_with "폴더에 쓸 수 없습니다: $DATA"
 }
 

@@ -7,14 +7,14 @@ JDK 17 이상만 있으면 됩니다. Maven 은 처음 부를 때 저절로 내�
 ```bash
 ./mvnw -q spring-boot:run          # http://127.0.0.1:4320 (이 컴퓨터에서만 열립니다)
 ./mvnw -q test                     # 시험. 브라우저도 데이터베이스도 필요 없습니다
-java tools/Release.java 1.2.0      # 새 판의 설치 묶음. dist/1.2.0/ 에 생깁니다
+java tools/Release.java 1.2.0      # 새 버전의 설치 묶음. dist/1.2.0/ 에 생깁니다
 ```
 
 윈도에서는 `./mvnw` 대신 `mvnw.cmd` 를 씁니다. 다른 번호로 켜려면 `PORT=4321` 처럼 환경 변수를 줍니다.
 
-이렇게 켜면 본보기 부서와 계정이 들어 있고, 로그인 화면에 암호가 보입니다. 암호는 컴퓨터마다 다르게 만들어집니다. 자료는 `data/` 에 쌓이므로 처음부터 다시 하려면 서버를 멈추고 `data/` 를 지웁니다.
+이렇게 켜면 연습용 부서와 계정이 들어 있고, 로그인 화면에 비밀번호가 보입니다. 비밀번호는 컴퓨터마다 다르게 만들어집니다. 자료는 `data/` 에 쌓이므로 처음부터 다시 하려면 서버를 멈추고 `data/` 를 지웁니다.
 
-회사 서버에 설치하는 법은 [설치와 판 올리기](bundle/INSTALL.md)에 있습니다. 그때는 PostgreSQL 을 쓰고, 본보기 자료도 정해진 계정도 없습니다.
+회사 서버에 설치하는 법은 [설치와 버전 올리기](bundle/INSTALL.md)에 있습니다. 그때는 PostgreSQL 을 쓰고, 연습용 자료도 정해진 계정도 없습니다.
 
 ## 무엇을 하나
 
@@ -39,17 +39,17 @@ java tools/Release.java 1.2.0      # 새 판의 설치 묶음. dist/1.2.0/ 에 �
 |---|---|
 | `src/main/java/muldang/rule` | **업무 규칙.** 자바만 쓰므로 서버 없이 읽고 시험합니다 |
 | `…/org` · `plant` · `work` · `audit` | 규칙에 묻고 저장합니다 |
-| `…/security` | 로그인 · 첫 관리자 · API 열쇠 |
+| `…/security` | 로그인 · 첫 관리자 · API 키 |
 | `…/web` · `src/main/resources/templates` | 화면 |
 | `…/api` | REST API |
-| `src/main/resources/db/migration` | 표. 판마다 파일 하나를 더합니다 |
+| `src/main/resources/db/migration` | 테이블. 버전마다 파일 하나를 더합니다 |
 | `bundle` | 설치 묶음에 들어가는 스크립트 · 설정 예시 · 안내 |
 
 누가 무엇을 할 수 있는지는 `rule/Actor.java` 와 `rule/WorkOrder.java` 두 곳에만 있습니다. 화면과 API 는 같은 곳에 묻습니다.
 
 ## API
 
-다른 사내 프로그램은 `/api/v1` 을 부릅니다. 「내 정보」에서 열쇠를 만들어 보냅니다. 열쇠는 만든 사람과 권한이 같고 90일 뒤에 끝납니다. 로그인한 뒤 `/api/docs` 에서 설명서를 보고, `/api/openapi.json` 을 내려받습니다.
+다른 사내 프로그램은 `/api/v1` 을 부릅니다. 「내 정보」에서 API 키를 만들어 보냅니다. API 키는 만든 사람과 권한이 같고 90일 뒤에 끝납니다. 로그인한 뒤 `/api/docs` 에서 설명서를 보고, `/api/openapi.json` 을 내려받습니다.
 
 ```bash
 curl -H "Authorization: Bearer $KEY" http://127.0.0.1:4320/api/v1/work-orders
@@ -79,15 +79,15 @@ docker stop muldang-test-db
 |---|---|
 | `rule/…` | 업무 규칙과 파일의 꼴 |
 | `WhoCanDoWhatTest` | 역할마다 모든 주소를 직접 불러 봅니다 |
-| `AttackTest` | 다른 사이트에서 누르기, 암호 맞히기, 남의 열쇠, 이상한 값 |
-| `UpgradeTest` | 옛 판의 자료를 새 판으로 엽니다 |
+| `AttackTest` | 다른 사이트에서 누르기, 비밀번호 맞히기, 남의 API 키, 이상한 값 |
+| `UpgradeTest` | 옛 버전의 자료를 새 버전으로 엽니다 |
 | `FirstSetupTest` | 막 설치한 서버의 첫 관리자 |
 
-## 새 판 만들기
+## 새 버전 만들기
 
-1. `CHANGELOG.md` 맨 위에 「## 판 번호」 절을 더하고 바뀐 점을 적습니다.
-2. `java tools/Release.java <판 번호>` 를 부릅니다. 시험을 지나지 못하면 아무것도 만들지 않습니다.
-3. `dist/<판 번호>/` 에 `muldang-server-<판>.tar.gz` · `.zip` · `release.json` 이 생깁니다.
+1. `CHANGELOG.md` 맨 위에 「## 버전 번호」 절을 더하고 바뀐 점을 적습니다.
+2. `java tools/Release.java <버전 번호>` 를 부릅니다. 시험을 지나지 못하면 아무것도 만들지 않습니다.
+3. `dist/<버전 번호>/` 에 `muldang-server-<버전>.tar.gz` · `.zip` · `release.json` 이 생깁니다.
 
 어디에도 올리지 않습니다. 공개는 사람이 합니다.
 
@@ -99,6 +99,6 @@ docker stop muldang-test-db
 
 ## 한계
 
-배우기 위한 예제입니다. 사내 계정(SSO) 잇기, 여러 대로 나눠 켜기, 알림 보내기는 없습니다. 밖에 열기 전에 할 일은 [설치와 판 올리기](bundle/INSTALL.md)의 「사내에 열기」에 있습니다.
+배우기 위한 예제입니다. 사내 계정(SSO) 잇기, 여러 대로 나눠 켜기, 알림 보내기는 없습니다. 밖에 열기 전에 할 일은 [설치와 버전 올리기](bundle/INSTALL.md)의 「사내에 열기」에 있습니다.
 
-Spring Boot 4.2(무료 지원 2027년 12월까지)와 Apache Maven Wrapper(Apache License 2.0)를 씁니다. 라이브러리에 보안 문제가 알려지면 `pom.xml` 의 `spring-boot-starter-parent` 판을 올리고 시험한 뒤 새 판을 냅니다.
+Spring Boot 4.2(무료 지원 2027년 12월까지)와 Apache Maven Wrapper(Apache License 2.0)를 씁니다. 라이브러리에 보안 문제가 알려지면 `pom.xml` 의 `spring-boot-starter-parent` 버전을 올리고 시험한 뒤 새 버전을 냅니다.

@@ -16,8 +16,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * 배울 때만 넣는 본보기 부서와 계정. learn 프로필에서만 생기고 H2 가 아니면 멈춘다.
- * 암호는 이 컴퓨터에서 처음 켤 때 무작위로 만들어 로그인 화면에 보인다.
+ * 배울 때만 넣는 연습용 부서와 계정. learn 프로필에서만 생기고 H2 가 아니면 멈춘다.
+ * 비밀번호는 이 컴퓨터에서 처음 켤 때 무작위로 만들어 로그인 화면에 보인다.
  */
 @Component
 @Profile("learn")
@@ -36,7 +36,7 @@ public class Sample implements SmartInitializingSingleton {
     public void afterSingletonsInstantiated() {
         try (Connection connection = database.getConnection()) {
             if (!connection.getMetaData().getDatabaseProductName().equals("H2")) {
-                throw new CannotStart("learn 프로필은 배울 때만 씁니다. PostgreSQL 에는 본보기 자료를 넣지 않습니다.");
+                throw new CannotStart("learn 프로필은 배울 때만 씁니다. PostgreSQL 에는 연습용 자료를 넣지 않습니다.");
             }
             JdbcTemplate sql = new JdbcTemplate(database);
             if (sql.queryForObject("select count(*) from members", Long.class) == 0) {
@@ -51,7 +51,7 @@ public class Sample implements SmartInitializingSingleton {
         }
     }
 
-    /** 로그인 화면에 보일 본보기 암호. 파일을 지웠으면 null. */
+    /** 로그인 화면에 보일 연습용 비밀번호. 파일을 지웠으면 null. */
     public String password() {
         try {
             return Files.readString(file).strip();

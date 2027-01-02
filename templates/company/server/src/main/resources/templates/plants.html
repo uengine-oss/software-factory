@@ -10,7 +10,7 @@
       </select>
     </label>
     <label th:replace="~{parts :: department(${department})}"></label>
-    <button>거르기</button>
+    <button>조회하기</button>
     <span class="total" th:text="${plants.totalElements} + '개'">0개</span>
   </form>
 
@@ -26,18 +26,18 @@
       </tr>
       </tbody>
     </table>
-    <p class="none" th:if="${plants.empty}">해당하는 화분이 없습니다.</p>
+    <p class="none" th:if="${plants.empty}">조건에 맞는 화분이 없습니다. 조건을 바꿔 조회해 주세요.</p>
   </div>
   <nav th:replace="~{parts :: pages(${plants})}"></nav>
 
   <section class="two" th:if="${boss}">
     <details class="sheet pad" th:with="noPlace=${#lists.isEmpty(buildings) or #lists.isEmpty(departments)}" th:open="${plants.totalElements == 0}">
       <summary>화분 더하기</summary>
-      <p class="soft" th:if="${noPlace}">건물과 부서를 먼저 만들어 주세요.</p>
+      <p class="soft" th:if="${noPlace}">화분을 등록하려면 없는 건물이나 부서를 먼저 만들어 주세요.</p>
       <form class="tall" th:unless="${noPlace}" th:action="@{/plants}" method="post">
         <label>화분 이름<input name="name" required maxlength="80"></label>
         <th:block th:insert="~{::place}"></th:block>
-        <label>물 주는 주기(일)<input name="everyDays" type="number" min="1" max="365"><small>비워 두면 물 주기 계획 없이 더합니다.</small></label>
+        <label>물 주는 간격(일)<input name="everyDays" type="number" min="1" max="365"><small>비워 두면 화분만 더합니다. 물 주기 계획은 나중에 정할 수 있습니다.</small></label>
         <label>마지막으로 물 준 날<input name="lastWatered" type="date" th:max="${today}"></label>
         <button class="go">더하기</button>
       </form>
@@ -45,7 +45,7 @@
 
     <details class="sheet pad">
       <summary>파일로 가져오고 내보내기</summary>
-      <p class="soft">온라인 서비스 「물당번 함께」와 주고받는 <code>plants.csv</code> 입니다. 부서 하나가 한 파일이고 물 주기만 담깁니다.</p>
+      <p class="soft"><code>plants.csv</code>는 온라인 서비스 「물당번 함께」와 주고받을 수 있는 파일입니다. 부서마다 파일 하나에 물 주기 계획만 담깁니다.</p>
       <form class="tall" th:unless="${#lists.isEmpty(buildings) or #lists.isEmpty(departments)}" th:action="@{/plants/import}" method="post" enctype="multipart/form-data">
         <label>파일<input name="file" type="file" accept=".csv,text/csv" required></label>
         <th:block th:fragment="place">
@@ -59,7 +59,7 @@
         <a class="button" th:href="@{/plants.csv(department=${department})}">plants.csv 내보내기</a>
         <small th:if="${leftOut > 0}" th:text="'물 주기 계획이 없는 화분 ' + ${leftOut} + '개는 빠집니다.'"></small>
       </p>
-      <p class="soft" th:unless="${canExport}">내보내려면 위에서 부서를 골라 거르세요.</p>
+      <p class="soft" th:unless="${canExport}">내보내려면 위에서 부서 하나를 고른 뒤 「조회하기」를 눌러 주세요.</p>
     </details>
   </section>
 </main>

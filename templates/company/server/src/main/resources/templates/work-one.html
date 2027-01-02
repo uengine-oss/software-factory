@@ -12,7 +12,7 @@
         <div><dt>지시한 날</dt><dd th:text="${work.issuedOn}">날</dd></div>
         <div><dt>기한</dt><dd th:text="${work.dueOn}">날</dd></div>
         <div th:if="${work.doneOn}"><dt>완료한 날</dt><dd th:text="${work.doneOn}">날</dd></div>
-        <div th:unless="${#strings.isEmpty(work.note)}"><dt>적은 말</dt><dd th:text="${work.note}">말</dd></div>
+        <div th:unless="${#strings.isEmpty(work.note)}"><dt>메모</dt><dd th:text="${work.note}">말</dd></div>
       </dl>
       <p class="say problem" th:if="${work.status.name() == 'RETURNED'}"><b>되돌린 이유</b> <span th:text="${work.reason}">이유</span></p>
       <p class="say" th:if="${work.status.name() == 'CANCELLED'}"><b>취소한 이유</b> <span th:text="${work.reason}">이유</span></p>
@@ -22,13 +22,13 @@
       <form class="sheet pad tall" th:if="${mine and work.status.waitsForWorker()}" th:action="@{/work/{id}/report(id=${work.id})}" method="post">
         <h2>완료 보고</h2>
         <label>완료한 날<input type="date" name="doneOn" required th:value="${today}" th:min="${work.issuedOn}" th:max="${today}"></label>
-        <label>적을 말<textarea name="note" maxlength="500" rows="3"></textarea></label>
+        <label>메모(선택)<textarea name="note" maxlength="500" rows="3"></textarea></label>
         <button class="go">보고하기</button>
       </form>
 
       <div class="sheet pad" th:if="${manages and work.status.name() == 'REPORTED'}">
         <h2>승인</h2>
-        <p class="soft" th:if="${mine}">자기가 보고한 작업은 다른 책임자나 관리자가 승인합니다.</p>
+        <p class="soft" th:if="${mine}">내가 보고한 작업은 다른 관리 책임자나 관리자가 승인합니다.</p>
         <th:block th:unless="${mine}">
           <form th:action="@{/work/{id}/approve(id=${work.id})}" method="post"><button class="go">승인하기</button></form>
           <form class="tall" th:action="@{/work/{id}/send-back(id=${work.id})}" method="post">
@@ -49,18 +49,18 @@
   </section>
 
   <section>
-    <div class="head"><h2>이력</h2></div>
+    <div class="head"><h2>작업 기록</h2></div>
     <div class="sheet">
       <table th:unless="${#lists.isEmpty(history)}">
-        <thead><tr><th>때</th><th>누가</th><th>무엇을</th><th>자세히</th></tr></thead>
+        <thead><tr><th>날짜 · 시각</th><th>사용자</th><th>한 일</th><th>상세 내용</th></tr></thead>
         <tbody>
         <tr th:each="h : ${history}">
-          <td data-label="때" th:text="${here.time(h.at)}">때</td><td data-label="누가" th:text="${h.actorName}">이름</td>
-          <td data-label="무엇을" th:text="${h.action}">일</td><td data-label="자세히" th:text="${h.detail}">말</td>
+          <td data-label="날짜 · 시각" th:text="${here.time(h.at)}">때</td><td data-label="사용자" th:text="${h.actorName}">이름</td>
+          <td data-label="한 일" th:text="${h.action}">일</td><td data-label="상세 내용" th:text="${h.detail}">말</td>
         </tr>
         </tbody>
       </table>
-      <p class="none" th:if="${#lists.isEmpty(history)}">남은 이력이 없습니다.</p>
+      <p class="none" th:if="${#lists.isEmpty(history)}">표시할 작업 기록이 없습니다.</p>
     </div>
   </section>
 </main>

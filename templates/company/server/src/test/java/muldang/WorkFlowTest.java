@@ -55,7 +55,7 @@ class WorkFlowTest extends CompanyTest {
     void 자기가_보고한_작업은_승인하지_못하고_다른_책임자가_승인한다() throws Exception {
         long id = desk.issue(admin, planOf(plant), manager.id(), TODAY);
         desk.report(manager, id, TODAY, "");
-        press(manager, "/work/" + id + "/approve").andExpect(flash().attribute("problem", containsString("다른 책임자나 관리자")));
+        press(manager, "/work/" + id + "/approve").andExpect(flash().attribute("problem", containsString("다른 관리 책임자나 관리자")));
         assertEquals("REPORTED", statusOf(id));
         press(admin, "/work/" + id + "/approve").andExpect(flash().attributeExists("done"));
         assertEquals("APPROVED", statusOf(id));
@@ -93,7 +93,7 @@ class WorkFlowTest extends CompanyTest {
         book.setPlan(manager, plant.getId(), CareKind.WATER, 7, worker.id());
         book.setPlan(manager, plant.getId(), CareKind.PRUNE, 30, null);
         press(manager, "/work/issue-due").andExpect(flash().attribute("done", "1건을 지시했습니다."));
-        press(manager, "/work/issue-due").andExpect(flash().attribute("done", containsString("지시할 것이 없습니다")));
+        press(manager, "/work/issue-due").andExpect(flash().attribute("done", containsString("담당자를 먼저 정해 주세요")));
         assertEquals(1, countOf("work_orders"));
     }
 
@@ -119,7 +119,7 @@ class WorkFlowTest extends CompanyTest {
     void 열린_작업이_있는_사람은_다른_부서로_옮기거나_쓰지_못하게_할_수_없다() throws Exception {
         issued();
         press(admin, "/people/" + worker.id() + "/place", "role", "WORKER", "department", facility.getId(), "active", true)
-            .andExpect(redirectedUrl("/people")).andExpect(flash().attribute("problem", containsString("맡은 작업 1건")));
+            .andExpect(redirectedUrl("/people")).andExpect(flash().attribute("problem", containsString("진행 중인 작업이 1건")));
         press(admin, "/people/" + coworker.id() + "/place", "role", "WORKER", "department", facility.getId(), "active", true)
             .andExpect(flash().attributeExists("done"));
     }
@@ -127,7 +127,7 @@ class WorkFlowTest extends CompanyTest {
     @Test
     void 마지막_관리자는_그만두지_못한다() throws Exception {
         press(admin, "/people/" + admin.id() + "/place", "role", "WORKER", "department", office.getId(), "active", true)
-            .andExpect(flash().attribute("problem", containsString("마지막 관리자")));
+            .andExpect(flash().attribute("problem", containsString("관리자가 한 명도 남지 않아")));
         join("admin2", "새솔", Role.ADMIN, null);
         press(admin, "/people/" + admin.id() + "/place", "role", "WORKER", "department", office.getId(), "active", true)
             .andExpect(flash().attributeExists("done"));

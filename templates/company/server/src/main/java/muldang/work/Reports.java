@@ -37,7 +37,7 @@ public class Reports {
         mustRead(by);
         PeriodReport.checkPeriod(from, to);
         List<WorkLine> lines = works.linesDueBetween(by.scope(department), from, to);
-        SheetCsv sheet = new SheetCsv("작업 번호", "부서", "건물", "층", "화분", "할 일", "담당자", "지시한 날", "기한", "상태", "완료한 날", "적은 말");
+        SheetCsv sheet = new SheetCsv("작업 번호", "부서", "건물", "층", "화분", "할 일", "담당자", "지시한 날", "기한", "상태", "완료한 날", "메모");
         for (WorkLine line : lines) {
             sheet.row(line.id(), line.department(), line.building(), line.floor(), line.plant(), line.kind().title(), line.worker(),
                 line.issuedOn(), line.dueOn(), line.status().title(), line.doneOn(), line.note());

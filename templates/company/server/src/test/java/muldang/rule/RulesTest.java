@@ -61,7 +61,7 @@ class RulesTest {
     }
 
     @Test
-    void 짧거나_뻔한_암호는_쓸_수_없다() {
+    void 짧거나_뻔한_비밀번호는_쓸_수_없다() {
         for (String bad : new String[] {null, "", "short", "aaaaaaaaaaaa", "my-gildong-1234", "가".repeat(25)}) {
             assertThrows(Refused.class, () -> Password.checked(bad, "gildong"), bad);
         }

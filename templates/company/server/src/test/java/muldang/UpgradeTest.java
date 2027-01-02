@@ -17,13 +17,13 @@ import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 
-/** 옛 판이 쓰던 데이터베이스에 새 판을 켠다. */
+/** 옛 버전이 쓰던 데이터베이스에 새 버전을 켠다. */
 class UpgradeTest {
     private final String url = TestDb.fresh();
     private final JdbcTemplate sql = new JdbcTemplate(TestDb.at(url));
 
     @Test
-    void 옛_판의_화분과_작업이_새_판에서_그대로_이어진다() {
+    void 옛_버전의_화분과_작업이_새_버전에서_그대로_이어진다() {
         Flyway.configure().dataSource(sql.getDataSource()).target("1").load().migrate();
         sql.execute("insert into departments (name) values ('총무팀')");
         sql.execute("insert into buildings (name) values ('본관')");
@@ -47,20 +47,20 @@ class UpgradeTest {
             var water = book.plansOf(boss, 1).get(0);
             assertEquals(CareKind.WATER, water.kind());
             assertEquals(7, water.everyDays());
-            assertEquals(2, water.openWorkId(), "옛 판에서 하던 작업이 이어져 있다");
-            // 옛 판에서 보고한 작업을 새 판에서 승인한다
+            assertEquals(2, water.openWorkId(), "옛 버전에서 하던 작업이 이어져 있다");
+            // 옛 버전에서 보고한 작업을 새 버전에서 승인한다
             desk.approve(boss, 2);
             assertEquals(LocalDate.of(2027, 1, 4), book.plansOf(boss, 1).get(0).lastDone());
         }
     }
 
     @Test
-    void 더_새_판이_쓰던_데이터베이스는_열지_않는다() {
+    void 더_새_버전이_쓰던_데이터베이스는_열지_않는다() {
         start().close();
         sql.update("insert into flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)"
             + " values (99, '99', 'future', 'SQL', 'V99__future.sql', 1, 'x', 1, true)");
         String reason = reasonOf(assertThrows(Exception.class, this::start));
-        assertTrue(reason.contains("더 새 판이 쓰던 것") && reason.contains("99"), reason);
+        assertTrue(reason.contains("더 새 버전이 쓰던 것") && reason.contains("99"), reason);
     }
 
     @Test

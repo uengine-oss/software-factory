@@ -77,7 +77,7 @@ class WorkPages {
     String report(@Me Actor me, @PathVariable long id, @RequestParam LocalDate doneOn, @RequestParam(defaultValue = "") String note,
                   RedirectAttributes flash) {
         desk.report(me, id, doneOn, note);
-        flash.addFlashAttribute("done", "완료를 보고했습니다. 책임자가 승인하면 끝납니다.");
+        flash.addFlashAttribute("done", "완료를 보고했습니다. 관리 책임자가 승인하면 작업이 끝납니다.");
         return "redirect:/work/" + id;
     }
 
@@ -91,7 +91,7 @@ class WorkPages {
     @PostMapping("/work/{id}/send-back")
     String sendBack(@Me Actor me, @PathVariable long id, @RequestParam(defaultValue = "") String reason, RedirectAttributes flash) {
         desk.sendBack(me, id, reason);
-        flash.addFlashAttribute("done", "작업 " + id + "번을 담당자에게 되돌렸습니다.");
+        flash.addFlashAttribute("done", "작업 " + id + "번을 이유와 함께 담당자에게 되돌렸습니다.");
         return "redirect:/approvals";
     }
 

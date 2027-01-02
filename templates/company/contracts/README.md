@@ -17,7 +17,7 @@ python3 templates/company/contracts/test_check.py            # 검사기의 시�
 | `loop-proposal/1` | `<상태 폴더>/loop/proposals/<번호>.json` | 에이전트가 씀 → 루프가 검사해 승인 요청으로 올림 |
 | `promo-draft/1` | 웹사이트 저장소의 `promo/<기능>.json` | 에이전트가 씀 → 웹사이트의 시험이 검사 |
 | `loop-ledger/1` | `<상태 폴더>/loop/ledger.jsonl` | 루프 도구가 덧붙임 |
-| `release/1` | 설치형 제품(`server`)의 `dist/<판>/release.json` | 새 판 명령이 만듦 → 웹사이트의 내려받기 안내가 읽음 |
+| `release/1` | 설치형 제품(`server`)의 `dist/<버전>/release.json` | 새 버전 명령이 만듦 → 웹사이트의 내려받기 안내가 읽음 |
 
 상태 폴더는 `.change-board/`(git 에 들어가지 않음)입니다.
 

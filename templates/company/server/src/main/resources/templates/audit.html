@@ -4,24 +4,24 @@
   <form class="filter" th:action="@{/audit}" method="get">
     <label>언제부터<input type="date" name="from" required th:value="${from}"></label>
     <label>언제까지<input type="date" name="to" required th:value="${to}"></label>
-    <label>찾을 말<input type="search" name="q" th:value="${q}" maxlength="60"></label>
-    <button>거르기</button>
+    <label>검색어<input type="search" name="q" th:value="${q}" maxlength="60"></label>
+    <button>조회하기</button>
     <span class="total" th:text="${entries.totalElements} + '건'">0건</span>
   </form>
   <div class="sheet">
     <table th:unless="${entries.empty}">
-      <thead><tr><th>때</th><th>누가</th><th>무엇을</th><th>어디에</th><th>자세히</th></tr></thead>
+      <thead><tr><th>날짜 · 시각</th><th>사용자</th><th>한 일</th><th>대상</th><th>상세 내용</th></tr></thead>
       <tbody>
       <tr th:each="e : ${entries}">
-        <td data-label="때" th:text="${here.time(e.at)}">때</td>
-        <td data-label="누가" th:text="${e.actorName}">이름</td>
-        <td data-label="무엇을" th:text="${e.action}">일</td>
-        <td data-label="어디에" th:text="${e.target}">어디</td>
-        <td data-label="자세히" th:text="${e.detail}">말</td>
+        <td data-label="날짜 · 시각" th:text="${here.time(e.at)}">때</td>
+        <td data-label="사용자" th:text="${e.actorName}">이름</td>
+        <td data-label="한 일" th:text="${e.action}">일</td>
+        <td data-label="대상" th:text="${e.target}">어디</td>
+        <td data-label="상세 내용" th:text="${e.detail}">말</td>
       </tr>
       </tbody>
     </table>
-    <p class="none" th:if="${entries.empty}">해당하는 기록이 없습니다.</p>
+    <p class="none" th:if="${entries.empty}">조건에 맞는 기록이 없습니다. 기간이나 검색어를 바꿔 조회해 주세요.</p>
   </div>
   <nav th:replace="~{parts :: pages(${entries})}"></nav>
 </main>

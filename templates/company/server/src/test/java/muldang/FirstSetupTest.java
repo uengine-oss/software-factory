@@ -26,7 +26,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
-/** 막 설치한 서버. 본보기 계정도 기본 암호도 없고, 서버를 켠 사람만 첫 관리자를 정한다. */
+/** 막 설치한 서버. 연습용 계정도 기본 비밀번호도 없고, 서버를 켠 사람만 첫 관리자를 정한다. */
 @SpringBootTest(properties = "muldang.data-dir=target/setup-data")
 @AutoConfigureMockMvc
 class FirstSetupTest {
@@ -63,7 +63,7 @@ class FirstSetupTest {
         create(code, PASSWORD, PASSWORD).andExpect(redirectedUrl("/login"));
         assertEquals(1, sql.queryForObject("select count(*) from members", Integer.class));
         mvc.perform(formLogin().user("boss").password(PASSWORD)).andExpect(authenticated().withRoles("ADMIN"));
-        mvc.perform(get("/login")).andExpect(content().string(not(containsString("본보기"))));
+        mvc.perform(get("/login")).andExpect(content().string(not(containsString("연습용"))));
     }
 
     private ResultActions create(String code, String password, String again) throws Exception {

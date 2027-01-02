@@ -63,7 +63,7 @@ class WhoCanDoWhatTest extends CompanyTest {
         String address = filledIn(path, reported());
         Object[] values = {"plan", planOf(plant), "worker", worker.id(), "dueOn", TODAY, "reason", "이유", "name", "새 이름", "floor", "1층",
             "building", hall.getId(), "department", office.getId(), "kind", "WATER", "everyDays", 1, "loginId", "newbie",
-            "role", "ADMIN", "password", "아주 긴 새 암호입니다", "active", true};
+            "role", "ADMIN", "password", "아주 긴 새 비밀번호입니다", "active", true};
         String before = everything();
         assertEquals(forWorker, outcome(press(worker, address, values).andReturn()), "총무 담당자");
         assertEquals(forOther, outcome(press(otherManager, address, values).andReturn()), "시설 책임자");

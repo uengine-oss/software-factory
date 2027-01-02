@@ -10,7 +10,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDate;
 import muldang.org.Member;
 
-/** 다른 프로그램이 API 를 부를 때 쓰는 열쇠. 만든 사람과 권한이 같다. */
+/** 다른 프로그램이 API 를 부를 때 쓰는 API 키. 만든 사람과 권한이 같다. */
 @Entity
 @Table(name = "api_tokens")
 public class ApiToken {

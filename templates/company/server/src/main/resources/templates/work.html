@@ -4,14 +4,14 @@
   <form class="filter" th:action="@{/work}" method="get">
     <label>상태
       <select name="state">
-        <option value="open" th:selected="${state == 'open'}">끝나지 않은 것</option>
-        <option value="late" th:selected="${state == 'late'}">기한 지난 것</option>
+        <option value="open" th:selected="${state == 'open'}">진행 중인 작업</option>
+        <option value="late" th:selected="${state == 'late'}">기한 지난 작업</option>
         <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.title()}" th:selected="${s.name() == state}"></option>
         <option value="all" th:selected="${state == 'all'}">모두</option>
       </select>
     </label>
     <label th:replace="~{parts :: department(${department})}"></label>
-    <button>거르기</button>
+    <button>조회하기</button>
     <span class="total" th:text="${works.totalElements} + '건'">0건</span>
   </form>
   <div th:replace="~{parts :: works(${works.content})}"></div>

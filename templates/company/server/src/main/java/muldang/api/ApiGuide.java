@@ -18,7 +18,7 @@ class ApiGuide {
     OpenAPI openApi(@Value("${muldang.version}") String version) {
         return new OpenAPI()
             .info(new Info().title("물당번 기업용 API").version(version)
-                .description("「내 정보」에서 만든 열쇠를 Authorization: Bearer 로 보냅니다. 열쇠를 만든 사람과 권한이 같습니다."))
+                .description("「내 정보」에서 만든 API 키를 Authorization: Bearer 로 보냅니다. API 키를 만든 사람과 권한이 같습니다."))
             .servers(List.of(new Server().url("/")))
             .components(new Components().addSecuritySchemes("key",
                 new SecurityScheme().type(SecurityScheme.Type.HTTP).scheme("bearer")))

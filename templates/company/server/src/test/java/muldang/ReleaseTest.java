@@ -13,7 +13,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** 새 판 명령이 만들지 말아야 할 때 만들지 않는지 본다. 빌드는 늘 실패하는 가짜로 바꿔 둔다. */
+/** 새 버전 명령이 만들지 말아야 할 때 만들지 않는지 본다. 빌드는 늘 실패하는 가짜로 바꿔 둔다. */
 class ReleaseTest {
     @TempDir
     Path project;
@@ -31,7 +31,7 @@ class ReleaseTest {
     @Test
     void 판_번호가_틀리면_빌드하지_않는다() throws Exception {
         for (String version : List.of("", "1.1", "0.9.0", "v1.1.0", "1.1.0/../..")) {
-            assertStopped(release(version), "판 번호", false);
+            assertStopped(release(version), "버전 번호", false);
         }
     }
 
@@ -41,7 +41,7 @@ class ReleaseTest {
     }
 
     @Test
-    void 이미_만든_판은_덮지_않는다() throws Exception {
+    void 이미_만든_버전은_덮지_않는다() throws Exception {
         Path old = Files.createDirectories(project.resolve("dist/1.1.0")).resolve("release.json");
         Files.writeString(old, "옛것");
         Result result = release("1.1.0");
@@ -51,8 +51,8 @@ class ReleaseTest {
     }
 
     @Test
-    void 시험을_지나지_못하면_새_판을_만들지_않는다() throws Exception {
-        assertStopped(release("1.1.0"), "새 판을 만들지 않았습니다", true);
+    void 시험을_지나지_못하면_새_버전을_만들지_않는다() throws Exception {
+        assertStopped(release("1.1.0"), "새 버전을 만들지 않았습니다", true);
     }
 
     @Test

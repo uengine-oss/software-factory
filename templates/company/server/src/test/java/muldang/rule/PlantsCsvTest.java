@@ -62,8 +62,8 @@ class PlantsCsvTest {
         "허브,7,2027-02-30| 2027-01-05",
         "허브,7,2027/01/05| 2027-01-05",
         "허브,7,+12027-01-05| 2027-01-05",
-        "허브,7| 칸이 3개",
-        "허브,7,,| 칸이 3개",
+        "허브,7| 값이 3개",
+        "허브,7,,| 값이 3개",
         "\"허브,7,| 닫히지 않았",
         "\"허브\"가,7,| 다른 글자",
         "허\"브,7,| 감싸야",
@@ -72,7 +72,7 @@ class PlantsCsvTest {
         String text = HEADER + "창가 몬스테라,7,\n" + line + "\n입구 산세베리아,21,\n";
         Refused bad = assertThrows(Refused.class, () -> read(text));
         assertEquals(1, bad.getMessage().lines().count());
-        assertTrue(bad.getMessage().startsWith("3번째 줄: "), bad.getMessage());
+        assertTrue(bad.getMessage().startsWith("3번째 행: "), bad.getMessage());
         assertTrue(bad.getMessage().contains(reason), bad.getMessage());
     }
 
@@ -80,20 +80,20 @@ class PlantsCsvTest {
     void 틀린_줄이_여럿이면_앞의_다섯과_나머지_줄_수를_알린다() {
         Refused bad = assertThrows(Refused.class, () -> read(HEADER + "허브,0,\n".repeat(7)));
         assertEquals(6, bad.getMessage().lines().count());
-        assertTrue(bad.getMessage().endsWith("그 밖에 2줄이 더 있습니다."));
+        assertTrue(bad.getMessage().endsWith("오류가 있는 행이 2개 더 있습니다."));
     }
 
     @Test
     void 가운데_빈_줄도_틀린_줄이다() {
         Refused bad = assertThrows(Refused.class, () -> read(HEADER + "허브,7,\n\n몬스테라,7,\n"));
-        assertTrue(bad.getMessage().startsWith("3번째 줄: "));
+        assertTrue(bad.getMessage().startsWith("3번째 행: "));
     }
 
     @Test
     void 첫_줄이_다르면_읽지_않는다() {
         for (String text : List.of("", "\n", "이름,날,물\n허브,7,\n")) {
             Refused bad = assertThrows(Refused.class, () -> read(text));
-            assertTrue(bad.getMessage().startsWith("1번째 줄: "));
+            assertTrue(bad.getMessage().startsWith("1번째 행: "));
         }
     }
 

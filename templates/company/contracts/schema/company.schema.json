@@ -31,13 +31,13 @@
               "type": "object",
               "additionalProperties": false,
               "required": ["tool", "min"],
-              "properties": {"tool": {"enum": ["java", "node"]}, "min": {"type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "이 판 이상. 예 17 · 20.19"}}
+              "properties": {"tool": {"enum": ["java", "node"]}, "min": {"type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "이 버전 이상. 예 17 · 20.19"}}
             }
           },
           "prepare": {"$ref": "#/$defs/command"},
           "test": {"$ref": "#/$defs/command"},
           "start": {"$ref": "#/$defs/command", "description": "켜는 명령. 받는 환경 변수는 contracts/README.md 「켤 때 받는 것」"},
-          "release": {"$ref": "#/$defs/command", "description": "뒤에 판 번호를 붙여 부른다. dist/<판>/release.json(release/1)을 만든다"},
+          "release": {"$ref": "#/$defs/command", "description": "뒤에 버전 번호를 붙여 부른다. dist/<버전>/release.json(release/1)을 만든다"},
           "port": {"type": "integer", "minimum": 1024, "maximum": 65535, "description": "먼저 써 볼 포트. 쓰는 중이면 다음 빈 번호를 환경 변수 PORT 로 준다"},
           "copies": {
             "type": "array",

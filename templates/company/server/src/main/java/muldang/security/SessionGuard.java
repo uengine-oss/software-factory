@@ -14,7 +14,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * 요청마다 이 로그인이 아직 맞는지 본다. 관리자가 권한을 바꾸거나 쓰지 못하게 하면 열려 있던 화면도 바로 끊긴다.
- * 처음 받은 암호는 바꾸기 전까지 다른 화면을 열지 않는다.
+ * 처음 받은 비밀번호는 바꾸기 전까지 다른 화면을 열지 않는다.
  */
 class SessionGuard extends OncePerRequestFilter {
     private static final String CHANGE_PASSWORD = "/me/password";

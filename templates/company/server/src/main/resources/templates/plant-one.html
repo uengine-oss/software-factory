@@ -29,21 +29,21 @@
         </tr>
         </tbody>
       </table>
-      <p class="none" th:if="${#lists.isEmpty(plans)}">정한 계획이 없습니다.</p>
+      <p class="none" th:if="${#lists.isEmpty(plans)}">관리 계획이 없습니다. 할 일을 골라 주기와 담당자를 정해 주세요.</p>
     </div>
   </section>
 
   <section class="two" th:if="${manages}">
     <form class="sheet pad tall" th:action="@{/plants/{id}/plans(id=${plant.id})}" method="post">
-      <h2>계획 정하기</h2>
-      <label>할 일<select name="kind"><option th:each="k : ${kinds}" th:value="${k.name()}" th:text="${k.title()}"></option></select><small>이미 있는 일을 고르면 그 계획이 바뀝니다.</small></label>
+      <h2>관리 계획 정하기</h2>
+      <label>할 일<select name="kind"><option th:each="k : ${kinds}" th:value="${k.name()}" th:text="${k.title()}"></option></select><small>이미 계획이 있는 일을 고르면 기존 계획이 바뀝니다.</small></label>
       <label>주기(일)<input name="everyDays" type="number" min="1" max="365" required></label>
       <label>담당자<select name="worker"><option value="">정하지 않음</option><option th:each="w : ${workers}" th:value="${w.id}" th:text="${w.name}"></option></select></label>
-      <button class="go">정하기</button>
+      <button class="go">저장하기</button>
     </form>
     <details class="sheet pad">
       <summary>목록에서 빼기</summary>
-      <p class="soft">지난 작업 기록은 남습니다. 끝나지 않은 작업이 있으면 뺄 수 없습니다.</p>
+      <p class="soft">지난 작업 기록은 남습니다. 화분을 빼려면 진행 중인 작업을 먼저 끝내거나 취소해 주세요.</p>
       <form th:action="@{/plants/{id}/retire(id=${plant.id})}" method="post"><button class="danger">목록에서 빼기</button></form>
     </details>
   </section>

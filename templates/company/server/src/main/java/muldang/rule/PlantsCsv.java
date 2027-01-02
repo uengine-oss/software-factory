@@ -10,7 +10,7 @@ import java.util.List;
 
 /**
  * 화분 목록 파일 plants.csv 를 읽고 쓴다. 온라인 서비스 「물당번 함께」도 같은 파일을 읽는다.
- * 부서 하나가 한 파일이다. 한 줄이라도 틀리면 아무것도 돌려주지 않고, 몇 번째 줄이 왜 틀렸는지 알린다.
+ * 부서 하나가 한 파일이다. 한 줄이라도 틀리면 아무것도 돌려주지 않고, 몇 번째 행이 왜 틀렸는지 알린다.
  */
 public final class PlantsCsv {
     public static final int MOST_PLANTS = 200;
@@ -41,7 +41,7 @@ public final class PlantsCsv {
             lines.remove(lines.size() - 1);
         }
         if (lines.isEmpty() || !lines.get(0).equals(HEADER)) {
-            throw new Refused("1번째 줄: " + HEADER + " 이어야 합니다.");
+            throw new Refused("1번째 행: " + HEADER + " 이어야 합니다.");
         }
         if (lines.size() == 1) {
             throw new Refused("화분이 하나도 없습니다.");
@@ -55,7 +55,7 @@ public final class PlantsCsv {
             try {
                 plants.add(entry(cells(lines.get(i))));
             } catch (Refused e) {
-                problems.add((i + 1) + "번째 줄: " + e.getMessage());
+                problems.add((i + 1) + "번째 행: " + e.getMessage());
             }
         }
         if (!problems.isEmpty()) {
@@ -70,13 +70,13 @@ public final class PlantsCsv {
             // 표 계산 프로그램이 맨 앞에 붙이는 보이지 않는 표시(BOM)
             return text.startsWith("\uFEFF") ? text.substring(1) : text;
         } catch (CharacterCodingException e) {
-            throw new Refused("글자를 읽을 수 없습니다. CSV UTF-8 로 저장한 파일을 골라 주세요.");
+            throw new Refused("파일의 글자를 읽을 수 없습니다. 엑셀에서 「CSV UTF-8」로 저장한 뒤 다시 가져와 주세요.");
         }
     }
 
     private static PlantEntry entry(List<String> cells) {
         if (cells.size() != COLUMNS) {
-            throw new Refused("칸이 " + COLUMNS + "개여야 합니다. 지금은 " + cells.size() + "개입니다.");
+            throw new Refused("값이 " + COLUMNS + "개여야 합니다. 지금은 " + cells.size() + "개입니다.");
         }
         // 숫자가 아니면 0 으로 두어 CarePlan 이 거절하게 한다
         int everyDays = cells.get(1).matches("[0-9]{1,3}") ? Integer.parseInt(cells.get(1)) : 0;
@@ -97,7 +97,7 @@ public final class PlantsCsv {
     private static String summary(List<String> problems) {
         String first = String.join("\n", problems.subList(0, Math.min(SHOWN, problems.size())));
         int rest = problems.size() - SHOWN;
-        return rest > 0 ? first + "\n그 밖에 " + rest + "줄이 더 있습니다." : first;
+        return rest > 0 ? first + "\n오류가 있는 행이 " + rest + "개 더 있습니다." : first;
     }
 
     private static String quoted(String name) {

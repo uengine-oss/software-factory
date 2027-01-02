@@ -10,7 +10,7 @@ import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-/** 「Authorization: Bearer 열쇠」로 부른 사람을 찾는다. 맞지 않으면 아무도 아닌 채로 넘겨 401 이 나가게 한다. */
+/** 「Authorization: Bearer API 키」로 부른 사람을 찾는다. 맞지 않으면 아무도 아닌 채로 넘겨 401 이 나가게 한다. */
 class ApiTokenFilter extends OncePerRequestFilter {
     private static final String PREFIX = "Bearer ";
     private final ApiTokens tokens;

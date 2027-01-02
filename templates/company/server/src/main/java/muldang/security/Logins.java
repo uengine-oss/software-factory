@@ -43,7 +43,7 @@ class Logins implements UserDetailsService {
         members.countFailedLogin(loginId);
         if (members.lockIfTooMany(loginId, MOST_FAILURES, clock.instant().plus(LOCKED_FOR)) > 0) {
             members.findByLoginId(loginId).ifPresent(m ->
-                audit.write(m.actor(), "로그인 잠김", loginId, "암호를 " + MOST_FAILURES + "번 틀림"));
+                audit.write(m.actor(), "로그인 잠김", loginId, "비밀번호를 " + MOST_FAILURES + "번 틀림"));
         }
     }
 

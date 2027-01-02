@@ -19,7 +19,7 @@ public final class PlantName {
             throw new Refused("화분 이름에는 줄바꿈을 넣을 수 없습니다.");
         }
         if ("=+-@".indexOf(name.charAt(0)) >= 0) {
-            throw new Refused("화분 이름은 = + - @ 로 시작할 수 없습니다. 표 계산 프로그램이 수식으로 읽습니다.");
+            throw new Refused("화분 이름은 = + - @로 시작할 수 없습니다. 내보낸 파일을 엑셀 등에서 열면 계산식으로 인식합니다. 다른 글자로 시작해 주세요.");
         }
         return name;
     }

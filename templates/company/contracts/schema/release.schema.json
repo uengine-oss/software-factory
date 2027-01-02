@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "release/1 — 설치형 제품의 새 판 하나",
-  "description": "server 의 dist/<판>/release.json. 웹사이트의 내려받기 쪽은 이 꼴을 모은 data/releases.json 을 읽는다. 새 판을 공개하는 일은 사람이 한다.",
+  "title": "release/1 — 설치형 제품의 새 버전 하나",
+  "description": "server 의 dist/<버전>/release.json. 웹사이트의 내려받기 쪽은 이 꼴을 모은 data/releases.json 을 읽는다. 새 버전을 공개하는 일은 사람이 한다.",
   "type": "object",
   "additionalProperties": false,
   "required": ["v", "version", "date", "notes", "needs", "files"],
@@ -19,7 +19,7 @@
         "type": "object",
         "additionalProperties": false,
         "required": ["tool", "min"],
-        "properties": {"tool": {"enum": ["java", "postgresql"]}, "min": {"type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "이 판 이상"}}
+        "properties": {"tool": {"enum": ["java", "postgresql"]}, "min": {"type": "string", "pattern": "^\\d+(\\.\\d+)?$", "description": "이 버전 이상"}}
       }
     },
     "files": {

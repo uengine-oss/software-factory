@@ -29,17 +29,17 @@ class PageErrors {
     String wrongInput(BindException e, HttpServletRequest request, RedirectAttributes flash) {
         var error = e.getFieldError();
         boolean ours = error != null && !error.isBindingFailure() && error.getDefaultMessage() != null;
-        return back(request, flash, ours ? error.getDefaultMessage() : "적은 값을 읽을 수 없습니다. 다시 확인해 주세요.");
+        return back(request, flash, ours ? error.getDefaultMessage() : "날짜나 숫자가 올바르지 않습니다. 입력한 내용을 확인해 주세요.");
     }
 
     @ExceptionHandler({MethodArgumentTypeMismatchException.class, ServletRequestBindingException.class})
     String wrongAddress(Exception e, HttpServletRequest request, RedirectAttributes flash) {
-        return back(request, flash, "적은 값을 읽을 수 없습니다. 다시 확인해 주세요.");
+        return back(request, flash, "날짜나 숫자가 올바르지 않습니다. 입력한 내용을 확인해 주세요.");
     }
 
     @ExceptionHandler({OptimisticLockingFailureException.class, DataIntegrityViolationException.class})
     String changedMeanwhile(Exception e, HttpServletRequest request, RedirectAttributes flash) {
-        return back(request, flash, "그사이 다른 사람이 먼저 바꿨습니다. 지금 상태를 확인해 주세요.");
+        return back(request, flash, "그사이 다른 사람이 먼저 바꿔 입력한 내용이 저장되지 않았습니다. 화면에 보이는 현재 내용을 확인해 주세요.");
     }
 
     @ExceptionHandler
