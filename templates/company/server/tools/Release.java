@@ -15,9 +15,9 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * 새 판의 설치 묶음을 만든다: java tools/Release.java 1.1.0
+ * 새 판의 설치 묶음을 만든다: java tools/Release.java 1.2.0
  *
- * 시험 -> jar -> 설치 묶음(tar.gz, zip) -> dist/1.1.0/. 시험을 지나지 못하면 아무것도 만들지 않는다.
+ * 시험 -> jar -> 설치 묶음(tar.gz, zip) -> dist/1.2.0/. 시험을 지나지 못하면 아무것도 만들지 않는다.
  * 어디에도 올리지 않는다. 공개는 사람이 한다.
  */
 public class Release {
@@ -42,7 +42,7 @@ public class Release {
 
     private static void release(String[] args) throws Exception {
         if (args.length != 1 || !args[0].matches("[1-9]\\d{0,2}\\.\\d{1,3}\\.\\d{1,3}")) {
-            throw new Stop("판 번호를 1.1.0 처럼 적어 주세요. 예: java tools/Release.java 1.1.0");
+            throw new Stop("판 번호를 1.2.0 처럼 적어 주세요. 예: java tools/Release.java 1.2.0");
         }
         String version = args[0];
         if (!Files.exists(Path.of("pom.xml")) || !Files.exists(Path.of("CHANGELOG.md"))) {

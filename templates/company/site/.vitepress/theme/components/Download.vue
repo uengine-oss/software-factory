@@ -28,8 +28,8 @@ const reached = () => window.growth?.goal('to-download')
     </template>
     <template v-else>
       <p>아직 공개한 설치 묶음이 없어요. 기업용 폴더에서 직접 만들 수 있어요.</p>
-      <pre><code>java tools/Release.java 1.1.0</code></pre>
-      <p>시험을 모두 지나면 <code>dist/1.1.0</code> 에 설치 묶음이 생겨요.</p>
+      <pre><code>java tools/Release.java 1.2.0</code></pre>
+      <p>시험을 모두 지나면 <code>dist/1.2.0</code> 에 설치 묶음이 생겨요.</p>
     </template>
     <p><a :href="withBase('/tutorial/install-server')">설치하는 차례 보기</a></p>
   </div>
