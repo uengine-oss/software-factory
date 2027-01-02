@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "vitepress dev --host 127.0.0.1",
     "build": "vitepress build",
-    "preview": "vitepress build && vitepress preview --host 127.0.0.1 --port ${PORT:-4340}",
+    "preview": "vitepress build && node tools/preview.mjs",
+    "check": "node tools/check.mjs",
     "test": "node --test"
   },
   "devDependencies": {

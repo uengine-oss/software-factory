@@ -29,12 +29,27 @@ h2 { margin:0 0 18px; font-size:28px; letter-spacing:-.025em; line-height:1.3 }
 .pot i { --pc:var(--sun) } .pot i:nth-child(2) { --pc:var(--sky) } .pot i:nth-child(3) { --pc:var(--pink) }
 .go { display:inline-block; padding:12px 20px; border-radius:10px; border:2px solid var(--go); background:var(--go); color:#fff; font-weight:700; text-decoration:none }
 .go.plain { background:transparent; color:var(--go) }
-.posts { padding-block:0 72px }
-.posts ul { list-style:none; margin:0; padding:0 }
+.fresh { padding-block:0 72px }
+.posts { list-style:none; margin:0; padding:0 }
 .posts li { display:grid; grid-template-columns:96px minmax(0,1fr) auto; gap:4px 20px; padding:16px 0; border-top:1px solid var(--line); align-items:baseline }
 .posts time, .posts li > span { color:var(--soft); font-size:15px } .posts a { font-size:19px; font-weight:700; text-decoration:none } .posts a:hover { text-decoration:underline }
 .posts p { margin:2px 0 0; color:var(--soft); font-size:16px }
 .doc { max-width:760px; padding-block:36px 72px } .doc h1 { font-size:clamp(28px,4vw,40px) } .doc h2 { margin:40px 0 12px; font-size:24px } .doc .when { margin:0 0 8px; color:var(--soft); font-size:15px }
+.doc .lead { margin:0 0 24px; font-size:19px; color:var(--soft) } .doc h3 { margin:28px 0 8px; font-size:19px }
+.doc li + li { margin-top:6px } .doc .posts li + li { margin-top:0 } .doc .end { margin-top:44px }
+.doc .header-anchor { display:none }
+.doc img, .doc video { display:block; max-width:100%; height:auto; border:1px solid var(--line); border-radius:12px }
+.doc table { display:block; max-width:100%; overflow-x:auto; border-collapse:collapse; margin:20px 0 }
+.doc th, .doc td { padding:10px 14px; border-top:1px solid var(--line); text-align:left; vertical-align:top } .doc thead th { border-top:0; background:var(--tint) }
+.doc blockquote { margin:20px 0; padding:2px 18px; border-left:4px solid var(--sky); color:var(--soft) }
+code { font:.9em/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; overflow-wrap:anywhere }
+.doc :not(pre) > code { padding:2px 6px; border-radius:6px; background:var(--tint) }
+.doc pre { margin:16px 0; padding:14px 16px; overflow-x:auto; border-radius:10px; background:var(--ink); color:#eef6f1 } .doc pre code { overflow-wrap:normal }
+.doc div[class*=language-] > button, .doc div[class*=language-] > .lang { display:none }
+.download { margin:16px 0; padding:8px 22px; border-radius:16px; background:#edf4e6 }
+.files { list-style:none; padding:0 } .files span { margin-left:10px; color:var(--soft); overflow-wrap:anywhere } .files details { margin-top:6px; font-size:15px }
+.closed { color:var(--soft) }
+.top nav a[aria-current] { font-weight:700; text-decoration:underline; text-decoration-color:var(--leaf); text-decoration-thickness:3px }
 .foot { width:min(1032px,calc(100% - 48px)); margin-inline:auto; padding-block:20px 36px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 24px; color:var(--soft); font-size:15px } .foot p { margin:0 }
 .link { padding:4px 0; border:0; background:none; font:inherit; color:inherit; text-decoration:underline; text-underline-offset:3px; cursor:pointer }
 .link[hidden] { display:none }

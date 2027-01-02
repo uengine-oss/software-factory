@@ -1,0 +1,54 @@
+# main 에 병합되면 GitHub Pages 에 게시한다. 저장소를 만들어 올리고 Settings → Pages → Source 를 「GitHub Actions」로 고른 뒤부터 돈다.
+# 그 전에는 「Pages 주소」 단계에서 멈춘다. 게시는 되지 않고, 앞의 시험 결과는 볼 수 있다.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Pages 주소
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: 게시용 빌드
+        run: npm run build
+        env:
+          SITE_BASE: ${{ steps.pages.outputs.base_path }}/
+          SITE_URL: ${{ steps.pages.outputs.base_url }}/
+          # 「물당번 함께」를 인터넷에 열었으면 저장소 변수(Settings → Variables)에 주소를 적는다. 없으면 시작 단추를 보이지 않는다.
+          SERVICE_URL: ${{ vars.SERVICE_URL }}
+          # 게시한 사이트에는 기록을 받을 서버가 없다. 늘 비워 둔다.
+          GROWTH_TO: ''
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .vitepress/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
