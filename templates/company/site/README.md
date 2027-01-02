@@ -15,7 +15,7 @@ npm test             # 글의 꼴 + 빌드한 결과(끊긴 링크 · 공유 정
 | `products/` `blog/` `news/` `tutorial/` | 글. 마크다운 파일을 더하면 목록 · 첫 화면 · 사이트 지도에 저절로 나와요 |
 | `promo/` | 기능 하나를 알릴 때 쓴 말과 그 근거(`promo-draft/1`). 사이트에는 나오지 않아요 |
 | `data/site.json` | 회사 이름 · 안내 글 · 메뉴 · 서비스 주소 · 내려받을 파일을 올린 곳 |
-| `data/releases.json` | 기업용의 새 판 목록. 새 판 명령이 만든 `release.json` 을 맨 위에 넣어요 |
+| `data/releases.json` | 기업용의 새 버전 목록. 새 버전 명령이 만든 `release.json` 을 맨 위에 넣어요 |
 | `growth.plan.json` | 반응을 모을 화면과 단추의 이름 |
 | `.claude/skills/` | 글 쓰는 절차 넷. Claude 가 이 폴더에서 읽어요 |
 | `.vitepress/` | 화면 |

@@ -1,4 +1,4 @@
-// 글의 꼴 검사 — 글 머리 · 날짜 · 글 번호 · 홍보 묶음의 근거 · 새 판 목록. 바깥 패키지를 쓰지 않는다.
+// 글의 꼴 검사 — 글 머리 · 날짜 · 글 번호 · 홍보 묶음의 근거 · 새 버전 목록. 바깥 패키지를 쓰지 않는다.
 //
 //   npm run check                                          사이트 전체
 //   npm run check -- promo/<기능>.json --repo ../service    근거로 적은 파일이 그 저장소에 정말 있는지까지
@@ -88,7 +88,7 @@ function releaseProblems(releases) {
     if (r.v !== 'release/1' || !/^\d+\.\d+\.\d+$/.test(r.version ?? '') || !realDay(r.date ?? '') || !r.notes?.length || !r.needs?.length || !r.files?.length) return out.push(`${i + 1}째 판: release.json 의 꼴이 아님`)
     for (const f of r.files) if (!/^[A-Za-z0-9._-]+\.(zip|tar\.gz)$/.test(f.name ?? '') || !(f.bytes > 0) || !/^[0-9a-f]{64}$/.test(f.sha256 ?? '')) out.push(`${r.version}: 파일 ${f.name} 의 꼴이 틀림`)
     const before = releases[i - 1]?.version
-    if (before && key(before) <= key(r.version)) out.push(`${r.version}: 새 판이 위에 오게 한 번씩만`)
+    if (before && key(before) <= key(r.version)) out.push(`${r.version}: 새 버전이 위에 오게 한 번씩만`)
   })
   return out
 }

@@ -5,8 +5,8 @@
   "madeAt": "2026-12-19T10:00:00+09:00",
   "items": [{"kind": "blog", "path": "blog/two-step-signup.md", "url": "/blog/two-step-signup"}],
   "claims": [
-    {"text": "지금 비율을 20%로 보고, 27%까지 오르는 차이를 알아볼 수 있을 만큼 모아요.", "from": "growth.plan.json"},
-    {"text": "답하지 않았거나 거절한 분은 늘 지금까지의 화면을 봐요.", "from": "public/growth.js"}
+    {"text": "현재 가입을 마치는 비율을 20%로 가정하고, 27%로 높아지는 차이를 알아볼 수 있을 만큼 자료를 모아요.", "from": "growth.plan.json"},
+    {"text": "답하지 않았거나 거절한 분은 늘 기존 화면을 봐요.", "from": "public/growth.js"}
   ],
   "preview": "/blog/two-step-signup",
   "siteChange": "sample-site/promo-two-step-signup"

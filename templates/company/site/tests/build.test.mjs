@@ -114,7 +114,7 @@ test('목록은 새것이 위이고 글이 모두 있다', () => {
   }
 })
 
-test('새 판이 있으면 내려받기 안내가 release.json 을 읽고, 없으면 만드는 법을 보인다', () => {
+test('새 버전이 있으면 내려받기 안내가 release.json 을 읽고, 없으면 만드는 법을 보인다', () => {
   assert.ok(local.pages['/products/server'].includes('java tools/Release.java'))
   const file = join(ROOT, 'data/releases.json'), kept = readFileSync(file)
   const files = ['zip', 'tar.gz'].map((kind) => ({ name: `sample-9.9.9.${kind}`, bytes: 48211034, sha256: 'a'.repeat(64) }))

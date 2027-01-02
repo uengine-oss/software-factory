@@ -28,7 +28,7 @@ const here = (link) => route.path.startsWith(withBase(link)) ? 'page' : undefine
     <Home v-if="f.layout === 'home'" />
     <article v-else class="doc">
       <template v-if="page.isNotFound">
-        <h1>찾는 쪽이 없어요</h1>
+        <h1>이 주소에는 글이 없어요</h1>
         <p>주소가 바뀌었거나 없어졌어요. <a :href="withBase('/')">첫 화면으로 가기</a></p>
       </template>
       <template v-else>

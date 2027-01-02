@@ -91,10 +91,10 @@ test('다음 번호와 지난 묶음 소식의 커밋을 알려 준다', (t) => 
 })
 
 const RELEASE = { v: 'release/1', version: '1.1.0', date: '2026-12-22', notes: ['내보낼 수 있어요.'], needs: [{ tool: 'java', min: '17' }], files: [{ name: 'a.zip', bytes: 1, sha256: '0'.repeat(64) }] }
-test('새 판 목록은 새 판이 위에 한 번씩', (t) => {
+test('새 버전 목록은 새 버전이 위에 한 번씩', (t) => {
   const list = (...versions) => after(t, (write) => write('data/releases.json', versions.map((version) => ({ ...RELEASE, version }))))
   assert.deepEqual(list('1.10.0', '1.9.0'), [])
-  assert.match(list('1.1.0', '1.2.0').join(), /새 판이 위에/)
+  assert.match(list('1.1.0', '1.2.0').join(), /새 버전이 위에/)
   assert.match(list('1.1.0', '1.1.0').join(), /한 번씩만/)
   assert.match(list('one').join(), /꼴이 아님/)
 })
