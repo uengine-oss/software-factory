@@ -13,6 +13,8 @@ PORT=4321 ./mvnw -q spring-boot:run     # 서버 실행(포트 미지정 시 432
 java tools/Release.java <버전>            # 설치 묶음 생성(CHANGELOG.md에 해당 버전 절 필요)
 ```
 
+윈도에서는 `./mvnw` 대신 `mvnw.cmd`를 쓴다. Git Bash에서도 `./mvnw.cmd`로 실행한다.
+
 실행 확인이 끝나면 직접 실행한 서버를 중지한다.
 
 `data/` · `target/` · `dist/`는 커밋하지 않는다.

@@ -115,7 +115,7 @@ jobs:
       - name: 물당번 기업용
         if: ${{ !cancelled() }}
         working-directory: company/server
-        run: ./mvnw -q test
+        run: ./mvnw${{ runner.os == 'Windows' && '.cmd' || '' }} -q test      # 윈도에서는 mvnw.cmd 를 쓰라고 안내한다(docs/windows.md)
       - name: 모두 켜고 끄기
         if: ${{ !cancelled() }}
         run: |
