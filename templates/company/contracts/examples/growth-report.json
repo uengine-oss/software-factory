@@ -88,7 +88,7 @@
         {"id": "home-start", "label": "무료로 시작하기", "clickable": true, "visitors": 1142, "clicks": 1204, "moves": 15075},
         {"id": "home-roster", "label": "보기로 보여 준 당번표", "clickable": false, "visitors": 742, "clicks": 1311, "moves": 169368},
         {"id": "home-import", "label": "파일에서 가져오기", "clickable": true, "visitors": 171, "clicks": 188, "moves": 2987},
-        {"id": "home-start-end", "label": "아래쪽 시작하기", "clickable": true, "visitors": 133, "clicks": 141, "moves": 2959},
+        {"id": "home-start-end", "label": "아래쪽 모둠 만들기", "clickable": true, "visitors": 133, "clicks": 141, "moves": 2959},
         {"id": "home-steps", "label": "쓰는 차례", "clickable": false, "visitors": 38, "clicks": 41, "moves": 37693}
       ],
       "maps": [

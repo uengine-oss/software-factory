@@ -5,7 +5,7 @@
 import { channelOf, pathPages, wellFormed } from './plan.mjs'
 
 const BREAK = 30 * 60 * 1000 // 이만큼 아무 기록이 없으면 다음 것은 새 방문이다
-const LONGEST = 4 // 길은 네 걸음까지만. 그 뒤는 more 로 묶는다
+const LONGEST = 3 // 길은 세 걸음까지만. 그 뒤는 more 로 묶는다
 const ROUTES = 5
 
 const into = (map, key, fresh) => { if (!map.has(key)) map.set(key, fresh()); return map.get(key) }

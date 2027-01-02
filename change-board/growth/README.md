@@ -17,6 +17,8 @@
 | `plan.mjs` | 재는 목록을 읽고, 받을 줄과 버릴 줄을 가름 |
 | `store.mjs` | 날짜별 파일에 쓰기 · 읽기 · 지우기 |
 | `report.mjs` · `stats.mjs` | 세기와 판정. 모델을 부르지 않음 |
+| `behavior.mjs` | 어디에서 멈췄는지 · 어떤 순서로 둘러봤는지 · 화면의 무엇을 눌렀는지 셈 |
+| `screens.mjs` | 켜진 서비스에서 로그인 없이 보이는 화면을 읽음. 결과 화면의 히트맵 바탕 |
 | `practice.mjs` | 연습용 기록 만들기 |
 | `growth.mjs` | 위의 것을 부르는 명령 |
 
@@ -58,7 +60,7 @@ node change-board/growth/growth.mjs help                                        
 - **동의한 사람만 셉니다.** 동의하지 않은 사람이 몇 명인지는 알 수 없습니다.
 - 브라우저의 저장소를 지우면 다시 온 사람이 새 사람으로 세어집니다. 사파리는 7일 동안 오지 않은 사이트의 저장소를 지웁니다.
 - 기록이 30일뿐이므로, 30일 안에 사람 수를 채울 수 없는 시험은 더 큰 차이를 보는 시험으로 바꿉니다.
-- 지도의 자리는 가장 많은 사람이 본 배치입니다. 창 너비나 시험의 안에 따라 조금 어긋날 수 있습니다.
+- 히트맵은 누른 자리를 단추나 상자 안에서의 비율로 바꿔 지금 화면 위에 겹칩니다. 방문자마다 창 너비가 달라도 단추에 맞지만, 기록을 모은 뒤 화면을 고쳤다면 결과 화면을 처음 만들 때의 화면 위에 그려집니다. 로그인해야 열리는 화면은 그림 없이 목록으로만 보여 줍니다.
 
 ## 인터넷에 올리지 않습니다
 
@@ -80,6 +82,7 @@ node change-board/growth/growth.mjs help                                        
 ```bash
 node --test change-board/growth/tests/*.test.mjs      # Python 3 도 필요(약속 검사기를 함께 부름)
 PW=<…/node_modules/playwright/index.mjs> node change-board/growth/tests/browser.mjs   # 진짜 브라우저(크로뮴 · 파이어폭스 · 웹킷)
+PW=<…/node_modules/playwright/index.mjs> node change-board/growth/tests/result.browser.mjs   # 결과 화면의 히트맵이 누른 자리에 겹치는지
 ```
 
 브라우저 시험은 대시보드 시험에서 쓰는 Playwright 를 빌려 씁니다. 도구 자체에는 패키지가 없습니다. 깔려 있지 않은 브라우저는 건너뛰고 그렇게 적습니다.

@@ -33,13 +33,13 @@ test('동선 — 차례대로 잇고, 같은 화면을 다시 열면 한 걸음,
   assert.deepEqual(j.edges.filter((e) => e.at === 0).map((e) => [e.from, e.visits]), [['from:other', 2], ['from:site-blog', 1]])
 })
 
-test('동선 — 네 걸음 뒤는 묶고, 걸음마다 들어온 수와 나간 수가 같다', () => {
+test('동선 — 세 걸음 뒤는 묶고, 걸음마다 들어온 수와 나간 수가 같다', () => {
   const long = ['home', 'signup', 'home', 'signup', 'home'].map((p, i) => opened(1, p, i * MINUTE))
   assert.deepEqual(journeyOf(plan(), on(...long)).routes[0].steps.at(-1), 'more')
   const { visits, edges } = journeyOf(plan(), practice().entries), sum = (all) => all.reduce((n, e) => n + e.visits, 0)
   assert.equal(sum(edges.filter((e) => e.at === 0)), visits)
   assert.equal(sum(edges.filter((e) => ['left', 'more', 'goal:signup-done'].includes(e.to))), visits)
-  for (const at of [1, 2, 3, 4]) for (const key of new Set(edges.filter((e) => e.at === at).map((e) => e.from))) {
+  for (const at of [1, 2, 3]) for (const key of new Set(edges.filter((e) => e.at === at).map((e) => e.from))) {
     assert.equal(sum(edges.filter((e) => e.at === at - 1 && e.to === key)), sum(edges.filter((e) => e.at === at && e.from === key)), `${at} ${key}`)
   }
 })

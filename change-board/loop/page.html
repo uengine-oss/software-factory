@@ -33,7 +33,7 @@ section { background:var(--surface); border-radius:12px; padding:20px 22px; marg
 .tabs { display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:14px } .tabs div { display:flex; border:1px solid var(--line); border-radius:9px; overflow:hidden } .tabs button { font:inherit; font-size:14px; padding:6px 14px; border:0; border-left:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer } .tabs button:first-child { border-left:0 } .tabs [aria-pressed=true] { background:var(--ink); color:var(--surface) } .tabs button:focus-visible { outline-offset:-3px }
 .heat { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(0,1fr); gap:24px; margin-top:14px; align-items:start } .heat.phone { grid-template-columns:392px minmax(0,1fr) }
 .sheet { border:1px solid var(--axis); border-radius:10px; overflow:auto; max-height:760px; background:#fff } .stage { position:relative; transform-origin:0 0; overflow:hidden } .stage iframe { display:block; border:0; pointer-events:none } .stage canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
-.mark { position:absolute; border:2px solid transparent; border-radius:8px; pointer-events:none } .mark[data-dead] { border:3px dashed #b42318 } .mark.on { border:3px solid #191919; box-shadow:0 0 0 3px #fff }
+.mark { position:absolute; border:2px solid transparent; border-radius:8px; pointer-events:none } .mark[data-quiet] { border:1px solid #8a9099 } .mark[data-dead] { border:3px dashed #b42318 } .mark.on { border:3px solid #191919; box-shadow:0 0 0 3px #fff }
 .mark b { position:absolute; left:0; top:0; transform:translate(-50%,-50%) scale(var(--up)); display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#191919; color:#fff; font-size:14px; border:2px solid #fff } .mark em { position:absolute; right:0; top:0; transform:translateY(-50%) scale(var(--up)); transform-origin:100% 50%; font-style:normal; font-size:13px; font-weight:600; background:#b42318; color:#fff; border-radius:5px; padding:2px 8px; white-space:nowrap }
 .band { position:absolute; left:0; right:0; border-top:2px solid #191919 } .band span { position:absolute; right:8px; top:0; transform:translateY(-50%) scale(var(--up)); transform-origin:100% 50%; background:#191919; color:#fff; border-radius:5px; padding:2px 9px; font-size:13px; font-weight:600; white-space:nowrap }
 .scale { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; margin-top:10px; font-size:13.5px; color:var(--ink-2) } .scale span { display:flex; align-items:center; gap:8px } .scale i { width:130px; height:10px; border-radius:5px; background:linear-gradient(90deg,#6470f0,#22b8e6,#3fd07a,#f8dc3c,#f2792b,#dc1f1f) }
@@ -100,7 +100,7 @@ function experiments() {
     const e = R.experiments.find((x) => x.id === f.ref), n = f.numbers, known = n.diff != null
     return el('section', { id: 'test' }, el('div', { class: 'verdict' }, [
       el('div', {}, [
-        el('h2', {}, '4. 고친 화면이 더 나았나요?'), el('h3', { style: 'margin-top:6px' }, `${e.label}: ${VERDICT[f.verdict]}`),
+        el('h2', { class: 'ask' }, '고친 화면이 더 나았나요?'), el('h3', { style: 'margin-top:6px' }, `${e.label}: ${VERDICT[f.verdict]}`),
         known ? el('p', { class: 'big' }, [`${n.diff >= 0 ? '+' : ''}${(n.diff * 100).toFixed(1)}%p `, el('small', {}, `실제 차이는 ${(n.low * 100).toFixed(1)}~${(n.high * 100).toFixed(1)}%p 사이로 보여요`)]) : null,
         el('p', { class: 'soft', style: 'margin-top:8px' }, f.need ? need(f.need) + ' 그때까지는 어느 쪽이 앞서 보여도 결과를 판단하지 않아요.' : known ? `시작하기 전에 정한 ${num(n.perVariant)}명과 ${e.minDays}일을 두 화면 모두 채운 뒤 ${D.decided?.[f.ref] ? D.decided[f.ref] + '에 ' : ''}한 번만 결과를 판단했어요.` : '두 화면을 본 사람 수가 반반에서 너무 벗어났어요. 기록이 빠진 곳을 먼저 찾아야 해요.'),
       ]),
@@ -152,7 +152,7 @@ function where() {
   })
   const goal = PATH.find((s) => s.step === 'goal')
   return el('section', { id: 'where' }, [
-    el('h2', {}, '1. 어디에서 멈췄나요?'),
+    el('h2', { class: 'ask' }, '어디에서 멈췄나요?'),
     el('p', { class: 'soft' }, `첫 화면을 본 사람이 「${goal?.label ?? PATH.at(-1).label}」까지 단계마다 몇 명 남았는지 보여 줘요. 파란색은 다음 단계까지 간 사람, 빗금은 그 전에 멈춘 사람이에요.`),
     el('ol', { class: 'path' }, rows),
   ])
@@ -204,12 +204,12 @@ function what() {
     const places = (spots?.places ?? now.page.elements.filter((e) => e.visitors).map((e) => ({ on: e.id, visitors: e.visitors, clicks: e.clicks, at: [] }))).map((p) => ({ ...p, label: names[p.on]?.label ?? '그 밖의 자리(글 · 빈 곳 · 입력란)', dead: names[p.on] && !names[p.on].clickable, loud: names[p.on] && !names[p.on].clickable && p.visitors >= (spots?.visitors ?? now.page.visitors) * .05 }))
     const ranked = [...places.filter((p) => p.on !== 'other'), ...places.filter((p) => p.on === 'other')]
     const seen = spots?.visitors ?? now.page.visitors, marks = new Map(), lower = el('ol', { class: 'ranks' })
-    const picture = D.screens?.[now.page.id] && spots ? sheet(D.screens[now.page.id], { ...now, phone, map, spots, ranked, marks, names, lower }) : el('p', { class: 'soft sheet', style: 'padding:16px 18px;background:var(--surface-2)' }, '이 화면의 그림이 없어요. 로그인해야 보이는 화면이거나, 결과를 만들 때 제품이 꺼져 있었어요. 누른 수는 옆에서 볼 수 있어요.')
+    const picture = D.screens?.[now.page.id] && spots ? sheet(D.screens[now.page.id], { ...now, phone, map, spots, ranked, marks, names, lower }) : el('p', { class: 'soft sheet', style: 'padding:16px 18px;background:var(--surface-2)' }, '이 화면의 그림이 없어요. 로그인해야 보이는 화면, 주소가 여러 개인 화면, 결과를 만들 때 꺼져 있던 제품은 그림을 가져오지 못해요. 누른 수는 목록에서 볼 수 있어요.')
     const clicks = ranked.reduce((a, p) => a + p.clicks, 0)
     body.replaceChildren(
       el('p', { class: 'soft', style: 'margin-top:12px' }, [`${phone ? '휴대폰으로' : '컴퓨터로'} 「${now.page.label}」을 본 ${num(seen)}명의 기록이에요.`, tested && spots ? ' 두 가지 화면을 비교하는 중이라, 지금 화면(A)을 본 사람만 그렸어요.' : '']),
       el('div', { class: phone ? 'heat phone' : 'heat' }, [
-        el('div', {}, [picture, D.screens?.[now.page.id] && spots ? el('div', { class: 'scale' }, now.kind === 'clicks' ? [el('span', {}, ['적게 누름 ', el('i'), ' 많이 누름']), el('span', {}, `모두 ${num(clicks)}번 눌렀어요`), phone && !narrow ? el('span', {}, '그림을 아래로 내리면 이어져요') : null] : el('span', {}, '선 아래로 내려 본 사람의 비율이에요. 어두울수록 본 사람이 적어요.')) : null]),
+        el('div', {}, [picture, D.screens?.[now.page.id] && spots ? el('div', { class: 'scale' }, now.kind === 'clicks' ? [el('span', {}, ['적게 누름 ', el('i'), ' 많이 누름']), el('span', {}, `모두 ${num(clicks)}번 눌렀어요`), phone && !narrow ? el('span', {}, '그림을 아래로 내리면 이어져요') : null] : el('span', {}, '선이 있는 자리까지 내려 본 사람의 비율이에요. 어두울수록 본 사람이 적어요.')) : null]),
         now.kind === 'reached' && D.screens?.[now.page.id] && spots ? el('div', {}, [el('h3', {}, '이 자리까지 내려 본 사람'), lower]) : el('div', {}, [el('h3', {}, '많이 누른 순서'), ranked.length ? el('ol', { class: 'ranks' }, ranked.map((p, i) => {
           const li = el('li', {}, [p.on === 'other' ? el('span') : el('span', { class: 'no' }, String(i + 1)), el('span', {}, p.label), el('b', {}, `${num(p.visitors)}명`),
             el('span', { class: 'soft' }, [`본 사람의 ${pct(p.visitors / (seen || 1))}`, p.dead ? el(p.loud ? 'em' : 'span', {}, ' · 눌러도 반응이 없는 곳') : null])])
@@ -221,8 +221,8 @@ function what() {
   showPage = (id) => { const p = pages.find((x) => x.id === id); if (p) { now.page = p; now.kind = 'clicks'; draw() } }
   draw()
   return el('section', { id: 'what' }, [
-    el('h2', {}, '2. 화면에서 무엇을 눌렀나요?'),
-    el('p', { class: 'soft' }, '실제 제품 화면 위에 사람들이 누른 자리를 겹쳤어요. 붉을수록 많이 누른 곳이에요. 번호는 옆의 순서와 같아요.'), bars, body,
+    el('h2', { class: 'ask' }, '화면에서 무엇을 눌렀나요?'),
+    el('p', { class: 'soft' }, '실제 제품 화면 위에 사람들이 누른 자리를 겹쳤어요. 붉을수록 많이 누른 곳이에요. 번호는 목록의 순서와 같아요.'), bars, body,
   ])
 }
 
@@ -248,7 +248,7 @@ function sheet(html, { kind, phone, map, spots, ranked, marks, names, lower }) {
         if (p.on === 'other') for (const [x, y, n] of p.at) points.push([wide / 2 + (x + .5) * map.cellPx, (y + .5) * map.cellPx, n])
         if (!r) return
         for (const [x, y, n] of p.at) points.push([r.left + r.width * x / 100, r.top + r.height * y / 100, n])
-        const mark = el('div', { class: 'mark', 'data-dead': p.loud ? '' : null, style: `left:${r.left - 4}px;top:${r.top - 4}px;width:${r.width + 8}px;height:${r.height + 8}px` }, [el('b', {}, String(i + 1)), p.loud ? el('em', {}, '눌러도 반응 없음') : null])
+        const mark = el('div', { class: 'mark', 'data-dead': p.loud ? '' : null, 'data-quiet': p.dead ? '' : null, style: `left:${r.left - 4}px;top:${r.top - 4}px;width:${r.width + 8}px;height:${r.height + 8}px` }, [el('b', { style: r.left < 18 ? `left:${18 - r.left}px` : null }, String(i + 1)), p.loud ? el('em', {}, '눌러도 반응 없음') : null])
         marks.set(p.on, mark); stage.append(mark)
       })
       blots(canvas, wide, high, points.filter(([x, y]) => x > 0 && x < wide && y > 0 && y < high))
@@ -259,8 +259,8 @@ function sheet(html, { kind, phone, map, spots, ranked, marks, names, lower }) {
         stage.append(el('div', { style: `position:absolute;left:0;right:0;top:${top}px;height:${high / 10}px;background:rgba(18,24,38,${((1 - rate) * .75).toFixed(3)})` }))
         if (i && last - rate >= .05) { stage.append(el('div', { class: 'band', style: `top:${top}px` }, el('span', {}, `여기까지 본 사람 ${Math.round(rate * 100)}%`))); last = rate }
       })
-      const list = Object.values(names).map((e) => ({ e, r: where(e.id) })).filter((x) => x.r).sort((a, b) => a.r.top - b.r.top)
-      lower.replaceChildren(...list.map(({ e, r }) => { const n = spots.reached[Math.min(9, Math.floor(r.top / high * 10))]; return el('li', {}, [el('span'), el('span', {}, e.label), el('b', {}, pct(n / (spots.visitors || 1))), el('span', { class: 'soft' }, `${num(spots.visitors)}명 가운데 ${num(n)}명`)]) }))
+      const list = Object.values(names).map((e) => ({ e, r: where(e.id) })).filter((x) => x.r).map(({ e, r }) => ({ e, mid: r.top + r.height / 2 })).sort((a, b) => a.mid - b.mid) // 그림의 선과 어긋나지 않게 가운데로 잰다
+      lower.replaceChildren(...list.map(({ e, mid }) => { const n = spots.reached[Math.min(9, Math.floor(mid / high * 10))]; return el('li', { 'data-on': e.id }, [el('span'), el('span', {}, e.label), el('b', {}, pct(n / (spots.visitors || 1))), el('span', { class: 'soft' }, `${num(spots.visitors)}명 가운데 ${num(n)}명`)]) }))
     }
     fit()
   })
@@ -301,7 +301,7 @@ function journey() {
       sv('text', { x: n.x + BAR + 8, y: n.y + Math.max(14, Math.min(n.h / 2 + 5, 24)) }, [stopName(n.key), sv('tspan', { class: 'n', dx: 6 }, `${num(n.n)}번`)])]),
   ])
   return el('section', { id: 'route' }, [
-    el('h2', {}, '3. 어떤 순서로 둘러봤나요?'),
+    el('h2', { class: 'ask' }, '어떤 순서로 둘러봤나요?'),
     el('p', { class: 'soft' }, `들어온 곳에서 나갈 때까지 지나간 화면이에요. 띠가 굵을수록 많이 간 길이에요. 초록색은 「${stopName('goal:' + R.primaryGoal)}」까지 간 방문, 회색은 그 전에 나간 방문이에요.`),
     el('div', { class: 'flow', tabindex: '0', 'aria-label': '사용자 동선 그림' }, svg),
     el('p', { class: 'soft small', style: 'margin-top:8px' }, [`방문 ${num(J.visits)}번을 합쳤어요. 같은 사람이 나중에 다시 오면 새 방문으로 세요.`, el('span', { class: 'slide' }, ' 그림을 옆으로 밀면 이어져요.')]),
@@ -312,9 +312,9 @@ function journey() {
 
 const STATE = { draft: '초안', asked: '답을 기다려요', accepted: '승인', declined: '거절' }
 function drafts() {
-  if (!D.proposals.length) return el('section', { id: 'next' }, [el('h2', {}, '5. 무엇을 개선할까요?'), el('p', { class: 'soft' }, R.findings.some((f) => !['unknown', 'broken-split'].includes(f.verdict)) ? '아직 개선안이 없어요. Claude에게 「이 결과를 바탕으로 개선안을 써 줘」라고 말하면 근거 숫자를 붙여 써 줘요.' : '아직 개선안의 근거로 쓸 결과가 없어요. 기록이 더 모이면 다시 분석해 주세요.')])
+  if (!D.proposals.length) return el('section', { id: 'next' }, [el('h2', { class: 'ask' }, '무엇을 개선할까요?'), el('p', { class: 'soft' }, R.findings.some((f) => !['unknown', 'broken-split'].includes(f.verdict)) ? '아직 개선안이 없어요. Claude에게 「이 결과를 바탕으로 개선안을 써 줘」라고 말하면 근거 숫자를 붙여 써 줘요.' : '아직 개선안의 근거로 쓸 결과가 없어요. 기록이 더 모이면 다시 분석해 주세요.')])
   return el('section', { id: 'next' }, [
-    el('h2', {}, '5. 무엇을 개선할까요?'),
+    el('h2', { class: 'ask' }, '무엇을 개선할까요?'),
     el('p', { class: 'soft' }, '위 결과를 근거로 쓴 개선안이에요. 승인하기 전에는 아무것도 바꾸지 않아요. 대시보드의 「승인 요청」에서 승인하거나 거절해 주세요.'),
     el('div', { class: 'drafts' }, D.proposals.map((p) => el('article', { class: 'draft' }, [
       el('div', {}, [el('span', { class: 'kind' }, `${p.kind === 'promotion' ? '홍보 전략' : p.basis === 'apply' ? '나은 쪽 적용' : '더 알아보기'} · ${STATE[p.state]}${p.ask ? ' ' + p.ask : ''}`), el('h3', {}, p.title), el('p', {}, p.why)]),
@@ -346,6 +346,7 @@ document.getElementById('root').append(...[
   el('section', {}, [el('h2', {}, '그로스 해킹 한 바퀴, 어디까지 왔나요?'), el('ol', { class: 'steps' }, D.steps.map((x) => el('li', { 'data-state': x.state }, [el('b', {}, x.name), el('span', {}, x.text)])))]),
   el('section', {}, [el('h2', {}, '이 기록으로 알 수 없는 것'), el('ul', { class: 'limits' }, lines.map((t) => el('li', {}, t)))]),
 ].filter(Boolean))
+document.querySelectorAll('h2.ask').forEach((h, i) => h.prepend(`${i + 1}. `)) // 시험이 없는 제품은 한 절이 빠지므로 번호는 마지막에 붙인다
 </script>
 </body>
 </html>

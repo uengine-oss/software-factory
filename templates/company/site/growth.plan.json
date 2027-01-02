@@ -11,7 +11,7 @@
         {"id": "home-pick", "label": "두 제품 견주기", "clickable": false},
         {"id": "home-service", "label": "함께 시작하기", "clickable": true},
         {"id": "home-server", "label": "설치 묶음 받기", "clickable": true},
-        {"id": "home-posts", "label": "새로 쓴 글", "clickable": false}
+        {"id": "home-posts", "label": "새로 쓴 글", "clickable": true}
       ]
     },
     {"id": "product", "path": "/products/", "label": "제품 소개", "elements": [{"id": "product-start", "label": "시작하기", "clickable": true}]},
