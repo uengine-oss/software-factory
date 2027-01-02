@@ -60,6 +60,7 @@ class CompanyTests(unittest.TestCase):
         for name in ("growth.js", "growth.css"):
             write(self.ws / "change-board/growth/web" / name, "/* 반응 모으기 */\n")
         self.tool("javac", "echo javac 99.0.1", "@echo javac 99.0.1")
+        self.tool("unzip", "exit 0", "@exit /b 0")
         self.tool("openspec", 'case "$4" in *"$(cat "$0.broken" 2>/dev/null || echo none)"*) exit 1;; esac; mkdir -p "$4/openspec"', '@mkdir "%~4\\openspec"')
         write(self.ws / "gitconfig", "")
         self.env = {k: v for k, v in os.environ.items() if not k.startswith(("CHANGEBOARD_", "CHANGE_", "GIT_")) and k != "JAVA_HOME"}
