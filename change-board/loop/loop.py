@@ -6,13 +6,13 @@
     python3 change-board/loop/loop.py read [--app service] [--source practice]   반응 보고서를 받아 간직함
     python3 change-board/loop/loop.py check <초안 번호>               초안이 보고서에 있는 것만 말하나
     python3 change-board/loop/loop.py ask <초안 번호>                 검사를 지나면 사람에게 승인 요청으로
-    python3 change-board/loop/loop.py accepted <초안 번호> [--change <key>]      사람의 답을 읽고, 받아들였으면 change 로 잇기
+    python3 change-board/loop/loop.py accepted <초안 번호> [--change <key>]      사람의 답을 읽고, 승인이면 change 로 잇기
     python3 change-board/loop/loop.py compare <초안 번호> [--since 날짜]         병합된 뒤 같은 지표를 다시 재기
     python3 change-board/loop/loop.py page [--open]                   결과 화면(HTML 파일 하나)
     python3 change-board/loop/loop.py status                          지금 어디까지 왔나
 
 - 이 도구는 모델을 부르지 않는다. 글과 초안은 growth-loop 스킬을 읽은 에이전트가 쓴다.
-- 사람이 승인 요청에서 받아들이기 전에는 change 를 만들지 않는다. 답이 없으면 아무 일도 시작하지 않는다.
+- 사람이 승인 요청에서 승인하기 전에는 change 를 만들지 않는다. 답이 없으면 아무 일도 시작하지 않는다.
 - 쓰는 곳은 <설치 폴더>/.change-board/loop 뿐이다. 장부(ledger.jsonl)는 덧붙이기만 한다.
 - 자료의 꼴은 templates/company/contracts 에 있다. 끝 코드: 0 됨 · 1 하지 않음(이유를 알림) · 2 인자가 틀림.
 """
@@ -151,17 +151,19 @@ def promo_key(key):
 
 
 def sync():
-    """보드가 이미 아는 일을 장부에 옮긴다: 글이 검수로 올라옴 · 게시됨 · 게시하지 않음 · 받아들였지만 그만둠."""
+    """보드가 이미 아는 일을 장부에 옮긴다: 글이 검수로 올라옴 · 게시됨 · 게시하지 않음 · 승인했지만 그만둠."""
     now = board()
     for row in lines("merged"):
         ref = promo_key(row["ref"])
         have, seen = {r["kind"] for r in ledger() if r["ref"] == ref}, now.get(ref) or {}
-        if "promo-declined" in have or "promo-published" in have:
+        if "promo-published" in have:
             continue
         if "promo-drafted" not in have and (seen.get("end") == "merged" or seen.get("stage") in ("검수 대기", "병합 실패")):
             note("promo-drafted", ref, cycle=row["cycle"])
-        if seen.get("end"):
-            note("promo-published" if seen["end"] == "merged" else "promo-declined", ref, cycle=row["cycle"])
+        if seen.get("end") == "merged":                                # 버린 뒤 다시 시켜 게시한 것도
+            note("promo-published", ref, cycle=row["cycle"])
+        elif seen.get("end") and "promo-declined" not in have:
+            note("promo-declined", ref, cycle=row["cycle"])
     for p in proposals():
         if p["change"] and (now.get(p["change"]) or {}).get("end") == "dropped" and not lines("declined", p["change"]):
             note("declined", p["change"], p["source"])
@@ -183,6 +185,11 @@ def due():
             add("알릴 것", key, e["title"])
         elif not any(r["ref"] == promo_key(key) for r in ledger()) and time.time() - to_epoch(done[key]["at"]) > STALE_HOURS * 3600:
             add("쓰다 만 글", key, e["title"])
+    qa = queues.load(queues.QA)
+    for key in done:                                                   # 「마케팅 · 홍보」 단추로 시킨 글이 게시됐거나 버려졌는데 질문 큐는 아직 열려 있음
+        q, end = queues.marketing_of(qa, key), now.get(promo_key(key)) or {}
+        if q and q.get("status") in queues.QA_OPEN and end.get("end") and (to_epoch(end["at"]) or 0) >= (to_epoch(q.get("at")) or 0):
+            add("홍보 마무리", key, "%s — %s" % (q["id"], "글이 게시됨. 답을 남긴다" if end["end"] == "merged" else "글을 버림. 못 함으로 끝낸다"))
     asks = queues.load(queues.ASKS)["items"]
     for p in proposals():
         if p["state"] == "asked" and (asks.get(p["ask"]) or {}).get("answer") not in (None, queues.WAIT):
@@ -480,7 +487,7 @@ def accepted(pid, change=None):
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(p["request"] + "\n")
-        print("받아들였어요. 요청 글은 고치지 않고 그대로 씁니다. 해석(proposal 본문)만 써서 아래를 부르세요.\n")
+        print("승인됐어요. 요청 글은 고치지 않고 그대로 씁니다. 해석(proposal 본문)만 써서 아래를 부르세요.\n")
         print("bash .claude/tools/change/new-change.sh --repo %s --name <영문-이름> \\\n  --title %s \\\n  --request-file %s --proposal-file <해석.md> \\\n  --source %s --po-request"
               % tuple(shlex.quote(x) for x in (folder(project(short=p["repo"])), p["title"], path, "루프 · %s · %s" % (pid, p["evidence"][0]["report"]))))
         print("\n만든 뒤: python3 change-board/loop/loop.py accepted %s --change %s/<영문-이름>" % (pid, p["repo"]))

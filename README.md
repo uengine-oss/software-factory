@@ -109,8 +109,8 @@ bash install/setup.sh later    # 나중에 켜도 되는 것과 켜는 법
 ```bash
 bash install/setup.sh company          # 지금 상태와 더 필요한 것
 bash install/setup.sh company on       # 저장소 셋을 만들고 보드에 등록
-bash install/setup.sh company open     # 제품 셋과 반응 모으기를 켜고 주소를 알림
-bash install/setup.sh company off      # 멈추고 보드에서 뺌. 폴더는 남긴다
+bash install/setup.sh company open     # 제품 셋과 반응 모으기를 켜고, 준비되는 것부터 주소를 알림
+bash install/setup.sh company off      # 멈추고 보드에서 뺌. 폴더와 방문 기록은 남긴다
 ```
 
 Node 20.19 이상이 필요하다. 기업용까지 만들려면 Java 17 이상(JDK)도 필요하고, 없으면 나머지 둘만 만든다.

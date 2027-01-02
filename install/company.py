@@ -3,13 +3,14 @@
 
     bash install/setup.sh company                     지금 상태와 더 필요한 것
     bash install/setup.sh company on                  저장소 셋을 company/ 에 만들고 보드에 등록(다시 부르면 빠진 것만 더함)
-    bash install/setup.sh company open [--no-browser] 제품 셋과 반응 모으기를 켜고 주소를 알림
+    bash install/setup.sh company open [--no-browser] 제품 셋과 반응 모으기를 켜고, 준비되는 것부터 주소를 알림
     bash install/setup.sh company stop                켠 것을 멈춤
     bash install/setup.sh company auto on|off         기능이 병합되면 알릴 글을 Claude 가 알아서 쓰게(기본 꺼짐 · 모델 비용이 듦)
     bash install/setup.sh company link site           웹사이트를 내 GitHub 에 올리기 전 검사, 올린 뒤에는 보드에 원격을 알림
-    bash install/setup.sh company off                 멈추고 보드에서 뺌(폴더는 지우지 않음)
+    bash install/setup.sh company off                 멈추고 보드에서 뺌(폴더와 방문 기록은 지우지 않고, 남은 것을 알림)
 
 - 무엇이 필요한지는 templates/company/company.json 의 needs 가 정한다. Java(JDK)가 없으면 Java 제품만 빼고 만든다.
+  Node 가 아예 없으면 저장소를 만드는 OpenSpec 도 돌지 않아 아무것도 만들지 않는다.
 - 모두 이 컴퓨터에서만(127.0.0.1) 열린다. 포트를 다른 프로그램이 쓰고 있으면 그대로 두고 다음 빈 번호로 연다.
 - 원본은 templates/company 이고 고치는 곳은 company/ 다. 이미 있는 폴더는 덮어쓰지 않는다. 바깥으로 보내는 일은 하지 않는다.
 """
@@ -45,6 +46,7 @@ GROWTH = os.path.join(ROOT, "change-board", "growth", "growth.mjs")
 ME = setup.SETUP + " company"
 MARK = "factory.company"                                      # 우리가 만든 저장소라는 표시(그 저장소의 git 설정)
 HOST, GROWTH_PORT, TRIES = "127.0.0.1", 4350, 50
+WAIT = 900                                                    # 켠 것이 답할 때까지 기다리는 가장 긴 시간(초)
 GET = {"java": "Java {min} 이상(JDK) — https://adoptium.net", "node": "Node {min} 이상 — https://nodejs.org"}
 
 
@@ -81,7 +83,14 @@ def lacking(p):
     need = [GET[n["tool"]].format(**n) for n in p["needs"] if version(n["tool"]) < tuple(int(x) for x in (n["min"] + ".0").split(".")[:2])]
     if "mvnw" in p["start"] and not WINDOWS and not shutil.which("unzip"):     # 없으면 Maven 을 내려받다가 SHA-256 이 다르다며 멈춘다
         need.append("unzip — 우분투 · 데비안은 sudo apt install unzip")
+    if not ours(p) and not need_node(p) and version("node") == (0, 0):         # 저장소를 만드는 OpenSpec 이 Node 로 돈다
+        need.append(GET["node"].format(min=next(need_node(x) for x in projects() if need_node(x))))
     return need
+
+
+def need_node(p):
+    """그 제품이 쓰는 Node 의 가장 낮은 버전 — 쓰지 않으면 빈 글."""
+    return next((n["min"] for n in p["needs"] if n["tool"] == "node"), "")
 
 
 # ---------------------------------------------------------------- 보드의 등록 목록
@@ -262,18 +271,36 @@ def start(name, cmd, cwd, port, env):
     return {"pid": proc.pid, "port": port, "born": born(proc.pid)}
 
 
-def ready(name, me, wait=900):
-    """답할 때까지 기다린다(Java 제품은 처음에 필요한 것을 받느라 몇 분 걸린다). 꺼졌거나 너무 오래 걸리면 로그 끝을 보인다."""
-    end = time.time() + wait
-    while time.time() < end and alive(me):
-        if answers(me["port"]):
-            return True
+def title(name):
+    return next((p["title"] for p in projects() if p["id"] == name), "반응 모으기")
+
+
+def ready(programs, wait, quiet=3):
+    """켠 것 가운데 답하는 것부터 (이름, 켜졌나)를 차례로 낸다. 꺼졌거나 wait 초가 지나면 로그 끝을 보이고 False.
+
+    하나라도 준비됐는데 나머지가 quiet 초 넘게 조용하면 무엇을 기다리는지 한 번 알린다(Java 제품은 처음에 몇 분 걸린다)."""
+    left, end, last, told = dict(programs), time.time() + wait, time.time(), set(programs)
+    while left:
+        for name, me in list(left.items()):
+            up = answers(me["port"])
+            if not up and alive(me) and time.time() < end:
+                continue
+            if not up:
+                broken(name)
+            del left[name]
+            last = time.time()
+            yield name, up
+        if left and set(left) != told and time.time() - last > quiet:
+            told = set(left)
+            print("  기다리는 중: %s — 준비되면 주소를 알려요" % ", ".join(title(k) for k in left), flush=True)
         time.sleep(0.3)
+
+
+def broken(name):
+    """켜지 못한 이유 — 로그의 끝."""
     with open(log_of(name), encoding="utf-8", errors="replace") as f:
         said = [x.rstrip()[:200] for x in f if x.strip() and not re.match(r"\s+(at |\.\.\. )|\[ERROR\] *($|To see|Re-run|For more|\[Help)", x)]     # 호출 목록과 Maven 의 꼬리말은 빼고
-    title = next((p["title"] for p in projects() if p["id"] == name), "반응 모으기")
-    print("  ! %s: 켜지 못했어요. 기록 %s\n      %s" % (title, log_of(name), "\n      ".join(said[-12:])))
-    return False
+    print("  ! %s: 켜지 못했어요. 기록 %s\n      %s" % (title(name), log_of(name), "\n      ".join(said[-12:])), flush=True)
 
 
 def kill(programs, wait=5):
@@ -325,21 +352,25 @@ def open_all():
 
 
 def arrive(browser=True):
-    """켠 것이 답할 때까지 기다려 주소를 알린다. 기다리는 동안에도 다른 터미널에서 stop 을 부를 수 있다."""
+    """켠 것이 답하는 대로 주소를 알린다. 기다리는 동안에도 다른 터미널에서 stop 을 부를 수 있다."""
     have, measured = openable()
-    up = {k: v for k, v in launched()["programs"].items() if ready(k, v)}
-    for p in have:
-        if p["id"] in up:
-            print("  %s/  %s" % (url(up[p["id"]]["port"]), p["title"]))
-            code = os.path.join(folder(p), "data", "setup-code.txt")          # 물당번 기업용이 첫 관리자를 정하기 전에만 둔다
-            if os.path.isfile(code):
-                print("      첫 관리자의 비밀번호를 직접 정해요. 기본 비밀번호는 없어요. 물어보는 설정 번호는 %s 에 있어요." % code)
-            if browser:
-                webbrowser.open(url(up[p["id"]]["port"]) + "/")
-    if "growth" in up:
-        print("  %s   반응 모으기(동의한 방문자만)" % url(up["growth"]["port"]))
+    programs, up = launched()["programs"], set()
+    for name, ok in ready(programs, WAIT):
+        if not ok:
+            continue
+        up.add(name)
+        at = url(programs[name]["port"])
+        if name == "growth":
+            print("  %s   반응 모으기(동의한 방문자만)" % at, flush=True)
+            continue
+        print("  %s/  %s" % (at, title(name)), flush=True)
+        code = os.path.join(folder(project(name)), "data", "setup-code.txt")  # 물당번 기업용이 첫 관리자를 정하기 전에만 둔다
+        if os.path.isfile(code):
+            print("      첫 관리자의 비밀번호를 직접 정해요. 기본 비밀번호는 없어요. 물어보는 설정 번호는 %s 에 있어요." % code)
+        if browser:
+            webbrowser.open(at + "/")
     print("이 컴퓨터에서만 열려요. 멈추기: %s stop" % ME)
-    return 0 if set(up) >= wanted(have, measured) else 1
+    return 0 if up >= wanted(have, measured) else 1
 
 
 def launch(have, measured):
@@ -355,7 +386,7 @@ def launch(have, measured):
     if measured:
         plans = [x for p in measured for x in ("--plan", "%s=%s" % (p["id"], os.path.join(folder(p), "growth.plan.json")), "--origin", "%s=%s" % (p["id"], url(ports[p["id"]])))]
         started("growth", ["node", GROWTH, "serve", "--port", str(ports["growth"])] + plans, ROOT, ports["growth"], {})
-        if not ready("growth", now["growth"], wait=20):
+        if not all(ok for _, ok in ready({"growth": now["growth"]}, 20)):
             kill({"growth": now.pop("growth")})
             print("    제품은 그대로 쓸 수 있어요. 반응은 모으지 않고 동의도 묻지 않아요.")
     env = {"SERVICE_URL": url(ports["service"]) if "service" in ports else "", "SITE_URL": url(ports["site"]) + "/" if "site" in ports else ""}
@@ -392,6 +423,16 @@ def made_by_you(p):
                            (used, "써 보며 쌓인 자료 data/")) if n]
 
 
+def visits():
+    """반응 모으기가 남긴 기록 → [(제품, real 또는 practice, 날수)]. 자리는 change-board/growth/store.mjs 가 정한다."""
+    out = []
+    for app in loop.company()["loop"]["measured"]:
+        for source in ("real", "practice"):
+            with contextlib.suppress(OSError):
+                out.append((app, source, sum(x.endswith(".jsonl") for x in os.listdir(os.path.join(ROOT, ".change-board", "growth", app, source)))))
+    return [x for x in out if x[2]]
+
+
 def off():
     if stop(quiet=True):
         return 1
@@ -405,6 +446,11 @@ def off():
         print("  company/%s — %s" % (p["dir"], "남긴 것이 있어요: " + ", ".join(left) if left else "처음 그대로예요"))
     if kept:
         print("폴더는 지우지 않았어요. 다시 쓰려면 %s on. 필요 없으면 위 폴더를 직접 지우세요." % ME)
+    left = visits()
+    if left:
+        print("모은 방문 기록도 이 컴퓨터에 남아 있어요. 꺼 둔 동안에는 보관 기간이 지나도 지워지지 않아요. 지우는 명령:")
+        for app, source, days in left:
+            print("  node change-board/growth/growth.mjs wipe --app %s --source %s   # %s %d일치" % (app, source, loop.SOURCE_KO[source], days))
     return 0
 
 

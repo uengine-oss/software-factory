@@ -202,6 +202,17 @@ class CompanyTests(unittest.TestCase):
                 self.asked(address)
         self.assertIn("켜져 있는 것이 없어요", self.company("stop"))
 
+    def test_addresses_come_as_each_one_is_ready(self):
+        self.company("on")
+        write(self.ws / "company" / JAVA["dir"] / "app.mjs", "await new Promise((ok) => setTimeout(ok, 8000))\n" + SERVER.replace("import { createServer } from 'node:http'", "const { createServer } = await import('node:http')"))
+        out = self.company("open", "--no-browser")                                # 기업용만 늦게 켜진다
+        at = self.addresses()
+        waiting = out.index("기다리는 중: %s — 준비되면" % JAVA["title"])
+        for name in ("service", "site", "growth"):
+            self.assertLess(out.index(at[name] + "  "), waiting)
+        self.assertLess(waiting, out.index(at[JAVA["id"]]))
+        self.assertEqual(out.count("기다리는 중"), 1)
+
     def test_products_open_without_the_collector(self):
         self.company("on")
         write(self.ws / "change-board/growth/growth.mjs", "process.exit(1)\n")
@@ -244,10 +255,33 @@ class CompanyTests(unittest.TestCase):
         self.assertIn("company/service — 남긴 것이 있어요: 커밋하지 않은 파일 1개, 더한 커밋 1개, 써 보며 쌓인 자료 data/", out)
         self.assertIn("company/site — 남긴 것이 있어요: 하던 작업 폴더 1개", out)
         self.assertIn("company/%s — 처음 그대로예요" % JAVA["dir"], out)
+        self.assertNotIn("방문 기록", out)
         self.assertTrue((self.ws / "company/service/more.txt").exists() and (self.ws / "company" / JAVA["dir"] / "README.md").exists())
         self.assertIn("보드에 올라 있지 않아요", self.company("off"))
         self.company("on")                                                        # 다시 켜면 그 폴더 그대로
         self.assertEqual((self.shorts(), self.git("service", "rev-list", "--count", "HEAD")), (["practice"] + SHORTS, "2"))
+
+    def test_off_tells_the_visits_that_stay_and_how_to_erase_them(self):
+        self.company("on")
+        kept = self.ws / ".change-board/growth/service/practice/2026-11-01.jsonl"  # 서른 날이 훨씬 지난 것도 꺼 둔 동안에는 남는다
+        write(kept, "{}\n")
+        write(kept.with_name("2026-11-02.jsonl"), "{}\n")
+        write(self.ws / ".change-board/growth/site/real/2027-01-01.jsonl", "{}\n")
+        out = self.company("off")
+        self.assertIn("꺼 둔 동안에는 보관 기간이 지나도 지워지지 않아요", out)
+        self.assertIn("growth.mjs wipe --app service --source practice   # 연습용 기록 2일치", out)
+        self.assertIn("growth.mjs wipe --app site --source real   # 실제 기록 1일치", out)
+        self.assertEqual(out.count("growth.mjs wipe"), 2)
+        self.assertTrue(kept.exists())
+
+    def test_without_node_nothing_is_made_and_node_is_named(self):
+        code = ("import sys; sys.path.insert(0, 'install'); import company; real = company.version\n"
+                "company.version = lambda tool: (0, 0) if tool == 'node' else real(tool)\n"
+                "sys.exit(company.on())")
+        r = subprocess.run([sys.executable, "-c", code], cwd=self.ws, env=self.env, capture_output=True, encoding="utf-8", timeout=60)
+        self.assertEqual(r.stdout.count("https://nodejs.org"), 3, r.stdout + r.stderr)
+        self.assertNotIn("openspec", r.stdout + r.stderr)
+        self.assertEqual((self.shorts(), (self.ws / "company").exists()), (["practice"], False))
 
     def test_auto_writing_tells_the_cost(self):
         self.company("auto", "on", code=1)

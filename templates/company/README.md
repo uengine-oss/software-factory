@@ -16,8 +16,8 @@
 ```bash
 bash install/setup.sh company          # 지금 상태와 켜는 데 필요한 것
 bash install/setup.sh company on       # 저장소 셋을 만들고 보드에 등록
-bash install/setup.sh company open     # 서비스 · 웹사이트 · 수집기를 켬
-bash install/setup.sh company off      # 보드에서 빼고 멈춤(폴더는 지우지 않음)
+bash install/setup.sh company open     # 제품 셋과 반응 모으기를 켜고 주소를 알림
+bash install/setup.sh company off      # 멈추고 보드에서 뺌(폴더와 모은 방문 기록은 지우지 않음)
 ```
 
 두 제품은 화분 목록 파일 `plants.csv` 로 이어집니다. 「함께」로 시작한 모둠이 회사 전체로 커지면 목록을 내려받아 「기업용」의 부서로 가져오고, 거꾸로 「기업용」의 부서 하나를 「함께」로 옮길 수도 있습니다. 웹사이트는 두 제품을 소개합니다.

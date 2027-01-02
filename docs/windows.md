@@ -91,7 +91,7 @@ python install\setup.py company off       # 멈추고 보드에서 뺌
 - 준비물: Node 20.19 이상(`winget install OpenJS.NodeJS.LTS`), 기업용까지 만들려면 JDK 17 이상(`winget install EclipseAdoptium.Temurin.21.JDK`). 설치한 뒤 창을 새로 연다.
 - 기업용 저장소에서 명령을 직접 부를 때는 `./mvnw` 대신 `mvnw.cmd` 를 쓴다(예: `.\mvnw.cmd test`).
 - 설치 묶음을 Windows 서버에서 돌릴 때는 `bin\muldang.ps1` 을 쓴다. 묶음 안의 설치 안내는 리눅스 서버를 기준으로 적었다.
-- 이 길은 GitHub Actions 의 Windows 에서 시험한다. Windows 화면을 사람이 처음부터 끝까지 따라 해 보지는 않았다.
+- 켜기 · 끄기와 세 제품의 시험을 GitHub Actions 의 Windows 에서 돌리도록 적어 두었지만, 2027-01-02 현재 아직 한 번도 돌지 않았다. 사람이 Windows 에서 켜 본 적도 없다.
 
 ## 자주 막히는 곳
 

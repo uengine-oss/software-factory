@@ -184,6 +184,51 @@ class PromoteTests(Case):
         self.assertEqual([r["ref"] for r in self.ledger("promo-declined")], ["sample-site/promo-two-colors"])
         self.assertEqual(self.loop("due", "--line"), "")
 
+    def button(self, key, at):
+        """대시보드의 「마케팅 · 홍보 진행」을 「바로 올리기」로 누른 것 — 수집기가 하는 그대로 질문 큐에 넣는다."""
+        code = ("import sys; from changeboard import queues as q; from changeboard.core import to_epoch; d = q.load(q.QA)\n"
+                "print(q.new_qa(d, q.MK_CLASS, q.marketing_text(sys.argv[1], '제목', ['blog'], True, ''), source='대시보드', now=to_epoch(sys.argv[2]), change=sys.argv[1])['id']); q.save(q.QA, d)")
+        return self.collector(code, key, at).strip()
+
+    def collector(self, code, *args):
+        r = subprocess.run([sys.executable, "-c", code] + list(args), cwd=self.at("change-board/collector"), env=self.env, capture_output=True, encoding="utf-8", timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r.stdout
+
+    def shown(self, key):
+        """→ (대시보드가 보이는 이름, 통계의 홍보 줄 수, 다시 시킬 수 있나)."""
+        return tuple(json.loads(self.collector("import json, sys; from changeboard import queues as q, throughput as t; d = q.load(q.QA); i = q.marketing_of(d, sys.argv[1])\n"
+                                               "print(json.dumps([q.marketing_label(i), len(t.marketing_events(d)), q.marketing_refusal(i) is None]))", key)))
+
+    def qa(self, *args):
+        r = self.python(self.at("change-board/tools/qa.py"), *args)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_a_post_from_the_button_counts_only_after_it_is_merged(self):
+        self.company_on()
+        key, post = "sample-service/rest-days", "sample-site/promo-rest-days"
+        self.merged(key)
+        q = self.button(key, "2027-01-02T10:10:00+09:00")
+        self.loop("after-merge", key)
+        self.qa("start", q)
+        for stage in ("구현 중", "검수 대기", "구현 중", "검수 대기"):                # 반려되면 고쳐서 다시 검수로 온다
+            self.stage(post, stage)
+            self.assertEqual((self.shown(key), self.loop("due", "--line")), (("만드는 중", 0, False), ""))
+        self.event(kind="drop", key=post, status="버림", at="2027-01-02T11:00:00+09:00")
+        self.assertIn("홍보 마무리 1건(%s)" % key, self.loop("due", "--line"))
+        self.assertIn("못 함으로", json.loads(self.loop("due", "--json"))["due"][0]["title"])
+        self.qa("fail", q, "--result", "글을 버림")
+        self.assertEqual((self.shown(key), self.loop("due", "--line")), (("못 함", 0, True), ""))
+
+        q = self.button(key, "2027-01-02T12:00:00+09:00")                         # 다시 시킨 것은 앞에서 버린 글 때문에 끝나지 않는다
+        self.qa("start", q)
+        self.assertEqual((self.shown(key), self.loop("due", "--line")), (("만드는 중", 0, False), ""))
+        self.event(kind="accept", key=post, status="병합", result="병합됨 abc1234", at="2027-01-02T13:00:00+09:00")
+        self.assertIn("답을 남긴다", json.loads(self.loop("due", "--json"))["due"][0]["title"])
+        self.qa("answer", q, "--answer", "웹사이트에 게시했어요", "--links", post)
+        self.assertEqual((self.shown(key), self.loop("due", "--line")), (("홈페이지 반영됨", 1, False), ""))
+        self.assertEqual([r["kind"] for r in self.ledger() if r["ref"] == post], ["promo-drafted", "promo-declined", "promo-published"])
+
     @unittest.skipIf(os.name == "nt", "감시는 셸 스크립트다")
     def test_watch_says_it_in_one_line(self):
         shutil.copytree(os.path.join(ROOT, ".claude", "tools", "change"), self.at(".claude/tools/change"))
@@ -324,7 +369,7 @@ class ProposalTests(AfterReading):
         self.assertEqual(len(self.ledger("accepted")), 1)
         self.assertEqual(self.asks()[number]["handled"], "처리함")
         self.assertEqual(self.loop("due", "--line"), "")
-        self.stage("sample-service/home-roster-try", "버림")                       # 받아들인 뒤 그만두면 둘 다 장부에 남는다
+        self.stage("sample-service/home-roster-try", "버림")                       # 승인한 뒤 그만두면 둘 다 장부에 남는다
         self.loop("due")
         self.assertEqual([r["ref"] for r in self.ledger("declined")], ["sample-service/home-roster-try"])
 
