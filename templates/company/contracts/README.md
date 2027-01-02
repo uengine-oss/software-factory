@@ -13,10 +13,10 @@ python3 templates/company/contracts/test_check.py            # 검사기의 시�
 | `company/1` | `company.json` | 켜는 명령이 읽음 |
 | `growth-plan/1` | 저장소마다 `growth.plan.json` | 사람과 change 가 씀 → 화면 · 수집기 · 보고서가 읽음 |
 | `growth-event/1` | `<상태 폴더>/growth/<app>/<real\|practice>/<날짜>.jsonl` | 화면이 보냄 → 수집기가 씀 → **보고서 명령만** 읽음 |
-| `growth-report/1` | `<상태 폴더>/loop/reports/<번호>.json` | 보고서 명령이 만듦 → 루프와 에이전트가 읽음 |
-| `loop-proposal/1` | `<상태 폴더>/loop/proposals/<번호>.json` | 에이전트가 씀 → 루프가 검사해 승인 요청으로 올림 |
+| `growth-report/1` | `<상태 폴더>/loop/reports/<번호>.json` | 보고서 명령이 만듦 → 그로스 해킹 실습 도구와 에이전트가 읽음 |
+| `loop-proposal/1` | `<상태 폴더>/loop/proposals/<번호>.json` | 에이전트가 씀 → 그로스 해킹 실습 도구가 검사해 승인 요청으로 올림 |
 | `promo-draft/1` | 웹사이트 저장소의 `promo/<기능>.json` | 에이전트가 씀 → 웹사이트의 시험이 검사 |
-| `loop-ledger/1` | `<상태 폴더>/loop/ledger.jsonl` | 그로스 해킹 도구(`loop.py`)가 덧붙임 |
+| `loop-ledger/1` | `<상태 폴더>/loop/ledger.jsonl` | 그로스 해킹 실습 도구(`loop.py`)가 덧붙임 |
 | `release/1` | 설치형 제품(`server`)의 `dist/<버전>/release.json` | 새 버전 명령이 만듦 → 웹사이트의 내려받기 안내가 읽음 |
 
 상태 폴더는 `.change-board/`(git 에 들어가지 않음)입니다.

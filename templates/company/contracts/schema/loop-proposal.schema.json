@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "loop-proposal/1 — 근거가 붙은 개선안(제품 · 홍보)",
-  "description": "에이전트가 쓰고 그로스 해킹 도구가 검사한다. 사람이 승인하기 전에는 아무 일도 시작하지 않는다. 근거의 숫자는 보고서와 같아야 한다(check.py proposal_problems).",
+  "description": "에이전트가 쓰고 그로스 해킹 실습 도구가 검사한다. 사람이 승인하기 전에는 아무 일도 시작하지 않는다. 근거의 숫자는 보고서와 같아야 한다(check.py proposal_problems).",
   "type": "object",
   "additionalProperties": false,
   "required": [
