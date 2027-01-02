@@ -138,4 +138,6 @@ test('미리 보기는 이 컴퓨터에서만 열리고 Pages 처럼 답한다',
     assert.equal(answer.status, 404, path)
     assert.ok((await answer.text()).includes('<title>404 |'), path)
   }
+  const moved = await fetch(`http://localhost:${port}/my-site/blog/?a=1`, { redirect: 'manual' })
+  assert.deepEqual([moved.status, moved.headers.get('location')], [302, `http://127.0.0.1:${port}/my-site/blog/?a=1`]) // 수집기는 127.0.0.1 만 받는다
 })

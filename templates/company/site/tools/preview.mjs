@@ -20,6 +20,8 @@ export function start({ dist, base = '/', port = 4340 }) {
     }
   }
   const server = createServer(async (req, res) => {
+    // localhost 로 열면 반응을 모으는 수집기가 다른 사이트로 본다. 알려 준 주소로 보낸다
+    if (req.headers.host === `localhost:${server.address().port}`) return res.writeHead(302, { location: `http://127.0.0.1:${server.address().port}${req.url}` }).end()
     let path = ''
     try { path = decodeURIComponent(new URL(req.url, 'http://127.0.0.1').pathname) } catch { /* 읽을 수 없는 주소는 404 */ }
     const found = await find(path)
