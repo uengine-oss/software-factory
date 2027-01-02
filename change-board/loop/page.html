@@ -59,6 +59,8 @@ const VERDICT = {
   higher: '새 화면(B)에서 더 많이 마쳤어요', lower: '지금 화면(A)에서 더 많이 마쳤어요', 'no-clear-difference': '두 화면의 차이를 확인하지 못했어요',
   unknown: '아직 모름', 'broken-split': '나뉜 수가 이상해서 읽지 않았어요',
 }
+// 시험이 아니라 바꾸기 앞뒤를 견준 것에는 A · B 가 없다
+const AFTER = { ...VERDICT, higher: '바꾼 뒤 더 많이 마쳤어요', lower: '바꾼 뒤 더 적게 마쳤어요', 'no-clear-difference': '앞뒤의 차이를 확인하지 못했어요' }
 const need = (n, each = '한 화면에 ') => [n.perVariant ? `${each}${num(n.perVariant)}명` : '', n.days ? `${n.days}일` : ''].filter(Boolean).join(', ') + '이 더 필요해요.'
 
 // 정하기 전에는 비율을 보이지 않고 얼마나 모였는지만 보인다. 미리 이긴 쪽을 고르지 않게.
@@ -80,7 +82,7 @@ function experiments() {
       el('div', {}, [
         el('h2', {}, `${e.label}: ${VERDICT[f.verdict]}`),
         known ? el('p', { class: 'big' }, [`${n.diff >= 0 ? '+' : ''}${(n.diff * 100).toFixed(1)}%p `, el('small', {}, `실제 차이는 ${(n.low * 100).toFixed(1)}~${(n.high * 100).toFixed(1)}%p 사이로 보여요`)]) : null,
-        el('p', { class: 'soft', style: 'margin-top:8px' }, f.need ? need(f.need) + ' 그때까지는 어느 쪽이 나은지 말하지 않아요.' : known ? `시작하기 전에 정한 ${num(n.perVariant)}명과 ${e.minDays}일을 두 화면 모두 채운 뒤 한 번만 정했어요.` : '두 화면을 본 사람 수가 반반에서 너무 벗어났어요. 기록이 빠진 곳을 먼저 찾아야 해요.'),
+        el('p', { class: 'soft', style: 'margin-top:8px' }, f.need ? need(f.need) + ' 그때까지는 어느 쪽이 나은지 말하지 않아요.' : known ? `시작하기 전에 정한 ${num(n.perVariant)}명과 ${e.minDays}일을 두 화면 모두 채운 뒤 ${D.decided?.[f.ref] ? D.decided[f.ref] + '에 ' : ''}한 번만 정했어요.` : '두 화면을 본 사람 수가 반반에서 너무 벗어났어요. 기록이 빠진 곳을 먼저 찾아야 해요.'),
       ]),
       chart(f, e),
     ]))
@@ -128,7 +130,6 @@ function maps() {
   ])
 }
 
-const evidence = (e) => R.findings.find((f) => f.id === e.finding)?.text ?? '근거를 찾을 수 없어요'
 const STATE = { draft: '초안', asked: '답을 기다려요', accepted: '받아들임', declined: '하지 않음' }
 function drafts() {
   if (!D.proposals.length) return el('section', {}, [el('h2', {}, '다음에 할 일의 초안'), el('p', { class: 'soft' }, '아직 없어요. 읽은 결과로 말할 수 있는 것이 생기면 여기에 나와요.')])
@@ -137,7 +138,7 @@ function drafts() {
     el('p', { class: 'soft' }, '받아들이기 전에는 아무 일도 시작하지 않아요. 대시보드의 「승인 요청」에서 정해 주세요.'),
     el('div', { class: 'drafts' }, D.proposals.map((p) => el('article', { class: 'draft' }, [
       el('div', {}, [el('span', { class: 'kind' }, `${p.kind === 'promotion' ? '홍보 전략' : p.basis === 'apply' ? '적용하기' : '더 알아보기'} · ${STATE[p.state]}${p.ask ? ' ' + p.ask : ''}`), el('h3', {}, p.title), el('p', {}, p.why)]),
-      el('dl', {}, [el('dt', {}, '근거'), ...p.evidence.map((e) => el('dd', {}, evidence(e))), el('dt', {}, '아직 모르는 것'), ...p.unknowns.map((u) => el('dd', {}, u))]),
+      el('dl', {}, [el('dt', {}, '근거'), ...p.facts.map((text) => el('dd', {}, text)), el('dt', {}, '아직 모르는 것'), ...p.unknowns.map((u) => el('dd', {}, u))]),
     ]))),
     D.dashboard ? el('a', { class: 'go', href: D.dashboard }, '대시보드에서 정하기') : null,
   ])
@@ -148,8 +149,8 @@ function again() {
   return el('section', {}, [el('h2', {}, '앞서 바꾼 것을 다시 재기'), el('div', { class: 'scroll' }, el('table', {}, [
     el('thead', {}, el('tr', {}, ['바꾼 것', '전', '후', '결과'].map((t) => el('th', { scope: 'col' }, t)))),
     el('tbody', {}, D.compare.map((c) => el('tr', {}, [
-      el('th', { scope: 'row' }, c.title), el('td', {}, `${pct(c.before.done / c.before.seen)} (${num(c.before.seen)}명)`), el('td', {}, c.verdict === 'unknown' ? `${num(c.after.seen)}명 모임` : `${pct(c.after.done / c.after.seen)} (${num(c.after.seen)}명)`),
-      el('td', {}, [el('b', {}, VERDICT[c.verdict]), c.need ? el('div', { class: 'soft small' }, need(c.need, '바꾼 화면을 본 사람 ')) : c.verdict === 'unknown' ? el('div', { class: 'soft small' }, '바꾸기 전의 기록이 적어서 견줄 수 없어요.') : null, c.how === 'before-after' ? el('div', { class: 'soft small' }, '앞뒤를 견준 것이라 다른 이유로 달라졌을 수도 있어요.') : null])])))])),
+      el('th', { scope: 'row' }, c.title), el('td', {}, `${pct(c.before.done / (c.before.seen || 1))} (${num(c.before.seen)}명)`), el('td', {}, c.verdict === 'unknown' ? `${num(c.after.seen)}명 모임` : `${pct(c.after.done / (c.after.seen || 1))} (${num(c.after.seen)}명)`),
+      el('td', {}, [el('b', {}, (c.how === 'before-after' ? AFTER : VERDICT)[c.verdict]), c.need ? el('div', { class: 'soft small' }, need(c.need, '바꾼 화면을 본 사람 ')) : c.verdict === 'unknown' ? el('div', { class: 'soft small' }, '바꾸기 전의 기록이 적어서 견줄 수 없어요.') : null, c.how === 'before-after' ? el('div', { class: 'soft small' }, '앞뒤를 견준 것이라 다른 이유로 달라졌을 수도 있어요.') : null])])))])),
   ])
 }
 

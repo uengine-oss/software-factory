@@ -9,6 +9,7 @@
 #   음성 질문: <번호> — <글>                                       ← AI CTO 가 답하지 못해 넘긴 질문
 #   음성 논의 기록: <번호> — <change> — <제목>                      ← 아키텍처 논의. 일도 질문도 아님
 #   질문 동기화: <N>건을 올림 — …                                   ← 채팅에만 남은 물음을 승인 요청에 올렸을 때(켰을 때만)
+#   루프: 알릴 것 1건(<key>) · 답이 온 초안 1건(<번호>) …            ← 학습용 회사(선택)를 켰을 때만. 10분마다 보고 달라졌을 때만 찍음 — growth-loop 스킬
 # 종류: propose(새 요청) · approve · plan-approved(구현 시작) · reject · accept(진행 · 병합 · 멈춤) · drop · feedback · hold · unhold ·
 #       answer(승인 요청의 답) · qa · qa-ask(카드에서 물은 것) · research · video · marketing · scout
 # 상태 폴더는 수집기 config 를 따른다(환경 변수 > 작업 공간 .env 의 CHANGEBOARD_STATE_DIR > <작업 공간>/.change-board/state).
@@ -16,6 +17,7 @@
 #   bash .claude/tools/change/watch.sh --since N  inbox 의 마지막 N 줄부터(놓친 사건 다시 보기)
 #   bash .claude/tools/change/watch.sh --once [--since N]  지금까지 쌓인 것만 찍고 끝냄(기본 N=20 · 수집기 오류는 최근 200줄에서)
 #        — headless(`claude -p`) · 한 번에 끝나는 회차용. 끝나지 않는 감시를 띄우면 그 회차가 끝나지 않는다. 본 자리는 옮기지 않는다.
+# 루프 살핌(change-board/loop/loop.py due)은 파일만 읽고 모델을 부르지 않는다.
 # 질문 동기화(change-board/tools/pending-asks.py)는 모델을 부르므로 .env 의 CHANGEBOARD_ASK_SYNC=on 일 때만 10분마다 돈다.
 set -u
 . "$(dirname "$0")/_env.sh"
@@ -162,10 +164,13 @@ if rows:
     print("병합 실패 점검: %d건 — %s" % (len(rows), " · ".join(rows)))
 PY
 }
+LOOP="$CHANGEBOARD_ROOT/loop/loop.py"
+loop_due() { [ -d "$CHANGE_WS_ROOT/company" ] && [ -f "$LOOP" ] && python3 "$LOOP" due --line 2>/dev/null || true; }
 stuck
 if [ $ONCE = 1 ]; then
   tail -n "$SINCE" "$INBOX" 2>/dev/null | fmt
   [ -f "$VINBOX" ] && tail -n "$VSINCE" "$VINBOX" 2>/dev/null | vfmt
+  loop_due
   tail -n 200 "$STATE/collector.log" 2>/dev/null | errs
   exit 0
 fi
@@ -182,6 +187,17 @@ trap 'kill $(jobs -p) 2>/dev/null; rm -f "$STATE/.watch-pid"' EXIT INT TERM
     echo "$prev" > "$SEEN.tmp" && mv "$SEEN.tmp" "$SEEN"
     echo "$vprev" > "$VSEEN.tmp" && mv "$VSEEN.tmp" "$VSEEN"
     prev=$(count); vprev=$(vcount)
+  done
+) &
+(
+  said=""; p=""                                 # 켠 뒤 처음 한 번은 남은 것을 모두 알리고, 그 뒤로는 달라졌을 때만
+  trap '[ -n "$p" ] && kill "$p" 2>/dev/null; exit 0' INT TERM
+  while kill -0 $$ 2>/dev/null; do
+    line="$(loop_due)"
+    [ -n "$line" ] && [ "$line" != "$said" ] && printf '%s\n' "$line"
+    said="$line"
+    sleep "${LOOP_DUE_EVERY:-600}" &
+    p=$!; wait "$p"
   done
 ) &
 ASKS="${CHANGEBOARD_PENDING_ASKS:-$CHANGEBOARD_ROOT/tools/pending-asks.py}"
