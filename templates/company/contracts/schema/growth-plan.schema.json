@@ -33,7 +33,8 @@
               "properties": {
                 "id": {"$ref": "#/$defs/id"},
                 "label": {"$ref": "#/$defs/label"},
-                "clickable": {"type": "boolean", "description": "false 면 눌러도 아무 일이 없는 것 — 여기를 누른 사람이 많으면 기대와 화면이 어긋난 것이다"}
+                "clickable": {"type": "boolean", "description": "false 면 눌러도 아무 일이 없는 것 — 여기를 누른 사람이 많으면 기대와 화면이 어긋난 것이다"},
+                "only": {"enum": ["A", "B"], "description": "시험의 한 안에만 나오는 것"}
               }
             }
           }

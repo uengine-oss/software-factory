@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="content-security-policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>루프 결과</title>
+<meta http-equiv="content-security-policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>사용자 반응 분석 결과</title>
 <style>
-:root { color-scheme:light; --page:#f4f5f7; --surface:#fff; --surface-2:#f6f7f9; --surface-3:#eceef1; --ink:#191919; --ink-2:#5c616b; --line:#e7e8eb; --axis:#c2c2c2; --blue:#257de0; --blue-soft:#e8f1fd; --blue-ink:#1b64be; --a:#257de0; --b:#f47230; --warn-soft:#fff6dd; --warn-ink:#6f4b00; --good-ink:#006c10; --heat:37,125,224 }
-@media (prefers-color-scheme:dark) { :root { color-scheme:dark; --page:#0b0b0b; --surface:#191919; --surface-2:#202020; --surface-3:#2a2a2a; --ink:#efefef; --ink-2:#a6aab1; --line:#2c2c2c; --axis:#474747; --blue:#338ced; --blue-soft:#16263a; --blue-ink:#84b9f3; --a:#338ced; --b:#e76624; --warn-soft:#2d2410; --warn-ink:#fbc54a; --good-ink:#53c556; --heat:110,176,245 } }
+:root { color-scheme:light; --page:#f4f5f7; --surface:#fff; --surface-2:#f6f7f9; --surface-3:#eceef1; --ink:#191919; --ink-2:#5c616b; --line:#e7e8eb; --axis:#c2c2c2; --blue:#257de0; --blue-soft:#e8f1fd; --blue-ink:#1b64be; --a:#257de0; --b:#f47230; --warn-soft:#fff6dd; --warn-ink:#6f4b00; --good-ink:#006c10; --bad-ink:#b42318; --gone:#d5d9df; --gone-ink:#8a9099; --won:#1f9d55; --won-soft:#e3f5ea }
+@media (prefers-color-scheme:dark) { :root { color-scheme:dark; --page:#0b0b0b; --surface:#191919; --surface-2:#202020; --surface-3:#2a2a2a; --ink:#efefef; --ink-2:#a6aab1; --line:#2c2c2c; --axis:#474747; --blue:#338ced; --blue-soft:#16263a; --blue-ink:#84b9f3; --a:#338ced; --b:#e76624; --warn-soft:#2d2410; --warn-ink:#fbc54a; --good-ink:#53c556; --bad-ink:#ff8a7a; --gone:#3a3f47; --gone-ink:#7d838d; --won:#3dbb74; --won-soft:#153323 } }
 * { box-sizing:border-box }
 body { margin:0; background:var(--page); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; word-break:keep-all }
 a { color:var(--blue-ink); text-underline-offset:3px } :focus-visible { outline:2px solid var(--blue); outline-offset:2px; border-radius:6px }
@@ -17,26 +17,37 @@ p { margin:0 } .soft { color:var(--ink-2) } .small { font-size:13.5px }
 .head { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline; justify-content:space-between }
 .practice { margin:14px 0 0; padding:10px 14px; border-radius:10px; background:var(--warn-soft); color:var(--warn-ink); font-weight:600 }
 .steps { list-style:none; margin:18px 0 0; padding:0; display:grid; grid-template-columns:repeat(5,1fr); gap:2px }
-.steps li { background:var(--surface); padding:12px 14px; min-width:0 } .steps li:first-child { border-radius:12px 0 0 12px } .steps li:last-child { border-radius:0 12px 12px 0 }
+.steps li { background:var(--surface-2); padding:12px 14px; min-width:0 } .steps li:first-child { border-radius:12px 0 0 12px } .steps li:last-child { border-radius:0 12px 12px 0 }
 .steps b { display:block } .steps span { display:block; font-size:13.5px; color:var(--ink-2) }
 .steps [data-state=you] { background:var(--blue-soft) } .steps [data-state=you] span { color:var(--blue-ink); font-weight:600 }
 section { background:var(--surface); border-radius:12px; padding:20px 22px; margin-top:16px }
 .verdict { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:20px 36px; align-items:center }
 .big { font-size:40px; font-weight:750; letter-spacing:-.03em; line-height:1.2; margin-top:10px } .big small { font-size:15px; font-weight:400; letter-spacing:0; color:var(--ink-2) }
 .chart { display:grid; gap:16px } .chart p { display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 12px } .chart .bar { justify-content:flex-start; flex-wrap:nowrap; align-items:center; gap:10px; margin-top:5px } .chart i { height:20px; min-width:2px; border-radius:0 4px 4px 0 } .chart b { white-space:nowrap }
-.map { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:28px; margin-top:14px }
-.tabs { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px } .tabs button { font:inherit; font-size:14px; padding:6px 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer } .tabs [aria-pressed=true] { background:var(--ink); color:var(--surface); border-color:var(--ink) }
-.sheet { position:relative; background:var(--surface-2); border:1px solid var(--line); border-radius:8px; overflow:hidden }
-.sheet svg { display:block; width:100%; height:auto } .sheet .box { fill:var(--surface); stroke:var(--axis); stroke-width:.05 } .sheet text { fill:var(--ink); paint-order:stroke; stroke:var(--surface); stroke-width:.2px }
-.read { min-height:22px; margin-top:6px }
-.bars { list-style:none; margin:10px 0 0; padding:0 } .bars li { padding:7px 0 } .bars div { display:flex; justify-content:space-between; gap:12px } .bars i { display:block; height:8px; border-radius:0 4px 4px 0; background:var(--blue); margin-top:4px; min-width:2px } .bars em { font-style:normal; color:var(--warn-ink); background:var(--warn-soft); border-radius:5px; padding:1px 6px; font-size:12.5px; white-space:nowrap }
+.no { display:inline-grid; place-items:center; width:24px; height:24px; border-radius:50%; background:var(--ink); color:var(--surface); font-size:13px; font-weight:700; flex:none }
+.glance { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:16px } .glance section { margin:0; display:flex; flex-direction:column; gap:4px } .glance b { font-size:19px; line-height:1.4; letter-spacing:-.015em } .glance a { margin-top:auto; padding-top:8px; font-size:14px }
+.path { list-style:none; margin:18px 0 0; padding:0 } .path .stop { display:grid; grid-template-columns:minmax(0,220px) minmax(0,1fr) 148px; gap:4px 16px; align-items:center } .path .name { display:flex; gap:10px; align-items:center; font-weight:600 }
+.path .track { height:38px; border-radius:6px; overflow:hidden; background:repeating-linear-gradient(-45deg,var(--gone) 0 5px,transparent 5px 10px),var(--surface-2) } .path .track i { display:block; height:100%; min-width:3px; background:var(--blue); border-radius:0 4px 4px 0 }
+.path .lost { display:grid; grid-template-columns:minmax(0,220px) minmax(0,1fr); gap:0 16px; padding:7px 0 } .path .lost p { grid-column:2; color:var(--ink-2); font-size:14.5px } .path .worst p { color:var(--warn-ink); background:var(--warn-soft); border-radius:8px; padding:7px 12px; justify-self:start } .path .worst button { margin-left:10px }
+.say { font:inherit; color:var(--blue-ink); background:none; border:0; padding:0; text-decoration:underline; text-underline-offset:3px; cursor:pointer }
+.tabs { display:flex; flex-wrap:wrap; gap:8px 20px; margin-top:14px } .tabs div { display:flex; border:1px solid var(--line); border-radius:9px; overflow:hidden } .tabs button { font:inherit; font-size:14px; padding:6px 14px; border:0; border-left:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer } .tabs button:first-child { border-left:0 } .tabs [aria-pressed=true] { background:var(--ink); color:var(--surface) } .tabs button:focus-visible { outline-offset:-3px }
+.heat { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(0,1fr); gap:24px; margin-top:14px; align-items:start } .heat.phone { grid-template-columns:392px minmax(0,1fr) }
+.sheet { border:1px solid var(--axis); border-radius:10px; overflow:auto; max-height:760px; background:#fff } .stage { position:relative; transform-origin:0 0; overflow:hidden } .stage iframe { display:block; border:0; pointer-events:none } .stage canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.mark { position:absolute; border:2px solid transparent; border-radius:8px; pointer-events:none } .mark[data-dead] { border:3px dashed #b42318 } .mark.on { border:3px solid #191919; box-shadow:0 0 0 3px #fff }
+.mark b { position:absolute; left:0; top:0; transform:translate(-50%,-50%) scale(var(--up)); display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#191919; color:#fff; font-size:14px; border:2px solid #fff } .mark em { position:absolute; right:0; top:0; transform:translateY(-50%) scale(var(--up)); transform-origin:100% 50%; font-style:normal; font-size:13px; font-weight:600; background:#b42318; color:#fff; border-radius:5px; padding:2px 8px; white-space:nowrap }
+.band { position:absolute; left:0; right:0; border-top:2px solid #191919 } .band span { position:absolute; right:8px; top:0; transform:translateY(-50%) scale(var(--up)); transform-origin:100% 50%; background:#191919; color:#fff; border-radius:5px; padding:2px 9px; font-size:13px; font-weight:600; white-space:nowrap }
+.scale { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; margin-top:10px; font-size:13.5px; color:var(--ink-2) } .scale span { display:flex; align-items:center; gap:8px } .scale i { width:130px; height:10px; border-radius:5px; background:linear-gradient(90deg,#6470f0,#22b8e6,#3fd07a,#f8dc3c,#f2792b,#dc1f1f) }
+.ranks { list-style:none; margin:8px 0 0; padding:0 } .ranks li { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:2px 10px; padding:10px 8px; border-bottom:1px solid var(--line) } .ranks li:hover { background:var(--surface-2) } .ranks .soft { grid-column:2 / -1; font-size:13.5px } .ranks em { font-style:normal; color:var(--bad-ink); font-weight:600 }
+.flow { overflow-x:auto; margin-top:14px } .flow svg { display:block; min-width:760px; width:100%; height:auto } .flow path { fill:var(--blue); fill-opacity:.2 } .flow path[data-end] { fill:var(--ink-2); fill-opacity:.13 } .flow path[data-won] { fill:var(--won); fill-opacity:.28 } .flow path:hover { fill-opacity:.5 } .flow rect { fill:var(--blue) } .flow rect[data-end] { fill:var(--gone-ink) } .flow rect[data-won] { fill:var(--won) } .flow text { fill:var(--ink); font-size:14px; font-weight:600 } .flow .n { fill:var(--ink-2); font-weight:400; text-anchor:start } .flow .col { fill:var(--ink-2); font-weight:400; font-size:13px }
+.slide { display:none } .routes { list-style:none; margin:10px 0 0; padding:0 } .routes li { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:9px 0; border-top:1px solid var(--line) } .routes b { min-width:128px } .routes span { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px } .routes i { font-style:normal; background:var(--blue-soft); border-radius:6px; padding:2px 10px } .routes [data-end] { background:var(--surface-3); color:var(--ink-2) } .routes [data-won] { background:var(--won-soft) }
+.gap { margin-top:16px } .gap svg { display:block; width:100%; height:44px; overflow:visible } .gap text { font-size:13px; fill:var(--ink-2) }
 .drafts { display:grid; gap:2px; margin-top:14px } .draft { background:var(--surface-2); padding:16px 18px; display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:10px 28px } .draft:first-child { border-radius:10px 10px 0 0 } .draft:last-child { border-radius:0 0 10px 10px }
 .draft p { margin-top:6px } .draft ul { margin:4px 0 0; padding-left:18px } .draft .kind { font-size:13.5px; color:var(--ink-2) } .draft dt { font-weight:600; margin-top:8px } .draft dt:first-child { margin-top:0 } .draft dd { margin:0; color:var(--ink-2) } .draft dl { margin:0; font-size:14px }
 table { width:100%; border-collapse:collapse; margin-top:10px; font-variant-numeric:tabular-nums } th,td { text-align:left; padding:8px 10px 8px 0; border-bottom:1px solid var(--line); vertical-align:top } thead th { font-size:13.5px; font-weight:500; color:var(--ink-2) } .n { text-align:right } .scroll { overflow-x:auto }
 details { margin-top:12px } summary { cursor:pointer; color:var(--ink-2) }
 .limits { margin:8px 0 0; padding-left:18px; color:var(--ink-2) }
 @media (max-width:760px) {
-  .wrap { padding:16px 12px 40px } .big small { display:block; line-height:1.5 } section { padding:16px 14px } .verdict,.map,.draft { grid-template-columns:minmax(0,1fr) } .map { gap:16px }
+  .wrap { padding:16px 12px 40px } .big small { display:block; line-height:1.5 } section { padding:16px 14px } .verdict,.heat,.heat.phone,.draft,.glance { grid-template-columns:minmax(0,1fr) } .heat { gap:16px } .glance { gap:10px } .sheet { max-height:none } .slide { display:inline } .path .stop { grid-template-columns:minmax(0,1fr) auto } .path .track { grid-column:1 / -1; grid-row:2; height:30px } .path .lost { grid-template-columns:minmax(0,1fr) } .path .lost p { grid-column:1 } .path .worst button { display:block; margin:4px 0 0 } .routes li { align-items:flex-start; flex-direction:column }
   .steps { grid-template-columns:1fr } .steps li { display:flex; justify-content:space-between; gap:12px; padding:9px 14px } .steps li:first-child { border-radius:12px 12px 0 0 } .steps li:last-child { border-radius:0 0 12px 12px } .steps span { text-align:right }
 }
 </style>
@@ -53,7 +64,7 @@ const put = (node, attrs, kids) => { for (const [k, v] of Object.entries(attrs |
 const el = (tag, attrs, kids) => put(document.createElement(tag), attrs, kids)
 const sv = (tag, attrs, kids) => put(document.createElementNS(SVG, tag), attrs, kids)
 const num = (n) => n.toLocaleString('ko-KR')
-const pct = (x) => (x * 100).toFixed(1) + '%'
+const pct = (x) => (x === 1 ? '100%' : (x * 100).toFixed(1) + '%')
 const VERDICT = {
   higher: '새 화면(B)에서 더 많이 마쳤어요', lower: '지금 화면(A)에서 더 많이 마쳤어요', 'no-clear-difference': '두 화면의 차이를 확인하지 못했어요',
   unknown: '아직 모름', 'broken-split': '인원수가 치우쳐 결과를 내지 않았어요',
@@ -74,67 +85,237 @@ function chart(f, e) {
   }))
 }
 
+// 차이가 있을 법한 범위. 0 을 걸치면 어느 쪽이 나은지 모른다는 뜻이다
+function between(n) {
+  const far = Math.max(Math.abs(n.low), Math.abs(n.high), .01) * 1.25, x = (v) => `${(50 + v / far * 50).toFixed(2)}%`, sure = n.low > 0 || n.high < 0
+  return el('div', { class: 'gap' }, sv('svg', { role: 'img', 'aria-label': `차이의 범위 ${(n.low * 100).toFixed(1)}~${(n.high * 100).toFixed(1)}%p` }, [
+    sv('line', { x1: '0%', x2: '100%', y1: 12, y2: 12, stroke: 'var(--line)', 'stroke-width': 2 }), sv('line', { x1: '50%', x2: '50%', y1: 2, y2: 22, stroke: 'var(--axis)', 'stroke-width': 2 }),
+    sv('line', { x1: x(n.low), x2: x(n.high), y1: 12, y2: 12, stroke: sure ? 'var(--won)' : 'var(--gone-ink)', 'stroke-width': 8, 'stroke-linecap': 'round' }), sv('circle', { cx: x(n.diff), cy: 12, r: 6, fill: 'var(--ink)' }),
+    sv('text', { x: '0%', y: 40 }, 'A가 나음'), sv('text', { x: '50%', y: 40, 'text-anchor': 'middle' }, '차이 없음'), sv('text', { x: '100%', y: 40, 'text-anchor': 'end' }, 'B가 나음'),
+  ]))
+}
+
 function experiments() {
   return R.findings.filter((f) => f.kind === 'experiment').map((f) => {
     const e = R.experiments.find((x) => x.id === f.ref), n = f.numbers, known = n.diff != null
-    return el('section', {}, el('div', { class: 'verdict' }, [
+    return el('section', { id: 'test' }, el('div', { class: 'verdict' }, [
       el('div', {}, [
-        el('h2', {}, `${e.label}: ${VERDICT[f.verdict]}`),
+        el('h2', {}, '4. 고친 화면이 더 나았나요?'), el('h3', { style: 'margin-top:6px' }, `${e.label}: ${VERDICT[f.verdict]}`),
         known ? el('p', { class: 'big' }, [`${n.diff >= 0 ? '+' : ''}${(n.diff * 100).toFixed(1)}%p `, el('small', {}, `실제 차이는 ${(n.low * 100).toFixed(1)}~${(n.high * 100).toFixed(1)}%p 사이로 보여요`)]) : null,
         el('p', { class: 'soft', style: 'margin-top:8px' }, f.need ? need(f.need) + ' 그때까지는 어느 쪽이 앞서 보여도 결과를 판단하지 않아요.' : known ? `시작하기 전에 정한 ${num(n.perVariant)}명과 ${e.minDays}일을 두 화면 모두 채운 뒤 ${D.decided?.[f.ref] ? D.decided[f.ref] + '에 ' : ''}한 번만 결과를 판단했어요.` : '두 화면을 본 사람 수가 반반에서 너무 벗어났어요. 기록이 빠진 곳을 먼저 찾아야 해요.'),
       ]),
-      chart(f, e),
+      el('div', {}, [chart(f, e), known ? between(n) : null]),
     ]))
   })
 }
 
-function maps() {
-  const page = R.pages.find((p) => p.maps.length)
-  if (!page) return null
-  const m = page.maps[0], show = el('div'), readout = el('p', { class: 'read soft small' }, '색칠된 네모에 마우스를 올리면 횟수나 사람 수가 보여요.')
-  const name = Object.fromEntries(page.elements.map((e) => [e.id, e.label]))
-  const half = Math.max(8, ...Object.values(m.boxes).flatMap((b) => [-b[0], b[0] + b[2]]), ...[...m.moves, ...m.clicks].flatMap((c) => [-c[0], c[0] + 1]))
-  const TABS = [['moves', '마우스가 움직인 자리', '번'], ['clicks', '누른 자리', '번'], ['reached', '아래로 내려 본 정도', '명']]
-  // 이름끼리 겹치지 않게 — 상자 안, 위, 아래 가운데 비어 있는 첫 자리에 놓는다
-  const labels = () => {
-    const size = matchMedia('(max-width:760px)').matches ? 1.25 : .82, taken = []
-    return Object.entries(m.boxes).sort((a, b) => a[1][1] - b[1][1] || a[1][0] - b[1][0]).map(([id, b]) => {
-      const w = name[id].length * size * .95, x = Math.min(b[0] + .3, half - w)
-      const spots = [b[1] + size * 1.2, b[1] - .35, b[1] + b[3] + size * 1.1, b[1] - .5 - size * 1.3]
-      const y = spots.find((v) => !taken.some((t) => x < t.x + t.w && t.x < x + w && Math.abs(v - t.y) < size * 1.15)) ?? spots[0]
-      taken.push({ x, y, w })
-      return sv('text', { x, y, 'font-size': size, 'pointer-events': 'none' }, name[id])
-    })
+// ── 한눈에 ── 센 숫자로 정해진 문장만 만든다. 이유는 말하지 않는다.
+const PATH = R.path ?? R.funnel, FEW = 100
+const dead = () => R.pages.flatMap((p) => p.elements.filter((e) => !e.clickable && p.visitors >= FEW && e.visitors >= p.visitors * .05).map((e) => ({ ...e, page: p }))).sort((a, b) => b.visitors - a.visitors)[0]
+// 대표 목표를 마칠 때까지의 단계 가운데 가장 많은 사람이 멈춘 곳
+function worst() {
+  const end = PATH.findIndex((s) => s.step === 'goal')
+  const lost = PATH.slice(0, end < 0 ? undefined : end).map((s, i) => ({ at: i, from: s, to: PATH[i + 1], n: s.visitors - (PATH[i + 1]?.visitors ?? 0) })).filter((x) => x.to && x.from.visitors >= FEW)
+  return lost.sort((a, b) => b.n - a.n)[0]
+}
+const passed = (to) => (to.step === 'goal' ? `「${to.label}」까지` : `「${to.label}」으로`)
+function glance() {
+  const w = worst(), d = dead(), asked = D.proposals.filter((p) => p.state === 'asked').length, e = R.findings.find((f) => f.kind === 'experiment')
+  const card = (title, big, text, to, label) => el('section', {}, [el('p', { class: 'soft small' }, title), el('b', {}, big), el('p', { class: 'soft' }, text), to ? el('a', { href: '#' + to }, label) : null])
+  return el('div', { class: 'glance' }, [
+    w ? card('가장 많이 멈춘 곳', w.from.label, `${num(w.from.visitors)}명 가운데 ${num(w.n)}명(${pct(w.n / w.from.visitors)})이 ${passed(w.to)} 가지 않았어요.`, 'where', '어디에서 멈췄는지 보기')
+      : card('가장 많이 멈춘 곳', '아직 알 수 없어요', `방문자가 ${num(R.visitors)}명이에요. ${FEW}명이 넘으면 알려 드려요.`),
+    d ? card('눈에 띄는 누르기', d.label, `${num(d.visitors)}명이 눌렀지만 눌러도 반응이 없는 곳이에요.`, 'what', '실제 화면에서 보기')
+      : card('눈에 띄는 누르기', '없어요', '반응이 없는 곳을 많이 누른 흔적은 보이지 않았어요.', 'what', '누른 자리 보기'),
+    asked ? card('지금 정할 것', `개선안 ${asked}건`, '대시보드의 「승인 요청」에서 승인하거나 거절해 주세요.', 'next', '개선안 읽기')
+      : e?.verdict === 'higher' ? card('지금 정할 것', '새 화면을 적용할지', `「${R.experiments.find((x) => x.id === e.ref).label}」에서 새 화면(B)이 ${(e.numbers.diff * 100).toFixed(1)}%p 더 높았어요.`, 'test', '비교 결과 보기')
+      : card('지금 정할 것', '아직 없어요', e?.verdict === 'unknown' ? '두 화면을 비교하기에는 기록이 모자라요. 더 모은 뒤에 정해요.' : '결과를 읽고 개선안을 써 달라고 하면 여기에 나와요.', 'next', '개선안 보기'),
+  ])
+}
+
+// ── 1 어디에서 멈췄나 ──
+let showPage = () => {}
+function where() {
+  if (!PATH.length || !PATH[0].visitors) return null
+  const first = PATH[0].visitors, w = worst(), rows = []
+  PATH.forEach((s, i) => {
+    const before = PATH[i - 1], lost = before && before.visitors - s.visitors
+    if (before) rows.push(el('li', { class: w?.at === i - 1 ? 'lost worst' : 'lost' }, el('p', {}, [
+      `↓ ${num(lost)}명이 여기서 멈췄어요 (${pct(lost / (before.visitors || 1))})`, w?.at === i - 1 ? el('b', {}, ' · 가장 많이 멈춘 곳') : null,
+      w?.at === i - 1 && R.pages.some((p) => p.id === before.id) ? (() => { const b = el('button', { type: 'button', class: 'say' }, '이 화면에서 누른 자리 보기'); b.addEventListener('click', () => { showPage(before.id); document.getElementById('what').scrollIntoView({ behavior: 'smooth' }) }); return b })() : null,
+    ])))
+    rows.push(el('li', { class: 'stop' }, [
+      el('span', { class: 'name' }, [el('span', { class: 'no' }, String(i + 1)), s.label]),
+      el('span', { class: 'track', role: 'img', 'aria-label': `처음 온 사람의 ${pct(s.visitors / first)}` }, el('i', { style: `width:${(s.visitors / first * 100).toFixed(1)}%` })),
+      el('span', {}, [el('b', {}, `${num(s.visitors)}명`), el('span', { class: 'soft small' }, ` ${pct(s.visitors / first)}`)]),
+    ]))
+  })
+  const goal = PATH.find((s) => s.step === 'goal')
+  return el('section', { id: 'where' }, [
+    el('h2', {}, '1. 어디에서 멈췄나요?'),
+    el('p', { class: 'soft' }, `첫 화면을 본 사람이 「${goal?.label ?? PATH.at(-1).label}」까지 단계마다 몇 명 남았는지 보여 줘요. 파란색은 다음 단계까지 간 사람, 빗금은 그 전에 멈춘 사람이에요.`),
+    el('ol', { class: 'path' }, rows),
+  ])
+}
+
+// ── 2 무엇을 눌렀나 ── 실제 제품 화면 위에 누른 자리를 겹친다.
+// 화면은 결과를 만들 때 켜져 있던 제품에서 읽은 것이다(growth/screens.mjs). 스크립트를 막은 틀에서만 연다.
+const COLORS = [[100, 112, 240], [34, 184, 230], [63, 208, 122], [248, 220, 60], [242, 121, 43], [220, 31, 31]]
+const mix = (t) => { const x = Math.min(.9999, Math.max(0, t)) * (COLORS.length - 1), i = Math.floor(x); return COLORS[i].map((c, k) => c + (COLORS[i + 1][k] - c) * (x - i)) }
+/** points: [[x, y, 번]] 픽셀 → 가까운 것끼리 번지며 쌓인 얼룩. 많이 눌린 곳일수록 붉다. */
+function blots(canvas, width, height, points) {
+  const CELL = 4, SPREAD = 20 / CELL, far = Math.ceil(SPREAD * 3), w = canvas.width = Math.ceil(width / CELL), h = canvas.height = Math.ceil(height / CELL)
+  const heat = new Float32Array(w * h)
+  for (const [x, y, n] of points) {
+    const cx = x / CELL, cy = y / CELL
+    for (let j = Math.max(0, Math.floor(cy - far)); j <= Math.min(h - 1, cy + far); j++) for (let i = Math.max(0, Math.floor(cx - far)); i <= Math.min(w - 1, cx + far); i++) heat[j * w + i] += n * Math.exp(-((i - cx) ** 2 + (j - cy) ** 2) / (2 * SPREAD ** 2))
   }
-  const draw = (kind) => {
-    const unit = TABS.find((t) => t[0] === kind)[2]
-    const cells = kind === 'reached' ? m.reached.map((v, i) => [-half, i * m.rows / 10, v, half * 2, m.rows / 10]) : m[kind].map(([c, r, v]) => [c, r, v, 1, 1])
-    const max = Math.max(1, ...cells.map((c) => c[2]))
-    const svg = sv('svg', { viewBox: `${-half} 0 ${half * 2} ${m.rows}`, role: 'img', 'aria-label': `${page.label} — ${TABS.find((t) => t[0] === kind)[1]}` }, [
-      ...Object.values(m.boxes).map((b) => sv('rect', { class: 'box', x: b[0], y: b[1], width: b[2], height: b[3], rx: .2 })),
-      ...cells.map(([c, r, v, w, h]) => { const q = sv('rect', { x: c, y: r, width: w, height: h, fill: `rgba(var(--heat),${(kind === 'reached' ? .55 * v / max : .12 + .78 * Math.sqrt(v / max)).toFixed(3)})` }); q.addEventListener('pointerenter', () => { readout.textContent = kind === 'reached' ? `여기까지 내려 본 사람 ${num(v)}명 (${pct(v / m.visitors)})` : `이 칸 ${num(v)}${unit}` }); return q }),
-      ...labels(),
-    ])
-    show.replaceChildren(el('div', { class: 'sheet' }, svg))
-    for (const b of bar.children) b.setAttribute('aria-pressed', b.dataset.kind === kind)
+  const top = heat.reduce((a, b) => Math.max(a, b), 0), g = canvas.getContext('2d'), image = g.createImageData(w, h)
+  heat.forEach((v, i) => {
+    if (v < .3) return
+    const t = Math.sqrt(v / top), [r, green, b] = mix(t) // 드물게 눌린 곳도 보이게 제곱근으로 편다
+    image.data.set([r, green, b, 255 * Math.min(.78, .1 + t * .95) * Math.min(1, v / .6)], i * 4)
+  })
+  g.putImageData(image, 0, 0)
+}
+
+function what() {
+  const pages = R.pages.filter((p) => p.maps.length && p.elements.length)
+  if (!pages.length) return null
+  const narrow = matchMedia('(max-width:760px)').matches, w = worst(), d = dead()
+  // 눌러도 반응이 없는 곳이 눈에 띄면 그 화면부터, 없으면 가장 많이 멈춘 화면부터
+  const now = { page: (d && pages.find((p) => p.id === d.page.id)) ?? pages.find((p) => p.id === w?.from.id) ?? pages[0], width: narrow ? 'phone' : 'desktop', kind: 'clicks' }
+  const body = el('div'), bars = el('div', { class: 'tabs' })
+  const group = (label, key, all) => el('div', { role: 'group', 'aria-label': label }, all.map(([value, text]) => {
+    const b = el('button', { type: 'button', 'aria-pressed': (key === 'page' ? now.page.id : now[key]) === value }, text)
+    b.addEventListener('click', () => { now[key] = key === 'page' ? pages.find((p) => p.id === value) : value; draw() })
+    return b
+  }))
+
+  function draw() {
+    const map = now.page.maps.find((m) => m.width === now.width) ?? now.page.maps[0]
+    now.width = map.width
+    const spots = map.spots, tested = R.experiments.find((e) => e.page === now.page.id), phone = map.width === 'phone'
+    bars.replaceChildren(
+      group('화면 고르기', 'page', pages.map((p) => [p.id, p.label])),
+      group('창 너비 고르기', 'width', now.page.maps.map((m) => [m.width, m.width === 'phone' ? '휴대폰' : '컴퓨터'])),
+      group('무엇을 볼지 고르기', 'kind', [['clicks', '누른 자리'], ['reached', '어디까지 내려 봤나']]))
+    const names = Object.fromEntries(now.page.elements.map((e) => [e.id, e]))
+    const places = (spots?.places ?? now.page.elements.filter((e) => e.visitors).map((e) => ({ on: e.id, visitors: e.visitors, clicks: e.clicks, at: [] }))).map((p) => ({ ...p, label: names[p.on]?.label ?? '그 밖의 자리(글 · 빈 곳 · 입력란)', dead: names[p.on] && !names[p.on].clickable, loud: names[p.on] && !names[p.on].clickable && p.visitors >= (spots?.visitors ?? now.page.visitors) * .05 }))
+    const ranked = [...places.filter((p) => p.on !== 'other'), ...places.filter((p) => p.on === 'other')]
+    const seen = spots?.visitors ?? now.page.visitors, marks = new Map(), lower = el('ol', { class: 'ranks' })
+    const picture = D.screens?.[now.page.id] && spots ? sheet(D.screens[now.page.id], { ...now, phone, map, spots, ranked, marks, names, lower }) : el('p', { class: 'soft sheet', style: 'padding:16px 18px;background:var(--surface-2)' }, '이 화면의 그림이 없어요. 로그인해야 보이는 화면이거나, 결과를 만들 때 제품이 꺼져 있었어요. 누른 수는 옆에서 볼 수 있어요.')
+    const clicks = ranked.reduce((a, p) => a + p.clicks, 0)
+    body.replaceChildren(
+      el('p', { class: 'soft', style: 'margin-top:12px' }, [`${phone ? '휴대폰으로' : '컴퓨터로'} 「${now.page.label}」을 본 ${num(seen)}명의 기록이에요.`, tested && spots ? ' 두 가지 화면을 비교하는 중이라, 지금 화면(A)을 본 사람만 그렸어요.' : '']),
+      el('div', { class: phone ? 'heat phone' : 'heat' }, [
+        el('div', {}, [picture, D.screens?.[now.page.id] && spots ? el('div', { class: 'scale' }, now.kind === 'clicks' ? [el('span', {}, ['적게 누름 ', el('i'), ' 많이 누름']), el('span', {}, `모두 ${num(clicks)}번 눌렀어요`), phone && !narrow ? el('span', {}, '그림을 아래로 내리면 이어져요') : null] : el('span', {}, '선 아래로 내려 본 사람의 비율이에요. 어두울수록 본 사람이 적어요.')) : null]),
+        now.kind === 'reached' && D.screens?.[now.page.id] && spots ? el('div', {}, [el('h3', {}, '이 자리까지 내려 본 사람'), lower]) : el('div', {}, [el('h3', {}, '많이 누른 순서'), ranked.length ? el('ol', { class: 'ranks' }, ranked.map((p, i) => {
+          const li = el('li', {}, [p.on === 'other' ? el('span') : el('span', { class: 'no' }, String(i + 1)), el('span', {}, p.label), el('b', {}, `${num(p.visitors)}명`),
+            el('span', { class: 'soft' }, [`본 사람의 ${pct(p.visitors / (seen || 1))}`, p.dead ? el(p.loud ? 'em' : 'span', {}, ' · 눌러도 반응이 없는 곳') : null])])
+          li.addEventListener('pointerenter', () => marks.get(p.on)?.classList.add('on')); li.addEventListener('pointerleave', () => marks.get(p.on)?.classList.remove('on'))
+          return li
+        })) : el('p', { class: 'soft' }, '아직 누른 사람이 없어요.'), el('p', { class: 'soft small', style: 'margin-top:12px' }, '왜 눌렀는지는 이 기록으로 알 수 없어요.')]),
+      ]))
   }
-  const bar = el('div', { class: 'tabs', role: 'group', 'aria-label': '지도 고르기' }, TABS.map(([k, label]) => { const b = el('button', { type: 'button', 'data-kind': k }, label); b.addEventListener('click', () => draw(k)); return b }))
-  const top = [...page.elements].sort((a, b) => b.visitors - a.visitors), most = Math.max(1, top[0]?.visitors)
-  draw('clicks')
-  return el('section', {}, [
-    el('h2', {}, `${page.label}에서 어디를 보고 눌렀나요?`),
-    el('p', { class: 'soft' }, `${m.width === 'phone' ? '휴대폰으로' : '넓은 화면으로'} 본 ${num(m.visitors)}명의 기록이에요. 왜 눌렀는지는 이 기록으로 알 수 없어요.`), bar,
-    el('div', { class: 'map' }, [el('div', {}, [show, readout]), el('div', {}, [el('h3', {}, ['누른 사람 수 ', el('small', { class: 'soft' }, '모든 화면을 합해')]), el('ul', { class: 'bars' }, top.map((e) => el('li', {}, [
-      el('div', {}, [el('span', {}, [e.label, ' ', e.clickable ? null : el('em', {}, '눌러도 반응 없음')]), el('b', {}, `${num(e.visitors)}명`)]), e.visitors ? el('i', { style: `width:${(e.visitors / most * 100).toFixed(1)}%` }) : null])))])]),
+  showPage = (id) => { const p = pages.find((x) => x.id === id); if (p) { now.page = p; now.kind = 'clicks'; draw() } }
+  draw()
+  return el('section', { id: 'what' }, [
+    el('h2', {}, '2. 화면에서 무엇을 눌렀나요?'),
+    el('p', { class: 'soft' }, '실제 제품 화면 위에 사람들이 누른 자리를 겹쳤어요. 붉을수록 많이 누른 곳이에요. 번호는 옆의 순서와 같아요.'), bars, body,
+  ])
+}
+
+function sheet(html, { kind, phone, map, spots, ranked, marks, names, lower }) {
+  const wide = phone ? 390 : 1280
+  const frame = el('iframe', { sandbox: 'allow-same-origin', title: '제품 화면', tabindex: '-1', 'aria-hidden': 'true', width: wide, height: phone ? 844 : 800 }), canvas = el('canvas')
+  const stage = el('div', { class: 'stage', style: `width:${wide}px` }, [frame, canvas]), room = el('div', { class: 'room' }, stage), box = el('div', { class: 'sheet', tabindex: '0', 'aria-label': '누른 자리를 겹친 제품 화면' }, room)
+  let high = 0
+  const fit = () => { // 칸의 너비에 맞춰 줄인다. 휴대폰에서 컴퓨터 화면을 볼 때는 읽을 수 있을 만큼만 줄이고 옆으로 밀어 본다
+    const k = Math.min(1, Math.max(phone ? .8 : .5, box.clientWidth / wide))
+    stage.style.transform = `scale(${k})`; stage.style.setProperty('--up', Math.min(2, 1 / k)); room.style.cssText = `width:${wide * k}px;height:${high * k}px;overflow:hidden`
+  }
+  frame.addEventListener('load', () => {
+    const doc = frame.contentDocument
+    if (!doc?.body) return
+    high = Math.ceil(doc.documentElement.scrollHeight)
+    frame.height = high; stage.style.height = high + 'px'
+    const where = (id) => { const r = doc.querySelector(`[data-growth="${id}"]`)?.getBoundingClientRect(); return r?.width ? r : null }
+    if (kind === 'clicks') {
+      const points = []
+      ranked.forEach((p, i) => {
+        const r = p.on === 'other' ? null : where(p.on)
+        if (p.on === 'other') for (const [x, y, n] of p.at) points.push([wide / 2 + (x + .5) * map.cellPx, (y + .5) * map.cellPx, n])
+        if (!r) return
+        for (const [x, y, n] of p.at) points.push([r.left + r.width * x / 100, r.top + r.height * y / 100, n])
+        const mark = el('div', { class: 'mark', 'data-dead': p.loud ? '' : null, style: `left:${r.left - 4}px;top:${r.top - 4}px;width:${r.width + 8}px;height:${r.height + 8}px` }, [el('b', {}, String(i + 1)), p.loud ? el('em', {}, '눌러도 반응 없음') : null])
+        marks.set(p.on, mark); stage.append(mark)
+      })
+      blots(canvas, wide, high, points.filter(([x, y]) => x > 0 && x < wide && y > 0 && y < high))
+    } else {
+      let last = 1
+      spots.reached.forEach((n, i) => {
+        const rate = n / (spots.visitors || 1), top = high * i / 10
+        stage.append(el('div', { style: `position:absolute;left:0;right:0;top:${top}px;height:${high / 10}px;background:rgba(18,24,38,${((1 - rate) * .75).toFixed(3)})` }))
+        if (i && last - rate >= .05) { stage.append(el('div', { class: 'band', style: `top:${top}px` }, el('span', {}, `여기까지 본 사람 ${Math.round(rate * 100)}%`))); last = rate }
+      })
+      const list = Object.values(names).map((e) => ({ e, r: where(e.id) })).filter((x) => x.r).sort((a, b) => a.r.top - b.r.top)
+      lower.replaceChildren(...list.map(({ e, r }) => { const n = spots.reached[Math.min(9, Math.floor(r.top / high * 10))]; return el('li', {}, [el('span'), el('span', {}, e.label), el('b', {}, pct(n / (spots.visitors || 1))), el('span', { class: 'soft' }, `${num(spots.visitors)}명 가운데 ${num(n)}명`)]) }))
+    }
+    fit()
+  })
+  frame.srcdoc = html
+  new ResizeObserver(fit).observe(box)
+  return box
+}
+
+// ── 3 어떤 순서로 둘러봤나 ──
+const END = { left: '나감', more: '더 둘러봄' }
+const stopName = (key) => {
+  const [kind, id] = key.split(':')
+  return END[key] ?? (kind === 'from' ? (id === 'other' ? '그 밖' : R.channels.find((c) => c.id === id)?.label ?? id) : (kind === 'goal' ? PATH : R.pages).find((x) => x.id === id)?.label ?? id)
+}
+const ends = (key) => (key === 'left' || key === 'more' ? { 'data-end': '' } : key.startsWith('goal:') ? { 'data-won': '' } : {})
+function journey() {
+  const J = R.journey
+  if (!J?.visits) return null
+  // 들어온 곳은 많은 셋만 두고 나머지는 「그 밖」으로 묶는다
+  const came = {}
+  for (const e of J.edges) if (!e.at) came[e.from] = (came[e.from] ?? 0) + e.visits
+  const keep = Object.keys(came).filter((k) => k !== 'from:other').sort((a, b) => came[b] - came[a]).slice(0, 3)
+  const links = new Map()
+  for (const e of J.edges) { const from = e.at || keep.includes(e.from) ? e.from : 'from:other', key = `${e.at} ${from} ${e.to}`; links.set(key, { at: e.at, from, to: e.to, n: (links.get(key)?.n ?? 0) + e.visits }) }
+  const all = [...links.values()], columns = []
+  for (const l of all) for (const [at, key, side] of [[l.at, l.from, 'out'], [l.at + 1, l.to, 'in']]) { const c = columns[at] ??= new Map(), n = c.get(key) ?? { key, at, in: 0, out: 0 }; n[side] += l.n; c.set(key, n) }
+  const W = 1060, H = 400, TOP = 30, BAR = 14, GAP = 26, order = (n) => (n.key === 'left' ? 3 : n.key === 'more' || n.key === 'from:other' ? 2 : 0)
+  const fullest = Math.max(...columns.map((c) => c.size)), unit = (H - TOP - GAP * (fullest - 1)) / J.visits, step = (W - 170) / (columns.length - 1)
+  for (const c of columns) { let y = TOP; for (const n of [...c.values()].sort((a, b) => order(a) - order(b) || Math.max(b.in, b.out) - Math.max(a.in, a.out))) { n.n = Math.max(n.in, n.out); n.x = n.at * step; n.y = y; n.h = Math.max(2, n.n * unit); n.o = n.i = 0; y += n.h + GAP } }
+  const ribbons = all.map((l) => ({ ...l, a: columns[l.at].get(l.from), b: columns[l.at + 1].get(l.to) })).sort((p, q) => p.a.y - q.a.y || p.b.y - q.b.y)
+  for (const r of ribbons) { r.y1 = r.a.y + r.a.o * unit; r.a.o += r.n }
+  for (const r of [...ribbons].sort((p, q) => p.b.y - q.b.y || p.a.y - q.a.y)) { r.y2 = r.b.y + r.b.i * unit; r.b.i += r.n }
+  const svg = sv('svg', { viewBox: `0 0 ${W} ${H + 24}`, role: 'img', 'aria-label': '들어온 곳에서 나갈 때까지의 사용자 동선' }, [
+    ...columns.map((c, i) => sv('text', { class: 'col', x: i * step, y: 14 }, i ? `${i}번째` : '들어온 곳')),
+    ...ribbons.map((r) => { const x1 = r.a.x + BAR, x2 = r.b.x, m = (x1 + x2) / 2, h = Math.max(1, r.n * unit)
+      return sv('path', { ...ends(r.to), d: `M${x1},${r.y1}C${m},${r.y1} ${m},${r.y2} ${x2},${r.y2}v${h}C${m},${r.y2 + h} ${m},${r.y1 + h} ${x1},${r.y1 + h}z` }, sv('title', {}, `${stopName(r.from)} → ${stopName(r.to)}: ${num(r.n)}번`)) }),
+    ...columns.flatMap((c) => [...c.values()]).flatMap((n) => [sv('rect', { ...ends(n.key), x: n.x, y: n.y, width: BAR, height: n.h, rx: 2 }),
+      sv('text', { x: n.x + BAR + 8, y: n.y + Math.max(14, Math.min(n.h / 2 + 5, 24)) }, [stopName(n.key), sv('tspan', { class: 'n', dx: 6 }, `${num(n.n)}번`)])]),
+  ])
+  return el('section', { id: 'route' }, [
+    el('h2', {}, '3. 어떤 순서로 둘러봤나요?'),
+    el('p', { class: 'soft' }, `들어온 곳에서 나갈 때까지 지나간 화면이에요. 띠가 굵을수록 많이 간 길이에요. 초록색은 「${stopName('goal:' + R.primaryGoal)}」까지 간 방문, 회색은 그 전에 나간 방문이에요.`),
+    el('div', { class: 'flow', tabindex: '0', 'aria-label': '사용자 동선 그림' }, svg),
+    el('p', { class: 'soft small', style: 'margin-top:8px' }, [`방문 ${num(J.visits)}번을 합쳤어요. 같은 사람이 나중에 다시 오면 새 방문으로 세요.`, el('span', { class: 'slide' }, ' 그림을 옆으로 밀면 이어져요.')]),
+    el('h3', { style: 'margin-top:20px' }, '많이 간 길'),
+    el('ol', { class: 'routes' }, J.routes.map((r) => el('li', {}, [el('b', {}, `${num(r.visits)}번 (${pct(r.visits / J.visits)})`), el('span', {}, r.steps.flatMap((s, i) => [i ? '→' : null, el('i', ends(s), stopName(s))]))]))),
   ])
 }
 
 const STATE = { draft: '초안', asked: '답을 기다려요', accepted: '승인', declined: '거절' }
 function drafts() {
-  if (!D.proposals.length) return el('section', {}, [el('h2', {}, '다음에 할 일의 초안'), el('p', { class: 'soft' }, R.findings.some((f) => !['unknown', 'broken-split'].includes(f.verdict)) ? '아직 초안이 없어요. Claude에게 「다음에 뭘 만들까」라고 물으면 시험 결과를 바탕으로 초안을 써 줘요.' : '아직 다음 할 일을 제안할 근거가 없어요. 기록이 더 모이면 다시 확인해 주세요.')])
-  return el('section', {}, [
-    el('h2', {}, '다음에 할 일의 초안'),
-    el('p', { class: 'soft' }, '승인하기 전에는 아무 일도 시작하지 않아요. 대시보드의 「승인 요청」에서 승인하거나 거절해 주세요.'),
+  if (!D.proposals.length) return el('section', { id: 'next' }, [el('h2', {}, '5. 무엇을 개선할까요?'), el('p', { class: 'soft' }, R.findings.some((f) => !['unknown', 'broken-split'].includes(f.verdict)) ? '아직 개선안이 없어요. Claude에게 「이 결과를 바탕으로 개선안을 써 줘」라고 말하면 근거 숫자를 붙여 써 줘요.' : '아직 개선안의 근거로 쓸 결과가 없어요. 기록이 더 모이면 다시 분석해 주세요.')])
+  return el('section', { id: 'next' }, [
+    el('h2', {}, '5. 무엇을 개선할까요?'),
+    el('p', { class: 'soft' }, '위 결과를 근거로 쓴 개선안이에요. 승인하기 전에는 아무것도 바꾸지 않아요. 대시보드의 「승인 요청」에서 승인하거나 거절해 주세요.'),
     el('div', { class: 'drafts' }, D.proposals.map((p) => el('article', { class: 'draft' }, [
       el('div', {}, [el('span', { class: 'kind' }, `${p.kind === 'promotion' ? '홍보 전략' : p.basis === 'apply' ? '나은 쪽 적용' : '더 알아보기'} · ${STATE[p.state]}${p.ask ? ' ' + p.ask : ''}`), el('h3', {}, p.title), el('p', {}, p.why)]),
       el('dl', {}, [el('dt', {}, '근거'), ...p.facts.map((text) => el('dd', {}, text)), el('dt', {}, '아직 모르는 것'), ...p.unknowns.map((u) => el('dd', {}, u))]),
@@ -144,8 +325,8 @@ function drafts() {
 
 function again() {
   if (!D.compare.length) return null
-  return el('section', {}, [el('h2', {}, '앞서 바꾼 것을 다시 재기'), el('div', { class: 'scroll' }, el('table', {}, [
-    el('thead', {}, el('tr', {}, ['바꾼 것', '바꾸기 전', '바꾼 뒤', '결과'].map((t) => el('th', { scope: 'col' }, t)))),
+  return el('section', {}, [el('h2', {}, '개선 효과를 측정한 결과'), el('div', { class: 'scroll' }, el('table', {}, [
+    el('thead', {}, el('tr', {}, ['개선한 것', '개선 전', '개선 후', '결과'].map((t) => el('th', { scope: 'col' }, t)))),
     el('tbody', {}, D.compare.map((c) => el('tr', {}, [
       el('th', { scope: 'row' }, c.title), el('td', {}, `${pct(c.before.done / (c.before.seen || 1))} (${num(c.before.seen)}명)`), el('td', {}, c.verdict === 'unknown' ? `${num(c.after.seen)}명 모임` : `${pct(c.after.done / (c.after.seen || 1))} (${num(c.after.seen)}명)`),
       el('td', {}, [el('b', {}, (c.how === 'before-after' ? AFTER : VERDICT)[c.verdict]), c.need ? el('div', { class: 'soft small' }, need(c.need, '바꾼 화면을 본 사람 ')) : c.verdict === 'unknown' ? el('div', { class: 'soft small' }, '바꾸기 전의 기록이 적어서 더 기다려도 비교할 수 없어요.') : null, c.how === 'before-after' ? el('div', { class: 'soft small' }, '서로 다른 시기의 결과를 비교해서 계절이나 홍보 같은 다른 이유로 달라졌을 수도 있어요.') : null])])))])),
@@ -161,8 +342,8 @@ const s = R, lines = [
 document.getElementById('root').append(...[
   el('div', { class: 'head' }, [el('h1', {}, D.title), el('p', { class: 'soft small' }, `${s.period.from} ~ ${s.period.to} · ${num(s.visitors)}명 · ${D.made}에 만들었어요`)]),
   s.source === 'practice' ? el('p', { class: 'practice' }, '연습용 기록이에요. 실제 방문자의 기록이 아니에요.') : null,
-  el('ol', { class: 'steps' }, D.steps.map((x) => el('li', { 'data-state': x.state }, [el('b', {}, x.name), el('span', {}, x.text)]))),
-  ...experiments(), maps(), drafts(), again(),
+  glance(), where(), what(), journey(), ...experiments(), drafts(), again(),
+  el('section', {}, [el('h2', {}, '그로스 해킹 한 바퀴, 어디까지 왔나요?'), el('ol', { class: 'steps' }, D.steps.map((x) => el('li', { 'data-state': x.state }, [el('b', {}, x.name), el('span', {}, x.text)])))]),
   el('section', {}, [el('h2', {}, '이 기록으로 알 수 없는 것'), el('ul', { class: 'limits' }, lines.map((t) => el('li', {}, t)))]),
 ].filter(Boolean))
 </script>

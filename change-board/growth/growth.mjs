@@ -8,6 +8,7 @@ import { createCollector } from './collector.mjs'
 import { livePlan, readPlan } from './plan.mjs'
 import { makePractice } from './practice.mjs'
 import { buildReport } from './report.mjs'
+import { readScreens } from './screens.mjs'
 import { judge, judgeBeforeAfter, needPerVariant } from './stats.mjs'
 import { dayOf, openStore, shiftDay } from './store.mjs'
 
@@ -16,6 +17,7 @@ const HELP = `쓰는 법: node change-board/growth/growth.mjs <명령>
 
   serve     --plan <app>=<파일>… --origin <app>=<주소>… [--port 4350]   수집기를 켠다
   report    --app <app> [--source real|practice] [--since 날짜] [--full]  결과를 읽는다(growth-report/1)
+  screens   --app <app> --url <제품 주소>                                결과 화면의 바탕이 될 제품 화면을 읽는다
   practice  --app <app> [--people 2400] [--seed 7] [--days 14] [--from 날짜] [--a 비율] [--b 비율]
                                                                         연습용 기록을 만든다
   need      --baseline 0.20 --lift 0.07                                 한 안에 필요한 사람 수
@@ -34,7 +36,7 @@ const print = (value) => console.log(JSON.stringify(value, null, 2))
 
 const one = { type: 'string' }, many = { type: 'string', multiple: true }
 const OPTIONS = {
-  state: one, plan: many, origin: many, port: one, app: one, source: one, since: one, full: { type: 'boolean' },
+  state: one, plan: many, origin: many, port: one, url: one, app: one, source: one, since: one, full: { type: 'boolean' },
   people: one, seed: one, days: one, from: one, a: one, b: one, baseline: one, lift: one, before: one, after: one, need: one, 'min-days': one,
 }
 const number = (o, key, fallback, { low = 0, high = Infinity, whole = false } = {}) => {
@@ -88,6 +90,12 @@ const COMMANDS = {
     print(buildReport({ plan, source, entries: store.read(since), dropped: store.dropped(since), oldest: store.days()[0] ?? null, full: o.full }))
   },
 
+  async screens(o) {
+    const app = appOf(o), plan = readPlan(planFile(o, app), app)
+    need(/^http:\/\/127\.0\.0\.1:\d+$/.test(o.url ?? ''), '--url 은 http://127.0.0.1:4330 처럼 이 컴퓨터의 주소만 적어요')
+    print({ app, pages: await readScreens(plan, o.url) })
+  },
+
   practice(o) {
     const app = appOf(o), plan = readPlan(planFile(o, app), app), store = open(o, 'practice')
     need(o.source === undefined || o.source === 'practice', '연습용 기록은 practice 에만 만들어요')
@@ -120,7 +128,7 @@ try {
   need(Object.hasOwn(COMMANDS, name), `모르는 명령이에요: ${name}\n\n${HELP}`)
   let values
   try { ({ values } = parseArgs({ args: rest, options: OPTIONS })) } catch (e) { throw new Wrong(e.message) }
-  COMMANDS[name](values)
+  await COMMANDS[name](values)
 } catch (e) {
   if (!(e instanceof Wrong || e instanceof RangeError || e.code === 'ENOENT' || e instanceof SyntaxError || /growth-plan/.test(e.message))) throw e
   console.error(e.message)

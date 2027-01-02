@@ -34,7 +34,7 @@ function layout(page, width) {
  * → { days: Map(날짜 → 줄들), truth: 만들면서 센 참값 }
  */
 export function makePractice({ plan, people, seed, from, days, rates = {} }) {
-  const d = dice(seed), out = new Map(Array.from({ length: days }, (_, i) => [shiftDay(from, i), []]))
+  const d = dice(seed), extra = dice(seed + 1000), out = new Map(Array.from({ length: days }, (_, i) => [shiftDay(from, i), []]))
   const running = plan.experiments.filter((e) => e.state === 'running')
   const main = plan.experiments.find((e) => e.goal === plan.primaryGoal), path = pathPages(plan)
   const rate = { A: rates.a ?? main?.expected.baseline ?? 0.2, B: rates.b ?? (rates.a ?? main?.expected.baseline ?? 0.2) + (main?.expected.lift ?? 0) }
@@ -54,14 +54,15 @@ export function makePractice({ plan, people, seed, from, days, rates = {} }) {
     const put = (type, page, more, seconds = 2) => { clock += seconds * 1000; out.get(day).push({ v: 1, type, visitor, app: plan.app, at: clock, page, ...more }) }
 
     const spot = (b) => [b[0] + Math.floor(d.near() * b[2]), b[1] + Math.floor(d.near() * b[3])]
-    const press = (page, e) => { put('click', page.id, { width, cell: spot(views.get(page.id + width).boxes[e.id]).join(','), target: e.id }); truth.clicks += 1 }
+    const click = (page, cell, target) => { put('click', page.id, { width, cell: cell.join(','), target }); truth.clicks += 1 }
+    const press = (page, e) => { const cell = spot(views.get(page.id + width).boxes[e.id]); if (!e.only || e.only === variant[main?.id]) click(page, cell, e.id) } // 그 안에만 있는 단추는 그 안을 본 사람만 누른다
 
     function visit(page, came) {
       const view = views.get(page.id + width), depth = d.between(45, 75)
       seenPages.add(page.id)
       put('scroll', page.id, { width, depth, rows: view.rows, boxes: view.boxes, ...(came ? { from: came } : {}) })
       for (const e of running.filter((x) => x.page === page.id)) { exposed.add(e.id); put('exposure', page.id, { width, experiment: e.id, variant: variant[e.id] }, 0) }
-      const still = page.elements.find((e) => !e.clickable), main = page.elements.find((e) => e.clickable)
+      const still = page.elements.find((e) => !e.clickable), lead = page.elements.find((e) => e.clickable)
       if (width === 'desktop' && page.elements.length) {
         const cells = {}, on = {}
         for (let k = 0; k < 9; k++) {
@@ -72,9 +73,10 @@ export function makePractice({ plan, people, seed, from, days, rates = {} }) {
       }
       // 눌러도 아무 일이 없는 것 가운데 첫째(그림이나 표)를 셋에 하나가 눌러 본다
       for (const e of page.elements) {
-        if (!d.chance(e === still ? 0.31 : e === main ? 0.45 : e.clickable ? 0.07 : 0.02)) continue
+        if (!d.chance(e === still ? 0.31 : e === lead ? 0.45 : e.clickable ? 0.07 : 0.02)) continue
         for (let k = d.between(1, e.clickable ? 1 : 3); k > 0; k--) press(page, e)
       }
+      if (extra.chance(0.08)) click(page, [-9 + Math.floor(extra.near() * 18), extra.between(1, 12)], 'other') // 이름을 적어 두지 않은 곳
       const deep = Math.min(100, depth + d.between(0, 60))
       if (deep > depth) put('scroll', page.id, { width, depth: deep }, 4)
     }
@@ -109,6 +111,9 @@ export function makePractice({ plan, people, seed, from, days, rates = {} }) {
       if (main && exposed.has(main.id) && !odd.size && d.chance(0.002)) { // 번호를 지웠다 되살리는 것처럼 두 안을 다 본 사람
         odd.set(main.id, 'sawBoth'); put('exposure', main.page, { width, experiment: main.id, variant: variant[main.id] === 'A' ? 'B' : 'A' })
       }
+    }
+    if (main && path.length > 1 && seenPages.has(last.id) && seenPages.has(path.at(-2).id) && !did.has(main.goal) && extra.chance(0.18)) { // 마치지 않고 앞 화면으로 되돌아가 훑어본 사람
+      for (const p of extra.chance(0.25) ? [path.at(-2), last] : [path.at(-2)]) { const { rows, boxes } = views.get(p.id + width); put('scroll', p.id, { width, depth: extra.between(40, 60), rows, boxes }, 15) }
     }
     if (first < days - 1 && d.chance(0.08)) { arrive(d.between(first + 1, days - 1)); visit(home) } // 다른 날 다시 온 사람
 

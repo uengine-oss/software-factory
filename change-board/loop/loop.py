@@ -291,8 +291,11 @@ def save_report(r):
     save_json(report_path(r["id"], True), r)
     small = json.loads(json.dumps(r))
     for m in (m for page in small["pages"] for m in page["maps"]):
+        m.pop("spots", None)
         for k in ("moves", "clicks"):
             m[k] = sorted(m[k], key=lambda c: -c[2])[:5]
+    for k in ("path", "journey"):                                          # 그림에만 쓴다. 개선안의 근거는 findings 뿐이다
+        small.pop(k, None)
     save_json(report_path(r["id"]), small)
 
 
@@ -569,27 +572,27 @@ def before_after(p, app, since):
 
 # ---------------------------------------------------------------- ⑤ 결과 화면 · 상태
 def steps(r, mine):
-    """한 바퀴의 다섯 칸. state: done 됨 · you 사람이 정할 차례 · wait 아직."""
+    """그로스 해킹 한 바퀴의 다섯 칸. state: done 됨 · you 사람이 정할 차례 · wait 아직."""
     rows, now = ledger(), board()
     cycle = max([x["cycle"] for x in rows if x["ref"] == r["id"]] or [1])
     merged = [x["ref"] for x in rows if x["cycle"] == cycle and x["kind"] == "merged"]
     promo = {x["ref"]: x["kind"] for x in rows if x["cycle"] == cycle and x["kind"].startswith("promo-")}       # 뒤의 줄이 지금 상태
-    out = [("병합", "done", (now.get(merged[-1]) or {}).get("title") or merged[-1]) if merged else ("병합", "wait", "아직 없어요")]
+    out = [("기능 만들기", "done", (now.get(merged[-1]) or {}).get("title") or merged[-1]) if merged else ("기능 만들기", "wait", "아직 없어요")]
     shown, drafted = [k for k, v in promo.items() if v == "promo-published"], [k for k, v in promo.items() if v == "promo-drafted"]
     if drafted:
-        out.append(("알리기", "you", "게시할지 정할 글 %d건" % len(drafted)))
+        out.append(("홍보", "you", "게시할지 정할 글 %d건" % len(drafted)))
     elif shown:
-        out.append(("알리기", "done", " · ".join(x for k in shown for x in posts(k)) + " 게시"))
+        out.append(("홍보", "done", " · ".join(x for k in shown for x in posts(k)) + " 게시"))
     else:
-        out.append(("알리기", "done", "알리지 않음") if promo else ("알리기", "wait", "글을 쓸 차례예요" if merged else "아직 없어요"))
+        out.append(("홍보", "done", "홍보하지 않기로 함") if promo else ("홍보", "wait", "글을 쓸 차례예요" if merged else "아직 없어요"))
     short = any(f["verdict"] == "unknown" for f in r["findings"] if f["kind"] == "experiment")
-    out.append(("반응 모으기", "wait" if short or not r["visitors"] else "done", "%d일 · %s명" % (r["period"]["days"], format(r["visitors"], ","))))
+    out.append(("사용자 반응 모으기", "wait" if short or not r["visitors"] else "done", "%d일 · %s명" % (r["period"]["days"], format(r["visitors"], ","))))
     n = {s: sum(p["state"] == s for p in mine) for s in ("asked", "accepted", "draft")}
-    out.append(("다음 할 일", "you", "승인 요청 %d건" % n["asked"]) if n["asked"] else ("다음 할 일", "done", "승인 %d건" % n["accepted"]) if n["accepted"]
-               else ("다음 할 일", "wait", "초안 %d건" % n["draft"] if n["draft"] else "아직 없어요"))
+    out.append(("개선할 점 정하기", "you", "승인 요청 %d건" % n["asked"]) if n["asked"] else ("개선할 점 정하기", "done", "승인 %d건" % n["accepted"]) if n["accepted"]
+               else ("개선할 점 정하기", "wait", "쓰는 중인 개선안 %d건" % n["draft"] if n["draft"] else "아직 없어요"))
     c = [x["data"] for x in rows if x["kind"] == "compared" and x["source"] == r["source"]][-1:]
-    out.append(("다시 재기", "wait", "아직 없어요") if not c else ("다시 재기", "done", "다시 쟀어요") if c[0]["verdict"] != "unknown"
-               else ("다시 재기", "wait", "기록이 더 필요해요" if c[0]["need"] else "비교할 수 없어요"))
+    out.append(("개선 효과 측정", "wait", "아직 없어요") if not c else ("개선 효과 측정", "done", "측정했어요") if c[0]["verdict"] != "unknown"
+               else ("개선 효과 측정", "wait", "기록이 더 필요해요" if c[0]["need"] else "비교할 수 없어요"))
     return [dict(zip(("name", "state", "text"), x)) for x in out]
 
 
@@ -599,6 +602,21 @@ def posts(ref):
     d = load_json(os.path.join(site, "promo", ref.partition("/promo-")[2] + ".json"), {}) or {}
     kinds = [x["kind"] for x in d.get("items") or []]
     return ["%s %d편" % (ko, kinds.count(k)) for k, ko in (("news", "소식"), ("blog", "글"), ("product", "소개"), ("shorts-script", "쇼츠 대본")) if k in kinds] or ["글 1건"]
+
+
+def screens(r):
+    """히트맵의 바탕이 될 제품 화면 {화면 이름: HTML}. 그 보고서로 처음 그릴 때 켜져 있는 제품에서 읽어 간직한다.
+
+    꺼져 있으면 같은 제품의 앞선 것을 쓴다. 그것도 없으면 그림 없이 목록만 보인다.
+    """
+    path = report_path(r["id"])[:-len(".json")] + ".screens.json"
+    if not os.path.isfile(path):
+        with contextlib.suppress(Stop, subprocess.SubprocessError):
+            found = growth("screens", "--app", r["app"], "--url", "http://127.0.0.1:%d" % project(id=r["app"])["port"])
+            if found["pages"]:
+                save_json(path, found["pages"])
+    kept = sorted(glob.glob(os.path.join(HOME, "reports", "g-*-%s-*.screens.json" % r["app"])), key=os.path.getmtime)
+    return load_json(path if os.path.isfile(path) else kept[-1] if kept else path, {}) or {}
 
 
 def draw():
@@ -613,7 +631,7 @@ def draw():
     names, again = {p["id"]: p["title"] for p in proposals()}, {}
     for x in lines("compared", source=r["source"]):
         again[x["ref"]] = dict(x["data"], title=names.get(x["data"]["proposal"], x["ref"]))
-    data = {"title": title + "의 이번 바퀴", "made": iso(time.time())[:16].replace("T", " "), "report": r, "steps": steps(r, mine),
+    data = {"title": title + " 사용자 반응 분석 결과", "made": iso(time.time())[:16].replace("T", " "), "report": r, "screens": screens(r), "steps": steps(r, mine),
             "proposals": [dict(p, facts=facts(p)) for p in mine], "compare": list(again.values()),
             "decided": {x["ref"]: x["at"][:10] for x in lines("decided", source=r["source"])}}
     with open(os.path.join(HERE, "page.html"), encoding="utf-8") as f:

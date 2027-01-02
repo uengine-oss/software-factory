@@ -21,7 +21,7 @@
       "id": "signup",
       "path": "/signup",
       "label": "가입 화면",
-      "elements": [{"id": "signup-next", "label": "다음", "clickable": true}, {"id": "signup-submit", "label": "모둠 만들기", "clickable": true}]
+      "elements": [{"id": "signup-next", "label": "다음", "clickable": true, "only": "B"}, {"id": "signup-submit", "label": "모둠 만들기", "clickable": true}]
     },
     {"id": "board", "path": "/board", "label": "당번표", "elements": [{"id": "board-add", "label": "화분 적기", "clickable": true}]}
   ],

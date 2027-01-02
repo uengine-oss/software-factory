@@ -91,7 +91,8 @@ python3 templates/company/contracts/test_check.py            # 검사기의 시�
 ```bash
 node change-board/growth/growth.mjs serve --plan service=<파일> --plan site=<파일> --origin service=http://127.0.0.1:4330 --origin site=http://127.0.0.1:4340
 node change-board/growth/growth.mjs report --app service --source practice        # growth-report/1 (JSON)
-node change-board/growth/growth.mjs report --app service --since 2027-01-05 --full # 그날부터, 지도의 칸을 모두
+node change-board/growth/growth.mjs report --app service --since 2027-01-05 --full # 그날부터, 결과 화면이 그릴 것까지
+node change-board/growth/growth.mjs screens --app service --url http://127.0.0.1:4330   # 결과 화면의 바탕이 될 제품 화면(로그인하지 않은 것)
 node change-board/growth/growth.mjs practice --app service --people 2400 --seed 7  # 연습용 기록 만들기(practice/ 에만)
 node change-board/growth/growth.mjs need --baseline 0.20 --lift 0.07               # 한 안에 필요한 사람 수
 node change-board/growth/growth.mjs judge --a 598,122 --b 606,164 --need 575 --days 14            # 시험의 두 안
@@ -101,6 +102,7 @@ node change-board/growth/growth.mjs wipe --app service --source practice        
 
 - `--source` 를 적지 않으면 `real` 입니다. `wipe` 는 꼭 적어야 합니다. 둘을 합쳐 읽는 명령은 없습니다.
 - `practice` 는 `--days`(기본 14일) · `--from <첫날>` · `--a` · `--b`(두 안에서 마친 비율)도 받습니다.
+- `--full` 은 지도의 칸을 모두 내고, 결과 화면이 쓸 세 가지를 더합니다: `path`(단계마다 남은 사람), `journey`(사용자 동선), 지도마다의 `spots`(실제 화면 위에 겹칠 누른 자리). 이미 모은 기록을 다시 센 것이고 새로 모으는 것은 없습니다. 에이전트가 읽는 보고서에는 넣지 않으며, 개선안의 근거는 `findings` 뿐입니다. 없어도 약속에 맞습니다.
 - 모든 명령에 `--state <폴더>` 를 주면 기록을 다른 곳에 둡니다.
 
 ## 언제 결과를 말하나

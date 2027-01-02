@@ -5,6 +5,7 @@
 import { judge, needPerVariant } from './stats.mjs'
 import { MAP_CELL, channelOf, pathPages, wellFormed } from './plan.mjs'
 import { dayOf, daysBetween } from './store.mjs'
+import { journeyOf, pathOf, spotsOf } from './behavior.mjs'
 
 const ENOUGH = 100 // 방문자가 이보다 적은 자리와 온 곳은 항목으로 내지 않는다
 const OFTEN = 0.05 // 반응이 없는 자리를 이만큼이 눌렀으면 알린다
@@ -173,13 +174,17 @@ function stamp(now) {
   return `${dayOf(now)}T${[now.getHours(), now.getMinutes(), now.getSeconds()].map(two).join(':')}${off < 0 ? '-' : '+'}${two(off / 60)}:${two(off % 60)}`
 }
 
-/** entries: store.read() 의 결과 · full: 지도의 칸을 모두 낸다 */
+/** entries: store.read() 의 결과 · full: 결과 화면이 그릴 것까지 낸다(지도의 칸 모두 · 단계 · 동선 · 누른 자리) */
 export function buildReport({ plan, source, entries, dropped, oldest, full = false, now = new Date() }) {
   const n = count(plan, entries, source === 'practice'), made = stamp(now)
   const from = entries[0]?.day ?? dayOf(now), to = entries.at(-1)?.day ?? from
   const experiments = plan.experiments.map((e) => experimentOf(plan, e, n.tests.get(e.id)))
   const pages = plan.pages.filter((p) => n.pages.get(p.id).people.size).map((p) => pageOf(p, n.pages.get(p.id), full))
   const walked = steps(plan, n), came = channels(plan, n.people)
+  if (full) {
+    const spots = spotsOf(plan, entries)
+    for (const p of pages) for (const m of p.maps) m.spots = spots.get(`${p.id} ${m.width}`) ?? { visitors: 0, reached: Array(10).fill(0), places: [] }
+  }
   const findings = [...experiments.map((e) => experimentFinding(plan, e)), ...pages.flatMap(attention), ...walked.findings, ...came.findings]
   return {
     v: 'growth-report/1',
@@ -194,5 +199,6 @@ export function buildReport({ plan, source, entries, dropped, oldest, full = fal
     findings: findings.slice(0, 40).map((f, i) => ({ id: `F${i + 1}`, kind: f.kind, ref: f.ref, verdict: f.verdict, text: f.text, numbers: f.numbers, need: f.need, caution: f.caution })),
     experiments, funnel: walked.funnel, channels: came.channels, pages, dropped,
     retention: { days: plan.retentionDays, oldest },
+    ...(full ? { path: pathOf(plan, new Map([...n.pages].map(([id, p]) => [id, p.people])), n.goals), journey: journeyOf(plan, entries) } : {}),
   }
 }

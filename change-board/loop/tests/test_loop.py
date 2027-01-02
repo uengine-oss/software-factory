@@ -5,12 +5,14 @@
 보고서는 contracts/examples 의 예시를 대역(growth.mjs)이 그대로 내준다. 마지막 묶음만 진짜 반응 모으기 도구로 돈다.
 """
 import contextlib
+import http.server
 import json
 import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -411,7 +413,7 @@ class ProposalTests(AfterReading):
             html = f.read()
         self.assertNotIn("alert(1)</script>", html)
         d = json.loads(html.split('id="data">')[1].split("</script>")[0])
-        self.assertEqual((d["report"]["source"], [s["name"] for s in d["steps"]]), ("practice", ["병합", "알리기", "반응 모으기", "다음 할 일", "다시 재기"]))
+        self.assertEqual((d["report"]["source"], [s["name"] for s in d["steps"]]), ("practice", ["기능 만들기", "홍보", "사용자 반응 모으기", "개선할 점 정하기", "개선 효과 측정"]))
         self.assertEqual(d["steps"][3]["text"], "승인 요청 1건")
         self.assertEqual(d["decided"], {r["ref"]: r["at"][:10] for r in self.ledger("decided")})      # 언제 정한 결과인지 함께 보인다
         self.assertEqual(len(d["decided"]), 1)
@@ -529,6 +531,39 @@ class WithTheRealTool(Case):
         self.growth("practice", "--app", "service", "--people", "4000", "--a", "0.32", "--seed", "8")
         self.assertIn("더 많이 마쳤어요", self.loop("compare", pid))
         self.loop("page")
+
+    def test_the_product_screen_is_read_once_and_kept(self):
+        """히트맵의 바탕 — 켜져 있는 제품에서 읽고, 꺼진 뒤에도 그 보고서의 그림은 그대로다."""
+        class Product(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.send_header("content-type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write('<a data-growth="home-start">시작하기</a>'.encode())
+
+            def log_message(self, *a):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Product)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        c = self.get("templates/company/company.json")
+        next(p for p in c["projects"] if p["id"] == "service")["port"] = server.server_address[1]
+        self.put("templates/company/company.json", c)
+        self.put("company/service/growth.plan.json", json.load(open(os.path.join(ROOT, "templates", "company", "service", "growth.plan.json"), encoding="utf-8")))
+        self.company_on()
+        self.growth("practice", "--app", "service", "--people", "300")
+        self.loop("read", "--source", "practice")
+        for _ in range(2):
+            self.loop("page")
+            with open(self.at(".change-board/loop/result.html"), encoding="utf-8") as f:
+                d = json.loads(f.read().split('id="data">')[1].split("</script>")[0])
+            self.assertEqual(list(d["screens"]), ["home"])
+            self.assertIn("시작하기", d["screens"]["home"])
+            self.assertGreater(d["report"]["journey"]["visits"], 0)
+            server.shutdown()
+            server.server_close()
+        small = self.get(".change-board/loop/reports/%s.json" % d["report"]["id"])                 # 에이전트가 읽는 것에는 그림에 쓸 것이 없다
+        self.assertFalse({"path", "journey"} & set(small) or "spots" in small["pages"][0]["maps"][0])
 
 
 if __name__ == "__main__":
