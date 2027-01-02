@@ -15,7 +15,7 @@
       "kind": "experiment",
       "ref": "signup-steps",
       "verdict": "unknown",
-      "text": "아직 모름. 두 화면을 본 사람이 3명과 2명이에요. 한 화면에 575명과 7일이 필요해요.",
+      "text": "아직 모름. A를 본 사람은 3명, B를 본 사람은 2명이에요. 화면마다 575명 이상, 7일 이상의 기록이 필요해요.",
       "numbers": {"aSeen": 3, "aDone": 1, "bSeen": 2, "bDone": 2, "perVariant": 575},
       "need": {"perVariant": 573, "days": 5},
       "caution": ["동의한 사람만 셌어요."]
@@ -32,15 +32,15 @@
       "days": 2,
       "minDays": 7,
       "perVariant": 575,
-      "variants": [{"id": "A", "label": "한 화면에 모두", "seen": 3, "done": 1}, {"id": "B", "label": "두 단계로 나눔", "seen": 2, "done": 2}],
+      "variants": [{"id": "A", "label": "한 화면에서 가입", "seen": 3, "done": 1}, {"id": "B", "label": "두 단계로 가입", "seen": 2, "done": 2}],
       "excluded": {"sawBoth": 0, "goalBeforeSeen": 0}
     }
   ],
   "funnel": [
     {"step": "page", "id": "home", "label": "첫 화면", "visitors": 6},
     {"step": "page", "id": "signup", "label": "가입 화면", "visitors": 5},
-    {"step": "goal", "id": "signup-done", "label": "가입을 마침", "visitors": 3},
-    {"step": "goal", "id": "first-plant", "label": "첫 화분을 적음", "visitors": 2}
+    {"step": "goal", "id": "signup-done", "label": "가입 완료", "visitors": 3},
+    {"step": "goal", "id": "first-plant", "label": "첫 화분 등록", "visitors": 2}
   ],
   "channels": [{"id": "other", "label": "그 밖", "post": null, "visitors": 6, "done": 3}],
   "pages": [
@@ -50,7 +50,7 @@
       "visitors": 6,
       "elements": [
         {"id": "home-start", "label": "무료로 시작하기", "clickable": true, "visitors": 5, "clicks": 5, "moves": 212},
-        {"id": "home-roster", "label": "보기로 보여 준 당번표", "clickable": false, "visitors": 2, "clicks": 4, "moves": 388}
+        {"id": "home-roster", "label": "당번표 예시", "clickable": false, "visitors": 2, "clicks": 4, "moves": 388}
       ],
       "maps": []
     }

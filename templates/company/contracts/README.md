@@ -16,7 +16,7 @@ python3 templates/company/contracts/test_check.py            # 검사기의 시�
 | `growth-report/1` | `<상태 폴더>/loop/reports/<번호>.json` | 보고서 명령이 만듦 → 루프와 에이전트가 읽음 |
 | `loop-proposal/1` | `<상태 폴더>/loop/proposals/<번호>.json` | 에이전트가 씀 → 루프가 검사해 승인 요청으로 올림 |
 | `promo-draft/1` | 웹사이트 저장소의 `promo/<기능>.json` | 에이전트가 씀 → 웹사이트의 시험이 검사 |
-| `loop-ledger/1` | `<상태 폴더>/loop/ledger.jsonl` | 루프 도구가 덧붙임 |
+| `loop-ledger/1` | `<상태 폴더>/loop/ledger.jsonl` | 그로스 해킹 도구(`loop.py`)가 덧붙임 |
 | `release/1` | 설치형 제품(`server`)의 `dist/<버전>/release.json` | 새 버전 명령이 만듦 → 웹사이트의 내려받기 안내가 읽음 |
 
 상태 폴더는 `.change-board/`(git 에 들어가지 않음)입니다.
@@ -95,14 +95,14 @@ node change-board/growth/growth.mjs report --app service --since 2027-01-05 --fu
 node change-board/growth/growth.mjs screens --app service --url http://127.0.0.1:4330   # 결과 화면의 바탕이 될 제품 화면(로그인하지 않은 것)
 node change-board/growth/growth.mjs practice --app service --people 2400 --seed 7  # 연습용 기록 만들기(practice/ 에만)
 node change-board/growth/growth.mjs need --baseline 0.20 --lift 0.07               # 한 안에 필요한 사람 수
-node change-board/growth/growth.mjs judge --a 598,122 --b 606,164 --need 575 --days 14            # 시험의 두 안
+node change-board/growth/growth.mjs judge --a 598,122 --b 606,164 --need 575 --days 14            # 시험의 두 화면
 node change-board/growth/growth.mjs judge --before 612,104 --after 41,9 --need 575 --days 3       # 시험 없이 바꾼 것의 앞뒤
 node change-board/growth/growth.mjs wipe --app service --source practice           # 그 기록을 모두 지움
 ```
 
 - `--source` 를 적지 않으면 `real` 입니다. `wipe` 는 꼭 적어야 합니다. 둘을 합쳐 읽는 명령은 없습니다.
-- `practice` 는 `--days`(기본 14일) · `--from <첫날>` · `--a` · `--b`(두 안에서 마친 비율)도 받습니다.
-- `--full` 은 지도의 칸을 모두 내고, 결과 화면이 쓸 세 가지를 더합니다: `path`(단계마다 남은 사람), `journey`(사용자 동선), 지도마다의 `spots`(실제 화면 위에 겹칠 누른 자리). 이미 모은 기록을 다시 센 것이고 새로 모으는 것은 없습니다. 에이전트가 읽는 보고서에는 넣지 않으며, 개선안의 근거는 `findings` 뿐입니다. 없어도 약속에 맞습니다.
+- `practice` 는 `--days`(기본 14일) · `--from <첫날>` · `--a` · `--b`(두 화면에서 마친 비율)도 받습니다.
+- `--full` 은 히트맵의 칸을 모두 내고, 결과 화면이 쓸 세 가지를 더합니다: `path`(단계마다 남은 사람), `journey`(사용자 동선), 히트맵마다의 `spots`(실제 화면 위에 겹칠 누른 자리). 이미 모은 기록을 다시 센 것이고 새로 모으는 것은 없습니다. 에이전트가 읽는 보고서에는 넣지 않으며, 개선안의 근거는 `findings` 뿐입니다. 없어도 약속에 맞습니다.
 - 모든 명령에 `--state <폴더>` 를 주면 기록을 다른 곳에 둡니다.
 
 ## 언제 결과를 말하나
@@ -110,22 +110,22 @@ node change-board/growth/growth.mjs wipe --app service --source practice        
 | 판정 | 뜻 | 근거로 쓸 수 있는 곳 |
 |---|---|---|
 | `unknown` | 아직 모름 — 정한 사람 수나 날수가 모자람. 비율도 보이지 않음. 판단하기 전에 끝낸 시험(`state` 가 `stopped`)이면 `need` 가 비고 결론 없이 남음 | 더 모으자는 말에만 |
-| `broken-split` | 두 안을 본 사람 수가 반반에서 너무 벗어남 | 기록이 빠진 곳을 찾자는 말에만 |
+| `broken-split` | 두 화면을 본 사람 수가 반반에서 너무 벗어남 | 기록이 빠진 곳을 찾자는 말에만 |
 | `higher` | B 가 나음 | 적용(`apply`)과 더 알아보기(`explore`) |
 | `lower` · `no-clear-difference` | A 가 나음 · 차이를 확인하지 못함 | 더 알아보기에만 |
-| `seen` | 센 그대로. 지도 · 온 곳 · 어디까지 갔나 | 더 알아보기에만(다음 시험의 가설) |
+| `seen` | 센 그대로. 히트맵 · 온 곳 · 어디까지 갔나 | 더 알아보기에만(다음 시험의 가설) |
 
 - 필요한 사람 수는 시험을 시작하기 전에 정합니다. 20%가 27%가 되는 차이를 알아보려면 한 안에 575명이 필요합니다.
-- 모두 채운 뒤 처음 읽은 결과로 한 번만 정하고 장부에 적습니다(`decided`). 그 뒤에는 그 결과를 보입니다.
+- 모두 채운 뒤 처음 읽은 결과로 한 번만 정하고 진행 기록에 적습니다(`decided`). 그 뒤에는 그 결과를 보입니다.
 - 시험 없이 바꾼 것은 앞뒤를 견줍니다. 앞의 기록은 더 모을 수 없으므로 앞이 적은 만큼 뒤를 더 모읍니다. 앞이 필요한 수의 반도 안 되면 견줄 수 없습니다. 그사이 다른 이유로 달라졌을 수 있다고 늘 함께 적습니다.
 - 방문자가 100명이 되지 않는 자리와 온 곳은 항목으로 내지 않습니다.
 - 시작한 뒤에 목표나 필요한 수를 바꾸면 그 시험은 읽지 않습니다. 새 이름으로 다시 시작합니다.
 
-에이전트가 쓴 초안은 `check.py` 의 `proposal_problems()` 를 지나야 합니다. 근거의 숫자가 보고서와 다르거나, 연습용 기록을 실제처럼 적었거나, `higher` 가 아닌데 적용하자고 하면 걸립니다.
+에이전트가 쓴 개선안은 `check.py` 의 `proposal_problems()` 를 지나야 합니다. 근거의 숫자가 보고서와 다르거나, 연습용 기록을 실제처럼 적었거나, `higher` 가 아닌데 적용하자고 하면 걸립니다.
 
 ## 다른 도구로 바꾸기
 
-이 도구는 배우기 위한 것입니다. 지표가 둘 이상 필요하거나, 세 안을 견주고 싶거나, 화면 되보기가 필요하거나, 실제 방문자가 오기 시작하면 기능을 더하지 말고 전용 도구로 옮기세요. 바꿀 때 지킬 것은 셋입니다. 지금은 이 약속만 있고 다른 도구에 맞춘 코드는 없습니다.
+이 도구는 배우기 위한 것입니다. 지표가 둘 이상 필요하거나, 세 화면을 비교하고 싶거나, 세션 다시 보기가 필요하거나, 실제 방문자가 오기 시작하면 기능을 더하지 말고 전용 도구로 옮기세요. 바꿀 때 지킬 것은 셋입니다. 지금은 이 약속만 있고 다른 도구에 맞춘 코드는 없습니다.
 
 | 경계 | 그대로 둘 것 | 바꿀 것 |
 |---|---|---|

@@ -12,7 +12,7 @@
     "kind": {
       "enum": ["merged", "promo-drafted", "promo-published", "promo-declined", "started", "reported", "decided", "proposed", "accepted", "declined", "compared"]
     },
-    "ref": {"type": "string", "maxLength": 120, "description": "change key · 보고서 번호 · 초안 번호 · 시험 이름"},
+    "ref": {"type": "string", "maxLength": 120, "description": "change key · 보고서 번호 · 개선안 번호 · 시험 이름"},
     "source": {"oneOf": [{"type": "null"}, {"enum": ["real", "practice"]}]},
     "data": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/started"}, {"$ref": "#/$defs/decided"}, {"$ref": "#/$defs/compared"}]}
   },
@@ -29,7 +29,7 @@
         "minDays": {"type": "integer", "minimum": 7},
         "startedOn": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}
       },
-      "description": "시험을 처음 읽을 때 적어 둔 약속. 뒤에 growth.plan.json 이 이와 달라지면 루프는 그 시험을 읽지 않고 새 이름으로 시작하라고 알린다"
+      "description": "시험을 처음 읽을 때 적어 둔 약속. 뒤에 growth.plan.json 이 이와 달라지면 도구는 그 시험을 읽지 않고 새 이름으로 시작하라고 알린다"
     },
     "decided": {
       "type": "object",

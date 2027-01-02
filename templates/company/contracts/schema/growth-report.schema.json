@@ -24,7 +24,7 @@
     "findings": {
       "type": "array",
       "maxItems": 40,
-      "description": "읽은 결과. 초안의 근거로 쓸 수 있는 것은 여기 있는 것뿐이다",
+      "description": "읽은 결과. 개선안의 근거로 쓸 수 있는 것은 여기 있는 것뿐이다",
       "items": {
         "type": "object",
         "additionalProperties": false,
@@ -81,7 +81,7 @@
             "type": "object",
             "additionalProperties": false,
             "required": ["sawBoth", "goalBeforeSeen"],
-            "properties": {"sawBoth": {"$ref": "#/$defs/count", "description": "두 안을 다 본 사람"}, "goalBeforeSeen": {"$ref": "#/$defs/count", "description": "시험을 보기 전에 이미 마친 사람"}}
+            "properties": {"sawBoth": {"$ref": "#/$defs/count", "description": "두 화면을 다 본 사람"}, "goalBeforeSeen": {"$ref": "#/$defs/count", "description": "시험을 보기 전에 이미 마친 사람"}}
           }
         }
       }
@@ -153,9 +153,9 @@
                 "cellPx": {"const": 40},
                 "rows": {"type": "integer", "minimum": 1, "maximum": 500},
                 "visitors": {"$ref": "#/$defs/count"},
-                "moves": {"$ref": "#/$defs/cells", "description": "마우스 지도 — [가로 칸, 세로 칸, 센 수], 많은 것부터. 보통은 다섯, --full 이면 모두"},
-                "clicks": {"$ref": "#/$defs/cells", "description": "클릭 지도 — 같은 꼴"},
-                "reached": {"type": "array", "minItems": 10, "maxItems": 10, "items": {"$ref": "#/$defs/count"}, "description": "스크롤 지도 — 화면 길이를 열로 나눈 조각마다 거기까지 본 사람 수"},
+                "moves": {"$ref": "#/$defs/cells", "description": "마우스 히트맵 — [가로 칸, 세로 칸, 센 수], 많은 것부터. 보통은 다섯, --full 이면 모두"},
+                "clicks": {"$ref": "#/$defs/cells", "description": "클릭 히트맵 — 같은 꼴"},
+                "reached": {"type": "array", "minItems": 10, "maxItems": 10, "items": {"$ref": "#/$defs/count"}, "description": "스크롤 히트맵 — 화면 길이를 열로 나눈 조각마다 거기까지 본 사람 수"},
                 "boxes": {
                   "type": "object",
                   "additionalProperties": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer", "minimum": -200, "maximum": 500}},
@@ -165,7 +165,7 @@
                   "type": "object",
                   "additionalProperties": false,
                   "required": ["visitors", "reached", "places"],
-                  "description": "--full 일 때만. 실제 화면 위에 겹칠 누른 자리. 두 안을 견주는 화면은 지금 화면(A)을 본 사람만 센다",
+                  "description": "--full 일 때만. 실제 화면 위에 겹칠 누른 자리. 두 화면을 비교하는 동안에는 지금 화면(A)을 본 사람만 센다",
                   "properties": {
                     "visitors": {"$ref": "#/$defs/count"},
                     "reached": {"type": "array", "minItems": 10, "maxItems": 10, "items": {"$ref": "#/$defs/count"}},
@@ -180,7 +180,7 @@
                           "on": {"$ref": "#/$defs/id", "description": "누른 것의 이름. other 는 이름을 적어 두지 않은 곳"},
                           "visitors": {"$ref": "#/$defs/count"},
                           "clicks": {"$ref": "#/$defs/count"},
-                          "at": {"$ref": "#/$defs/cells", "description": "그것 안의 어디인지 [가로 %, 세로 %, 번]. other 만 지도와 같은 [가로 칸, 세로 칸, 번]"}
+                          "at": {"$ref": "#/$defs/cells", "description": "그것 안의 어디인지 [가로 %, 세로 %, 번]. other 만 히트맵과 같은 [가로 칸, 세로 칸, 번]"}
                         }
                       }
                     }

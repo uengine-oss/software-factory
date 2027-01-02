@@ -371,7 +371,7 @@ class ProposalTests(AfterReading):
         (number, item), = self.asks().items()
         for hint in ("origin", "options", "choices", "recommend", "reversible"):
             self.assertFalse(item.get(hint), hint)                                # 저절로 진행되는 것은 이런 표시가 있는 물음뿐이다
-        for word in ("(연습용 기록)", "20.4% → 27.1%", "왜 덜 멈췄는지는", "답하지 않으면"):
+        for word in ("(연습용 기록)", "A 20.4%, B 27.1%", "왜 더 높았는지는", "답하지 않으면"):
             self.assertIn(word, item["title"] + item["body"])
         auto = ("import time; from changeboard import questions as q, queues; a = queues.load(queues.ASKS)['items']['%s'];"
                 "print(q.auto_block(a)); q.cycle([], time.time() + 9 * 86400); print(queues.load(queues.ASKS)['items']['%s']['answer'])" % (number, number))

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "company/1 — 학습용 회사의 프로젝트 목록",
-  "description": "templates/company/company.json. 켜는 명령(install/company.py)과 루프 도구(change-board/loop)가 함께 읽는다. 명령의 첫 낱말이 mvnw · npm 이면 운영체제에 맞는 이름으로 바꿔 부른다.",
+  "description": "templates/company/company.json. 켜는 명령(install/company.py)과 그로스 해킹 도구(change-board/loop)가 함께 읽는다. 명령의 첫 낱말이 mvnw · npm 이면 운영체제에 맞는 이름으로 바꿔 부른다.",
   "type": "object",
   "additionalProperties": false,
   "required": ["v", "name", "product", "notice", "projects", "loop"],
