@@ -1,0 +1,48 @@
+{
+  "v": "growth-plan/1",
+  "app": "service",
+  "retentionDays": 30,
+  "primaryGoal": "signup-done",
+  "goals": [{"id": "signup-done", "label": "가입을 마침"}, {"id": "first-plant", "label": "첫 화분을 적음"}],
+  "pages": [
+    {
+      "id": "home",
+      "path": "/",
+      "label": "첫 화면",
+      "elements": [
+        {"id": "home-start", "label": "무료로 시작하기", "clickable": true},
+        {"id": "home-import", "label": "수첩에서 가져오기", "clickable": true},
+        {"id": "home-roster", "label": "보기로 보여 준 당번표", "clickable": false},
+        {"id": "home-steps", "label": "쓰는 차례", "clickable": false},
+        {"id": "home-start-end", "label": "아래쪽 시작하기", "clickable": true}
+      ]
+    },
+    {
+      "id": "signup",
+      "path": "/signup",
+      "label": "가입 화면",
+      "elements": [{"id": "signup-next", "label": "다음", "clickable": true}, {"id": "signup-submit", "label": "모둠 만들기", "clickable": true}]
+    },
+    {"id": "board", "path": "/board", "label": "당번표", "elements": [{"id": "board-add", "label": "화분 적기", "clickable": true}]}
+  ],
+  "channels": [
+    {"id": "site-home", "label": "홈페이지 첫 화면"},
+    {"id": "site-product", "label": "제품 소개"},
+    {"id": "site-blog", "label": "블로그"},
+    {"id": "site-news", "label": "변경 소식"},
+    {"id": "desktop", "label": "물당번 수첩"}
+  ],
+  "experiments": [
+    {
+      "id": "signup-steps",
+      "label": "가입을 두 단계로 나누기",
+      "page": "signup",
+      "goal": "signup-done",
+      "variants": [{"id": "A", "label": "한 화면에 모두"}, {"id": "B", "label": "두 단계로 나눔"}],
+      "expected": {"baseline": 0.2, "lift": 0.07},
+      "minDays": 7,
+      "state": "running",
+      "startedOn": "2026-12-19"
+    }
+  ]
+}

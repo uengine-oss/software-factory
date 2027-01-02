@@ -1,0 +1,123 @@
+# 함께 쓰는 약속
+
+제품 셋, 반응을 모으는 도구, 공장의 루프가 서로 주고받는 자료의 꼴입니다. 한쪽만 고치면 나머지가 어긋나므로, 여기를 고치는 일은 그 자체로 하나의 change 입니다.
+
+```bash
+python3 templates/company/contracts/check.py                 # 예시를 모두 검사
+python3 templates/company/contracts/check.py <파일>…          # 내 파일을 검사(끝 코드 0 맞음 · 1 틀림)
+python3 templates/company/contracts/test_check.py            # 검사기의 시험
+```
+
+| 꼴 | 어디에 | 누가 쓰고 누가 읽나 |
+|---|---|---|
+| `company/1` | `company.json` | 켜는 명령이 읽음 |
+| `growth-plan/1` | 저장소마다 `growth.plan.json` | 사람과 change 가 씀 → 화면 · 수집기 · 보고서가 읽음 |
+| `growth-event/1` | `<상태 폴더>/growth/<app>/<real\|practice>/<날짜>.jsonl` | 화면이 보냄 → 수집기가 씀 → **보고서 명령만** 읽음 |
+| `growth-report/1` | `<상태 폴더>/loop/reports/<번호>.json` | 보고서 명령이 만듦 → 루프와 에이전트가 읽음 |
+| `loop-proposal/1` | `<상태 폴더>/loop/proposals/<번호>.json` | 에이전트가 씀 → 루프가 검사해 승인 요청으로 올림 |
+| `promo-draft/1` | 웹사이트 저장소의 `promo/<기능>.json` | 에이전트가 씀 → 웹사이트의 시험이 검사 |
+| `loop-ledger/1` | `<상태 폴더>/loop/ledger.jsonl` | 루프 도구가 덧붙임 |
+| `release/1` | 설치형 제품의 `dist/<판>/release.json` | 새 판 명령이 만듦 → 웹사이트의 내려받기 안내가 읽음 |
+
+상태 폴더는 `.change-board/`(git 에 들어가지 않음)입니다.
+
+## 화면이 부르는 것
+
+제품 코드는 아래 넷과 `data-growth` 이름만 압니다. 어느 도구가 모으는지는 모릅니다.
+
+```html
+<meta name="growth" data-app="service" data-to="http://127.0.0.1:4350" data-page="signup" data-experiments="signup-steps">
+<script src="/public/growth.js" defer></script>
+<button data-growth="signup-next">다음</button>
+```
+
+| 부르는 것 | 하는 일 |
+|---|---|
+| `growth.init()` | `<meta name="growth">` 를 읽고 시작한다. 처음 온 사람에게 동의를 묻는다. 돌려주는 값은 `off` · `ask` · `yes` · `no` |
+| `growth.variant('signup-steps')` | 보여 줄 안 `'A'` 또는 `'B'`. 동의한 사람이 시험 화면을 볼 때만 「보았다」고 적는다 |
+| `growth.goal('signup-done')` | 목표를 마쳤다고 적는다 |
+| `growth.forget()` | 내 기록을 지우고 그만 모은다 |
+
+- `data-to` 가 비어 있거나 브라우저가 추적 거부 신호(GPC)를 보내면 `off` 다. 묻지도 보내지도 않는다. **인터넷에 게시하는 빌드는 늘 비워 둔다.** 게시한 사이트에는 받을 서버가 없고, 방문자 브라우저의 `127.0.0.1` 은 방문자 자신의 컴퓨터다.
+- 동의하지 않은 사람은 늘 `A` 를 보고, 세지 않는다. 시험 화면을 연 채로 동의한 사람도 그 시험에서는 계속 `A` 이고 세지 않는다(이미 한쪽을 보았으므로).
+- 동의하기 전에는 수집기에 아무 요청도 보내지 않고 방문자 번호도 만들지 않는다.
+- 안은 방문자 번호와 시험 이름으로 정한다. 다시 와도 같은 안을 본다.
+
+## POST /collect v1
+
+`growth-event/1` 의 배열을 `text/plain` 으로 보냅니다(다른 포트로도 사전 확인 요청 없이 갑니다). 한 번에 500개 · 200KB 까지입니다.
+
+| 종류 | 함께 보내는 것 |
+|---|---|
+| `scroll` | `page` `width` `depth`. 열자마자 보내는 줄에는 `rows` `boxes` 와, 있으면 `from` |
+| `move` | `page` `width` `cells` `on` |
+| `click` | `page` `width` `cell` `target` |
+| `exposure` | `page` `experiment` `variant` |
+| `goal` | `page` `goal` |
+| `forget` | 없음. 저장하지 않고 그 방문자의 줄을 모두 지운다 |
+
+| 답 | 언제 |
+|---|---|
+| 204 | 받음. 목록에 없는 이름이 든 줄은 버리고 수만 센다(`dropped.unknownName`) |
+| 400 | 꼴이 틀림. 아무것도 저장하지 않는다 |
+| 403 | 허락한 주소(Origin)가 아님 |
+| 413 | 너무 큼 |
+
+- **이름은 `growth.plan.json` 에 적힌 것만 받는다.** 화면 · 단추 · 목표 · 시험 · 온 곳이 모두 그렇다. 누군가 요청을 꾸며 글을 넣어도 기록에 남지 않고, 에이전트가 읽는 보고서에도 나오지 않는다.
+- 때는 수집기의 시계로 적는다. IP · 브라우저 이름 · 앞 페이지 주소는 받아도 적지 않는다.
+- 수집기는 `127.0.0.1` 에서만 듣는다.
+
+## 읽는 명령
+
+```bash
+node change-board/growth/growth.mjs serve --plan service=<파일> --plan site=<파일> --origin service=http://127.0.0.1:4330 --origin site=http://127.0.0.1:4340
+node change-board/growth/growth.mjs report --app service --source practice        # growth-report/1 (JSON)
+node change-board/growth/growth.mjs report --app service --since 2027-01-05 --full # 그날부터, 지도의 칸을 모두
+node change-board/growth/growth.mjs practice --app service --people 2400 --seed 7  # 연습용 기록 만들기(practice/ 에만)
+node change-board/growth/growth.mjs need --baseline 0.20 --lift 0.07               # 한 안에 필요한 사람 수
+node change-board/growth/growth.mjs judge --a 598,122 --b 606,164 --need 575 --days 14
+node change-board/growth/growth.mjs wipe --app service --source practice           # 그 기록을 모두 지움
+```
+
+`--source` 를 적지 않으면 `real` 입니다. 둘을 합쳐 읽는 명령은 없습니다.
+
+## 언제 결과를 말하나
+
+| 판정 | 뜻 | 근거로 쓸 수 있는 곳 |
+|---|---|---|
+| `unknown` | 아직 모름 — 정한 사람 수나 날수가 모자람. 비율도 보이지 않음 | 더 모으자는 말에만 |
+| `broken-split` | 두 안을 본 사람 수가 반반에서 너무 벗어남 | 기록이 빠진 곳을 찾자는 말에만 |
+| `higher` | B 가 나음 | 적용(`apply`)과 더 알아보기(`explore`) |
+| `lower` · `no-clear-difference` | A 가 나음 · 차이를 확인하지 못함 | 더 알아보기에만 |
+| `seen` | 센 그대로. 지도 · 온 곳 · 어디까지 갔나 | 더 알아보기에만(다음 시험의 가설) |
+
+- 필요한 사람 수는 시험을 시작하기 전에 정합니다. 20%가 27%가 되는 차이를 알아보려면 한 안에 575명이 필요합니다.
+- 모두 채운 뒤 처음 읽은 결과로 한 번만 정하고 장부에 적습니다(`decided`). 그 뒤에는 그 결과를 보입니다.
+- 방문자가 100명이 되지 않는 자리와 온 곳은 항목으로 내지 않습니다.
+- 시작한 뒤에 목표나 필요한 수를 바꾸면 그 시험은 읽지 않습니다. 새 이름으로 다시 시작합니다.
+
+에이전트가 쓴 초안은 `check.py` 의 `proposal_problems()` 를 지나야 합니다. 근거의 숫자가 보고서와 다르거나, 연습용 기록을 실제처럼 적었거나, `higher` 가 아닌데 적용하자고 하면 걸립니다.
+
+## 다른 도구로 바꾸기
+
+이 도구는 배우기 위한 것입니다. 지표가 둘 이상 필요하거나, 세 안을 견주고 싶거나, 화면 되보기가 필요하거나, 실제 방문자가 오기 시작하면 기능을 더하지 말고 전용 도구로 옮기세요. 바꿀 때 지킬 것은 셋입니다. 지금은 이 약속만 있고 다른 도구에 맞춘 코드는 없습니다.
+
+| 경계 | 그대로 둘 것 | 바꿀 것 |
+|---|---|---|
+| 화면 | 함수 넷과 `data-growth` 이름 | `growth.js` 의 안 |
+| 수집 | — | `/collect` 대신 그 도구의 보내는 길 |
+| 읽기 | `growth-report/1` | 그 도구의 결과를 읽어 같은 꼴로 내주는 명령 |
+
+- 가장 단단히 지킬 것은 `growth-report/1` 입니다. 루프와 에이전트는 이것만 읽습니다.
+- 사람을 세는 법이 도구마다 다릅니다. 진행 중인 시험은 끝낸 뒤에 바꿉니다.
+- 바깥 서비스를 쓰면 방문자 자료가 밖에 저장됩니다. 동의 글과 지우는 날을 다시 정해야 합니다.
+
+## plants.csv
+
+수첩과 「함께」가 주고받는 화분 목록입니다. 예시는 `examples/plants.csv` 에 있습니다.
+
+- UTF-8, 첫 줄은 `name,every_days,last_watered`. 줄바꿈은 `\n` 과 `\r\n` 을 모두 읽고 `\n` 으로 씁니다.
+- `name` 은 1~40자이고 줄바꿈이 없습니다. 쉼표나 큰따옴표가 들면 큰따옴표로 감싸고, 안의 큰따옴표는 두 번 적습니다.
+- `name` 은 `=` `+` `-` `@` 로 시작할 수 없습니다(표 계산 프로그램이 수식으로 읽습니다).
+- `every_days` 는 1~365, `last_watered` 는 `YYYY-MM-DD` 이거나 비어 있습니다.
+- 한 파일에 200줄까지 읽습니다. 한 줄이라도 틀리면 아무것도 가져오지 않고 몇째 줄이 왜 틀렸는지 알립니다.

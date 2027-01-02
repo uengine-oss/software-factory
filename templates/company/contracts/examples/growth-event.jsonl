@@ -1,0 +1,9 @@
+{"v": 1, "type": "scroll", "visitor": "9f2c41d0-7ab3-4e68-9c15-3de0a47b6f21", "app": "service", "at": 1798589521000, "page": "home", "width": "desktop", "depth": 78, "rows": 26, "boxes": {"home-start": [-14, 10, 4, 1], "home-import": [-10, 10, 3, 1], "home-roster": [-3, 3, 17, 9], "home-steps": [-15, 14, 30, 9], "home-start-end": [-14, 20, 3, 1]}, "from": "site-blog.3"}
+{"v": 1, "type": "move", "visitor": "9f2c41d0-7ab3-4e68-9c15-3de0a47b6f21", "app": "service", "at": 1798589526000, "page": "home", "width": "desktop", "cells": {"4,6": 48, "5,6": 36, "-13,10": 18}, "on": {"home-roster": 84, "home-start": 18}}
+{"v": 1, "type": "click", "visitor": "9f2c41d0-7ab3-4e68-9c15-3de0a47b6f21", "app": "service", "at": 1798589529000, "page": "home", "width": "desktop", "cell": "5,7", "target": "home-roster"}
+{"v": 1, "type": "click", "visitor": "9f2c41d0-7ab3-4e68-9c15-3de0a47b6f21", "app": "service", "at": 1798589535000, "page": "home", "width": "desktop", "cell": "-13,10", "target": "home-start"}
+{"v": 1, "type": "scroll", "visitor": "9f2c41d0-7ab3-4e68-9c15-3de0a47b6f21", "app": "service", "at": 1798589535000, "page": "home", "width": "desktop", "depth": 84}
+{"v": 1, "type": "scroll", "visitor": "9f2c41d0-7ab3-4e68-9c15-3de0a47b6f21", "app": "service", "at": 1798589537000, "page": "signup", "width": "desktop", "depth": 100, "rows": 18, "boxes": {"signup-next": [-3, 10, 6, 1]}}
+{"v": 1, "type": "exposure", "visitor": "9f2c41d0-7ab3-4e68-9c15-3de0a47b6f21", "app": "service", "at": 1798589537000, "page": "signup", "width": "desktop", "experiment": "signup-steps", "variant": "B"}
+{"v": 1, "type": "goal", "visitor": "9f2c41d0-7ab3-4e68-9c15-3de0a47b6f21", "app": "service", "at": 1798589578000, "page": "signup", "width": "desktop", "goal": "signup-done"}
+{"v": 1, "type": "forget", "visitor": "9f2c41d0-7ab3-4e68-9c15-3de0a47b6f21", "app": "service", "at": 0}

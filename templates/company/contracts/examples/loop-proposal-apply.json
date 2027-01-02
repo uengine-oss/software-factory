@@ -1,0 +1,19 @@
+{
+  "v": "loop-proposal/1",
+  "id": "P-0102-01",
+  "kind": "change",
+  "basis": "apply",
+  "source": "practice",
+  "madeAt": "2027-01-02T09:02:30+09:00",
+  "repo": "sample-service",
+  "title": "가입을 두 단계로 나눈 화면을 모두에게 보이기",
+  "request": "(연습용 기록을 근거로 한 요청) 가입 화면을 두 단계로 나눈 쪽을 모두에게 보여 줘. 지금 화면은 지우고 나눠 보이던 시험은 끝내 줘. 첫 단계는 모둠 이름만, 둘째 단계는 내 이름과 비밀번호를 물어.",
+  "why": "두 단계로 나눈 화면에서 가입을 끝까지 마친 사람이 더 많았어요. 시작하기 전에 정한 사람 수와 날수를 모두 채웠어요.",
+  "evidence": [{"report": "g-20270102T0900-service-practice", "finding": "F1", "numbers": {"aRate": 0.204, "bRate": 0.2706, "low": 0.0187, "high": 0.1145}}],
+  "unknowns": ["왜 덜 멈췄는지는 이 기록으로 알 수 없어요."],
+  "measure": {"goal": "signup-done", "how": "before-after", "experiment": null, "before": {"report": "g-20270102T0900-service-practice", "seen": 598, "done": 122}},
+  "promotion": null,
+  "state": "asked",
+  "ask": "A-0102-01",
+  "change": null
+}

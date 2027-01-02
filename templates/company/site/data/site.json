@@ -1,0 +1,12 @@
+{
+  "company": "두잎상회",
+  "notice": "두잎상회와 물당번은 배우기 위해 지어낸 회사와 제품이에요.",
+  "service": "http://127.0.0.1:4330",
+  "menu": [
+    { "text": "물당번 수첩", "link": "/products/desktop" },
+    { "text": "물당번 함께", "link": "/products/service" },
+    { "text": "블로그", "link": "/blog/" },
+    { "text": "변경 소식", "link": "/news/" },
+    { "text": "튜토리얼", "link": "/tutorial/" }
+  ]
+}

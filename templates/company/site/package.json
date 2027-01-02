@@ -1,0 +1,23 @@
+{
+  "name": "dooip-site",
+  "version": "0.1.0",
+  "private": true,
+  "description": "두잎상회 홈페이지 — 두 제품의 소개 · 블로그 · 변경 소식 · 튜토리얼(배우기 위한 예제)",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vitepress dev --host 127.0.0.1",
+    "build": "vitepress build",
+    "preview": "vitepress build && vitepress preview --host 127.0.0.1 --port ${PORT:-4340}",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "vitepress": "1.6.4",
+    "vue": "^3.5.0"
+  },
+  "overrides": {
+    "vite": "^7.3.8"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "v": "loop-proposal/1",
+  "id": "P-0102-02",
+  "kind": "change",
+  "basis": "explore",
+  "source": "practice",
+  "madeAt": "2027-01-02T09:02:31+09:00",
+  "repo": "sample-service",
+  "title": "첫 화면의 당번표를 눌러 볼 수 있게 시험하기",
+  "request": "(연습용 기록을 근거로 한 요청) 첫 화면의 보기 당번표에서 「물 줬어요」를 눌러 볼 수 있는 화면을 만들고, 지금 화면과 반씩 나눠 보여 줘. 대표 지표는 가입을 마친 비율로 해 줘.",
+  "why": "눌러도 아무 일이 없는 당번표를 누른 사람이 많아요. 눌러 볼 수 있으면 가입이 늘지는 아직 몰라서 먼저 시험해요.",
+  "evidence": [{"report": "g-20270102T0900-service-practice", "finding": "F2", "numbers": {"visitors": 2380, "clicked": 742}}],
+  "unknowns": ["무엇을 기대하고 눌렀는지 몰라요.", "눌러 본 사람이 가입을 더 할지 몰라요."],
+  "measure": {"goal": "signup-done", "how": "experiment", "experiment": "home-roster-try", "before": {"report": "g-20270102T0900-service-practice", "seen": 2380, "done": 287}},
+  "promotion": null,
+  "state": "asked",
+  "ask": "A-0102-02",
+  "change": null
+}

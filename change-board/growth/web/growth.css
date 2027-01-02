@@ -1,0 +1,12 @@
+/* 동의 창. 색은 쓰는 쪽이 --growth-* 로 바꾼다. 두 단추는 크기와 세기가 같다(한쪽을 고르게 만들지 않는다). */
+.growth-consent { position:fixed; right:20px; bottom:20px; z-index:50; width:min(440px,calc(100vw - 32px)); max-height:calc(100vh - 40px); overflow:auto; padding:20px 22px; border:1px solid var(--growth-line,#cfdcdb); border-radius:14px; background:var(--growth-paper,#fff); color:var(--growth-ink,#12302a); box-shadow:0 14px 44px rgba(18,48,42,.2); word-break:keep-all }
+.growth-consent h2 { margin:0 0 8px; padding:0; border:0; font-size:19px; font-weight:700; line-height:1.4; letter-spacing:-.015em }
+.growth-consent p, .growth-consent li { margin:0; font-size:15px; line-height:1.6; color:var(--growth-soft,#4c635c) }
+.growth-consent details { margin:10px 0 0; font-size:15px }
+.growth-consent summary { padding:4px 0; cursor:pointer }
+.growth-consent ul { margin:6px 0 0; padding-left:18px; list-style:disc }
+.growth-consent li + li { margin-top:6px }
+.growth-choices { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:16px }
+.growth-choices button { padding:12px 8px; border:2px solid var(--growth-go,#0b4f3a); border-radius:10px; background:var(--growth-paper,#fff); color:var(--growth-go,#0b4f3a); font:inherit; font-size:16px; font-weight:700; cursor:pointer }
+.growth-choices button:hover { background:#eef6f1 }
+@media (max-width:560px) { .growth-consent { left:12px; right:12px; bottom:12px; width:auto; padding:16px 18px } }

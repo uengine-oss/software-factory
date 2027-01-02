@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="content-security-policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>루프 결과</title>
+<style>
+:root { color-scheme:light; --page:#f4f5f7; --surface:#fff; --surface-2:#f6f7f9; --surface-3:#eceef1; --ink:#191919; --ink-2:#5c616b; --line:#e7e8eb; --axis:#c2c2c2; --blue:#257de0; --blue-soft:#e8f1fd; --blue-ink:#1b64be; --a:#257de0; --b:#f47230; --warn-soft:#fff6dd; --warn-ink:#6f4b00; --good-ink:#006c10; --heat:37,125,224 }
+@media (prefers-color-scheme:dark) { :root { color-scheme:dark; --page:#0b0b0b; --surface:#191919; --surface-2:#202020; --surface-3:#2a2a2a; --ink:#efefef; --ink-2:#a6aab1; --line:#2c2c2c; --axis:#474747; --blue:#338ced; --blue-soft:#16263a; --blue-ink:#84b9f3; --a:#338ced; --b:#e76624; --warn-soft:#2d2410; --warn-ink:#fbc54a; --good-ink:#53c556; --heat:110,176,245 } }
+* { box-sizing:border-box }
+body { margin:0; background:var(--page); color:var(--ink); font:15px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; word-break:keep-all }
+a { color:var(--blue-ink); text-underline-offset:3px } :focus-visible { outline:2px solid var(--blue); outline-offset:2px; border-radius:6px }
+.wrap { max-width:1120px; margin:0 auto; padding:24px 20px 56px }
+h1 { margin:0; font-size:26px; line-height:1.3; letter-spacing:-.02em } h2 { margin:0 0 4px; font-size:19px; line-height:1.4; letter-spacing:-.015em } h3 { margin:0; font-size:17px; line-height:1.45; letter-spacing:-.01em }
+p { margin:0 } .soft { color:var(--ink-2) } .small { font-size:13.5px }
+.head { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:baseline; justify-content:space-between }
+.practice { margin:14px 0 0; padding:10px 14px; border-radius:10px; background:var(--warn-soft); color:var(--warn-ink); font-weight:600 }
+.steps { list-style:none; margin:18px 0 0; padding:0; display:grid; grid-template-columns:repeat(5,1fr); gap:2px }
+.steps li { background:var(--surface); padding:12px 14px; min-width:0 } .steps li:first-child { border-radius:12px 0 0 12px } .steps li:last-child { border-radius:0 12px 12px 0 }
+.steps b { display:block } .steps span { display:block; font-size:13.5px; color:var(--ink-2) }
+.steps [data-state=you] { background:var(--blue-soft) } .steps [data-state=you] span { color:var(--blue-ink); font-weight:600 }
+section { background:var(--surface); border-radius:12px; padding:20px 22px; margin-top:16px }
+.verdict { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:20px 36px; align-items:center }
+.big { font-size:40px; font-weight:750; letter-spacing:-.03em; line-height:1.2; margin-top:10px } .big small { font-size:15px; font-weight:400; letter-spacing:0; color:var(--ink-2) }
+.chart { width:100%; height:auto; display:block; overflow:visible } .chart text { fill:var(--ink); font-size:14px } .chart .t { fill:var(--ink-2); font-size:13px }
+.map { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:28px; margin-top:14px }
+.tabs { display:flex; flex-wrap:wrap; gap:6px; margin-top:12px } .tabs button { font:inherit; font-size:14px; padding:6px 14px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink); cursor:pointer } .tabs [aria-pressed=true] { background:var(--ink); color:var(--surface); border-color:var(--ink) }
+.sheet { position:relative; background:var(--surface-2); border:1px solid var(--line); border-radius:8px; overflow:hidden }
+.sheet svg { display:block; width:100%; height:auto } .sheet .box { fill:var(--surface); stroke:var(--axis); stroke-width:.05 } .sheet text { fill:var(--ink); font-size:.8px; paint-order:stroke; stroke:var(--surface); stroke-width:.2px }
+.read { min-height:22px; margin-top:6px }
+.bars { list-style:none; margin:10px 0 0; padding:0 } .bars li { padding:7px 0 } .bars div { display:flex; justify-content:space-between; gap:12px } .bars i { display:block; height:8px; border-radius:0 4px 4px 0; background:var(--blue); margin-top:4px; min-width:2px } .bars em { font-style:normal; color:var(--warn-ink); background:var(--warn-soft); border-radius:5px; padding:1px 6px; font-size:12.5px; white-space:nowrap }
+.drafts { display:grid; gap:2px; margin-top:14px } .draft { background:var(--surface-2); padding:16px 18px; display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:10px 28px } .draft:first-child { border-radius:10px 10px 0 0 } .draft:last-child { border-radius:0 0 10px 10px }
+.draft p { margin-top:6px } .draft ul { margin:4px 0 0; padding-left:18px } .draft .kind { font-size:13.5px; color:var(--ink-2) } .draft dt { font-weight:600; margin-top:8px } .draft dt:first-child { margin-top:0 } .draft dd { margin:0; color:var(--ink-2) } .draft dl { margin:0; font-size:14px }
+.go { display:inline-block; margin-top:14px; padding:9px 16px; border-radius:8px; background:var(--blue-ink); color:#fff; text-decoration:none; font-weight:600 } @media (prefers-color-scheme:dark) { .go { color:#0b0b0b } }
+table { width:100%; border-collapse:collapse; margin-top:10px; font-variant-numeric:tabular-nums } th,td { text-align:left; padding:8px 10px 8px 0; border-bottom:1px solid var(--line); vertical-align:top } thead th { font-size:13.5px; font-weight:500; color:var(--ink-2) } .n { text-align:right } .scroll { overflow-x:auto }
+details { margin-top:12px } summary { cursor:pointer; color:var(--ink-2) }
+.limits { margin:8px 0 0; padding-left:18px; color:var(--ink-2) }
+@media (max-width:760px) {
+  .wrap { padding:16px 12px 40px } section { padding:16px 14px } .verdict,.map,.draft { grid-template-columns:minmax(0,1fr) } .map { gap:16px }
+  .steps { grid-template-columns:1fr } .steps li { display:flex; justify-content:space-between; gap:12px; padding:9px 14px } .steps li:first-child { border-radius:12px 12px 0 0 } .steps li:last-child { border-radius:0 0 12px 12px } .steps span { text-align:right }
+  .sheet text { font-size:1.25px }
+}
+</style>
+</head>
+<body>
+<div class="wrap" id="root"></div>
+<script type="application/json" id="data">/*LOOP_DATA*/</script>
+<script>
+// 루프 도구(loop.py page)가 위 자리에 자료를 끼워 파일 하나로 만든다. 서버 없이 열리고, 바깥으로 아무것도 보내지 않는다.
+// 사람이 정하는 일은 여기서 하지 않는다. 대시보드의 승인 요청으로 보낸다.
+const D = JSON.parse(document.getElementById('data').textContent), R = D.report
+const SVG = 'http://www.w3.org/2000/svg'
+const put = (node, attrs, kids) => { for (const [k, v] of Object.entries(attrs || {})) if (v != null) node.setAttribute(k, v); node.append(...[].concat(kids ?? []).filter((x) => x != null)); return node }
+const el = (tag, attrs, kids) => put(document.createElement(tag), attrs, kids)
+const sv = (tag, attrs, kids) => put(document.createElementNS(SVG, tag), attrs, kids)
+const num = (n) => n.toLocaleString('ko-KR')
+const pct = (x) => (x * 100).toFixed(1) + '%'
+const VERDICT = {
+  higher: '새 화면(B)에서 더 많이 마쳤어요', lower: '지금 화면(A)에서 더 많이 마쳤어요', 'no-clear-difference': '두 화면의 차이를 확인하지 못했어요',
+  unknown: '아직 모름', 'broken-split': '나뉜 수가 이상해서 읽지 않았어요',
+}
+const need = (n) => [n.perVariant ? `한 화면에 ${num(n.perVariant)}명` : '', n.days ? `${n.days}일` : ''].filter(Boolean).join(', ') + '이 더 필요해요.'
+
+// 정하기 전에는 비율을 보이지 않고 얼마나 모였는지만 보인다. 미리 이긴 쪽을 고르지 않게.
+function chart(f, e) {
+  const n = f.numbers, known = n.aRate != null, W = 460
+  const top = known ? Math.max(.1, n.aRate, n.bRate) * 1.28 : n.perVariant
+  const rows = e.variants.map((v, i) => {
+    const seen = i ? n.bSeen : n.aSeen, done = i ? n.bDone : n.aDone, value = known ? (i ? n.bRate : n.aRate) : Math.min(seen, n.perVariant), y = 30 + i * 62
+    const w = Math.max(2, W * value / top), label = known ? pct(value) : `${num(seen)}명`
+    return [
+      sv('text', { x: 0, y: y - 9 }, `${v.id} ${v.label}`),
+      known ? null : sv('rect', { x: 0, y, width: W, height: 20, rx: 4, fill: 'var(--surface-3)' }),
+      sv('path', { d: `M0 ${y}h${w - Math.min(4, w)}q${Math.min(4, w)} 0 ${Math.min(4, w)} 4v12q0 4 ${-Math.min(4, w)} 4H0z`, fill: i ? 'var(--b)' : 'var(--a)' }, sv('title', {}, label)),
+      sv('text', { x: known ? w + 10 : Math.min(w + 10, W - 60), y: y + 15, 'font-weight': 600 }, label),
+      known ? sv('text', { class: 't', x: W, y: y - 9, 'text-anchor': 'end' }, `${num(seen)}명 가운데 ${num(done)}명`) : sv('text', { class: 't', x: W, y: y - 9, 'text-anchor': 'end' }, `${num(n.perVariant)}명까지`),
+    ]
+  })
+  return sv('svg', { class: 'chart', viewBox: `0 0 ${W} 116`, role: 'img', 'aria-label': known ? '두 화면에서 목표를 마친 사람의 비율' : '두 화면을 본 사람이 얼마나 모였나' }, rows.flat().filter(Boolean))
+}
+
+function experiments() {
+  return R.findings.filter((f) => f.kind === 'experiment').map((f) => {
+    const e = R.experiments.find((x) => x.id === f.ref), n = f.numbers, known = n.diff != null
+    return el('section', {}, el('div', { class: 'verdict' }, [
+      el('div', {}, [
+        el('h2', {}, `${e.label}: ${VERDICT[f.verdict]}`),
+        known ? el('p', { class: 'big' }, [`${n.diff >= 0 ? '+' : ''}${(n.diff * 100).toFixed(1)}%p `, el('small', {}, `실제 차이는 ${(n.low * 100).toFixed(1)}~${(n.high * 100).toFixed(1)}%p 사이로 보여요`)]) : null,
+        el('p', { class: 'soft', style: 'margin-top:8px' }, f.need ? need(f.need) + ' 그때까지는 어느 쪽이 나은지 말하지 않아요.' : known ? `시작하기 전에 정한 ${num(n.perVariant)}명과 ${e.minDays}일을 두 화면 모두 채운 뒤 한 번만 정했어요.` : '두 화면을 본 사람 수가 반반에서 너무 벗어났어요. 기록이 빠진 곳을 먼저 찾아야 해요.'),
+      ]),
+      chart(f, e),
+    ]))
+  })
+}
+
+function maps() {
+  const page = R.pages.find((p) => p.maps.length)
+  if (!page) return null
+  const m = page.maps[0], show = el('div'), readout = el('p', { class: 'read soft small' }, '칸을 가리키면 값이 보여요.')
+  const name = Object.fromEntries(page.elements.map((e) => [e.id, e.label]))
+  const half = Math.max(8, ...Object.values(m.boxes).flatMap((b) => [-b[0], b[0] + b[2]]), ...[...m.moves, ...m.clicks].flatMap((c) => [-c[0], c[0] + 1]))
+  const TABS = [['moves', '마우스가 움직인 자리', '번'], ['clicks', '누른 자리', '번'], ['reached', '어디까지 보았나', '명']]
+  const draw = (kind) => {
+    const unit = TABS.find((t) => t[0] === kind)[2]
+    const cells = kind === 'reached' ? m.reached.map((v, i) => [-half, i * m.rows / 10, v, half * 2, m.rows / 10]) : m[kind].map(([c, r, v]) => [c, r, v, 1, 1])
+    const max = Math.max(1, ...cells.map((c) => c[2]))
+    const svg = sv('svg', { viewBox: `${-half} 0 ${half * 2} ${m.rows}`, role: 'img', 'aria-label': `${page.label} — ${TABS.find((t) => t[0] === kind)[1]}` }, [
+      ...Object.values(m.boxes).map((b) => sv('rect', { class: 'box', x: b[0], y: b[1], width: b[2], height: b[3], rx: .2 })),
+      ...cells.map(([c, r, v, w, h]) => { const q = sv('rect', { x: c, y: r, width: w, height: h, fill: `rgba(var(--heat),${(kind === 'reached' ? .55 * v / max : .12 + .78 * Math.sqrt(v / max)).toFixed(3)})` }); q.addEventListener('pointerenter', () => { readout.textContent = kind === 'reached' ? `이 높이까지 본 사람 ${num(v)}명 (${pct(v / m.visitors)})` : `이 칸 ${num(v)}${unit}` }); return q }),
+      ...Object.entries(m.boxes).map(([id, b]) => sv('text', { x: b[0] + .3, y: b[1] + 1, 'pointer-events': 'none' }, name[id])),
+    ])
+    show.replaceChildren(el('div', { class: 'sheet' }, svg))
+    for (const b of bar.children) b.setAttribute('aria-pressed', b.dataset.kind === kind)
+  }
+  const bar = el('div', { class: 'tabs', role: 'group', 'aria-label': '지도 고르기' }, TABS.map(([k, label]) => { const b = el('button', { type: 'button', 'data-kind': k }, label); b.addEventListener('click', () => draw(k)); return b }))
+  const top = [...page.elements].sort((a, b) => b.visitors - a.visitors), most = Math.max(1, top[0]?.visitors)
+  draw('clicks')
+  return el('section', {}, [
+    el('h2', {}, `${page.label}에서 무엇을 보고 눌렀나`),
+    el('p', { class: 'soft' }, `${m.width === 'phone' ? '휴대폰으로' : '넓은 화면으로'} 본 ${num(m.visitors)}명의 기록이에요. 왜 눌렀는지는 이 기록으로 알 수 없어요.`), bar,
+    el('div', { class: 'map' }, [el('div', {}, [show, readout]), el('div', {}, [el('h3', {}, '누른 사람 수'), el('ul', { class: 'bars' }, top.map((e) => el('li', {}, [
+      el('div', {}, [el('span', {}, [e.label, ' ', e.clickable ? null : el('em', {}, '눌러도 반응 없음')]), el('b', {}, `${num(e.visitors)}명`)]), el('i', { style: `width:${(e.visitors / most * 100).toFixed(1)}%` })])))])]),
+  ])
+}
+
+const evidence = (e) => R.findings.find((f) => f.id === e.finding)?.text ?? '근거를 찾을 수 없어요'
+const STATE = { draft: '초안', asked: '답을 기다려요', accepted: '받아들임', declined: '하지 않음' }
+function drafts() {
+  return el('section', {}, [
+    el('h2', {}, '다음에 할 일의 초안'),
+    el('p', { class: 'soft' }, '받아들이기 전에는 아무 일도 시작하지 않아요. 대시보드의 「승인 요청」에서 정해 주세요.'),
+    el('div', { class: 'drafts' }, D.proposals.map((p) => el('article', { class: 'draft' }, [
+      el('div', {}, [el('span', { class: 'kind' }, `${p.kind === 'promotion' ? '홍보 전략' : p.basis === 'apply' ? '적용하기' : '더 알아보기'} · ${STATE[p.state]}${p.ask ? ' ' + p.ask : ''}`), el('h3', {}, p.title), el('p', {}, p.why)]),
+      el('dl', {}, [el('dt', {}, '근거'), ...p.evidence.map((e) => el('dd', {}, evidence(e))), el('dt', {}, '아직 모르는 것'), ...p.unknowns.map((u) => el('dd', {}, u))]),
+    ]))),
+    D.dashboard ? el('a', { class: 'go', href: D.dashboard }, '대시보드에서 정하기') : null,
+  ])
+}
+
+function again() {
+  if (!D.compare.length) return null
+  return el('section', {}, [el('h2', {}, '앞서 바꾼 것을 다시 재기'), el('div', { class: 'scroll' }, el('table', {}, [
+    el('thead', {}, el('tr', {}, ['바꾼 것', '전', '후', '결과'].map((t) => el('th', { scope: 'col' }, t)))),
+    el('tbody', {}, D.compare.map((c) => el('tr', {}, [
+      el('th', { scope: 'row' }, c.title), el('td', {}, `${pct(c.before.done / c.before.seen)} (${num(c.before.seen)}명)`), el('td', {}, c.need ? `${num(c.after.seen)}명 모임` : `${pct(c.after.done / c.after.seen)} (${num(c.after.seen)}명)`),
+      el('td', {}, [el('b', {}, VERDICT[c.verdict]), c.need ? el('div', { class: 'soft small' }, need(c.need)) : null, c.how === 'before-after' ? el('div', { class: 'soft small' }, '앞뒤를 견준 것이라 다른 이유로 달라졌을 수도 있어요.') : null])])))])),
+  ])
+}
+
+const s = R, lines = [
+  '동의한 사람의 기록만 셌어요. 동의하지 않은 사람이 몇 명인지는 몰라요.',
+  '입력한 글은 모으지 않았어요. 무엇을 하려다 멈췄는지는 직접 물어봐야 해요.',
+  `${s.retention.days}일이 지난 기록은 지웠어요.`,
+  s.source === 'practice' ? '연습용 기록은 프로그램이 만들었어요. 제품이 실제로 좋아졌다는 증거가 아니에요.' : null,
+].filter(Boolean)
+document.getElementById('root').append(...[
+  el('div', { class: 'head' }, [el('h1', {}, D.title), el('p', { class: 'soft small' }, `${s.period.from} ~ ${s.period.to} · ${num(s.visitors)}명 · ${D.made}에 만듦`)]),
+  s.source === 'practice' ? el('p', { class: 'practice' }, '연습용 기록이에요. 실제 방문자의 기록이 아니에요.') : null,
+  el('ol', { class: 'steps' }, D.steps.map((x) => el('li', { 'data-state': x.state }, [el('b', {}, x.name), el('span', {}, x.text)]))),
+  ...experiments(), maps(), drafts(), again(),
+  el('section', {}, [el('h2', {}, '이 기록으로 알 수 없는 것'), el('ul', { class: 'limits' }, lines.map((t) => el('li', {}, t)))]),
+].filter(Boolean))
+</script>
+</body>
+</html>
