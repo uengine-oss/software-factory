@@ -176,16 +176,18 @@ def due():
     if not shorts:
         return out
     done = {r["ref"]: r for r in lines("merged")}
+    qa = queues.load(queues.QA)
     add = lambda what, ref, title: out.append({"what": what, "ref": ref, "title": title or ref})  # noqa: E731
     for key, e in now.items():
         p = project(short=key.partition("/")[0])
         if e["end"] != "merged" or not p or not p["promote"] or p["short"] not in shorts:
             continue
+        if (queues.marketing_of(qa, key) or {}).get("status") == queues.QS_SKIPPED:      # PO 가 대시보드에서 「홍보 안 함」을 고른 것
+            continue
         if key not in done:
             add("알릴 것", key, e["title"])
         elif not any(r["ref"] == promo_key(key) for r in ledger()) and time.time() - to_epoch(done[key]["at"]) > STALE_HOURS * 3600:
             add("쓰다 만 글", key, e["title"])
-    qa = queues.load(queues.QA)
     for key in done:                                                   # 「마케팅 · 홍보」 단추로 시킨 글이 게시됐거나 버려졌는데 질문 큐는 아직 열려 있음
         q, end = queues.marketing_of(qa, key), now.get(promo_key(key)) or {}
         if q and q.get("status") in queues.QA_OPEN and end.get("end") and (to_epoch(end["at"]) or 0) >= (to_epoch(q.get("at")) or 0):

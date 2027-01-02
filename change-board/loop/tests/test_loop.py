@@ -184,11 +184,12 @@ class PromoteTests(Case):
         self.assertEqual([r["ref"] for r in self.ledger("promo-declined")], ["sample-site/promo-two-colors"])
         self.assertEqual(self.loop("due", "--line"), "")
 
-    def button(self, key, at):
-        """대시보드의 「마케팅 · 홍보 진행」을 「바로 올리기」로 누른 것 — 수집기가 하는 그대로 질문 큐에 넣는다."""
+    def button(self, key, at, status="접수"):
+        """대시보드의 「마케팅 · 홍보 진행」을 「바로 올리기」로 누른 것(「안 함」이면 「홍보 안 함」) — 수집기가 하는 그대로 질문 큐에 넣는다."""
         code = ("import sys; from changeboard import queues as q; from changeboard.core import to_epoch; d = q.load(q.QA)\n"
-                "print(q.new_qa(d, q.MK_CLASS, q.marketing_text(sys.argv[1], '제목', ['blog'], True, ''), source='대시보드', now=to_epoch(sys.argv[2]), change=sys.argv[1])['id']); q.save(q.QA, d)")
-        return self.collector(code, key, at).strip()
+                "i = q.new_qa(d, q.MK_CLASS, q.marketing_text(sys.argv[1], '제목', ['blog'], True, ''), source='대시보드', now=to_epoch(sys.argv[2]), change=sys.argv[1])\n"
+                "i['status'] = sys.argv[3]; q.save(q.QA, d); print(i['id'])")
+        return self.collector(code, key, at, status).strip()
 
     def collector(self, code, *args):
         r = subprocess.run([sys.executable, "-c", code] + list(args), cwd=self.at("change-board/collector"), env=self.env, capture_output=True, encoding="utf-8", timeout=60)
@@ -203,6 +204,13 @@ class PromoteTests(Case):
     def qa(self, *args):
         r = self.python(self.at("change-board/tools/qa.py"), *args)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_said_no_on_the_dashboard_is_not_told_again(self):
+        self.company_on()
+        for name in ("rest-days", "two-colors"):
+            self.merged("sample-service/" + name)
+        self.button("sample-service/rest-days", "2027-01-02T10:10:00+09:00", "안 함")
+        self.assertIn("알릴 것 1건(sample-service/two-colors)", self.loop("due", "--line"))
 
     def test_a_post_from_the_button_counts_only_after_it_is_merged(self):
         self.company_on()
