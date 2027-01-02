@@ -13,7 +13,7 @@
         {"id": "home-start", "label": "무료로 시작하기", "clickable": true},
         {"id": "home-import", "label": "파일에서 가져오기", "clickable": true},
         {"id": "home-roster", "label": "보기로 보여 준 당번표", "clickable": false},
-        {"id": "home-steps", "label": "쓰는 차례", "clickable": false},
+        {"id": "home-steps", "label": "아래쪽 사용 방법", "clickable": false},
         {"id": "home-start-end", "label": "아래쪽 모둠 만들기", "clickable": true}
       ]
     },

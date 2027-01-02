@@ -35,8 +35,8 @@ section { background:var(--surface); border-radius:12px; padding:20px 22px; marg
 .sheet { border:1px solid var(--axis); border-radius:10px; overflow:auto; max-height:760px; background:#fff } .stage { position:relative; transform-origin:0 0; overflow:hidden } .stage iframe { display:block; border:0; pointer-events:none } .stage canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 .mark { position:absolute; border:2px solid transparent; border-radius:8px; pointer-events:none } .mark[data-quiet] { border:1px solid #8a9099 } .mark[data-dead] { border:3px dashed #b42318 } .mark.on { border:3px solid #191919; box-shadow:0 0 0 3px #fff }
 .mark b { position:absolute; left:0; top:0; transform:translate(-50%,-50%) scale(var(--up)); display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#191919; color:#fff; font-size:14px; border:2px solid #fff } .mark em { position:absolute; right:0; top:0; transform:translateY(-50%) scale(var(--up)); transform-origin:100% 50%; font-style:normal; font-size:13px; font-weight:600; background:#b42318; color:#fff; border-radius:5px; padding:2px 8px; white-space:nowrap }
-.band { position:absolute; left:0; right:0; border-top:2px solid #191919 } .band span { position:absolute; right:8px; top:0; transform:translateY(-50%) scale(var(--up)); transform-origin:100% 50%; background:#191919; color:#fff; border-radius:5px; padding:2px 9px; font-size:13px; font-weight:600; white-space:nowrap }
-.scale { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; margin-top:10px; font-size:13.5px; color:var(--ink-2) } .scale span { display:flex; align-items:center; gap:8px } .scale i { width:130px; height:10px; border-radius:5px; background:linear-gradient(90deg,#6470f0,#22b8e6,#3fd07a,#f8dc3c,#f2792b,#dc1f1f) }
+.band { position:absolute; left:0; right:0; border-top:1px dashed #191919 } .band span { position:absolute; right:8px; top:0; transform:translateY(-50%) scale(var(--up)); transform-origin:100% 50%; background:#191919; color:#fff; border-radius:5px; padding:2px 9px; font-size:13px; font-weight:600; white-space:nowrap }
+.scale { display:flex; flex-wrap:wrap; gap:4px 18px; align-items:center; margin-top:10px; font-size:13.5px; color:var(--ink-2) } .scale span { display:flex; align-items:center; gap:8px } .scale .key { white-space:nowrap } .scale i { flex:0 1 130px; width:130px; min-width:40px; height:10px; border-radius:5px; background:linear-gradient(90deg,#6470f0,#22b8e6,#3fd07a,#f8dc3c,#f2792b,#dc1f1f) }
 .ranks { list-style:none; margin:8px 0 0; padding:0 } .ranks li { display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:2px 10px; padding:10px 8px; border-bottom:1px solid var(--line) } .ranks li:hover { background:var(--surface-2) } .ranks .soft { grid-column:2 / -1; font-size:13.5px } .ranks em { font-style:normal; color:var(--bad-ink); font-weight:600 }
 .flow { overflow-x:auto; margin-top:14px } .flow svg { display:block; min-width:760px; width:100%; height:auto } .flow path { fill:var(--blue); fill-opacity:.2 } .flow path[data-end] { fill:var(--ink-2); fill-opacity:.13 } .flow path[data-won] { fill:var(--won); fill-opacity:.28 } .flow path:hover { fill-opacity:.5 } .flow rect { fill:var(--blue) } .flow rect[data-end] { fill:var(--gone-ink) } .flow rect[data-won] { fill:var(--won) } .flow text { fill:var(--ink); font-size:14px; font-weight:600 } .flow .n { fill:var(--ink-2); font-weight:400; text-anchor:start } .flow .col { fill:var(--ink-2); font-weight:400; font-size:13px }
 .slide { display:none } .routes { list-style:none; margin:10px 0 0; padding:0 } .routes li { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; padding:9px 0; border-top:1px solid var(--line) } .routes b { min-width:128px } .routes span { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px } .routes i { font-style:normal; background:var(--blue-soft); border-radius:6px; padding:2px 10px } .routes [data-end] { background:var(--surface-3); color:var(--ink-2) } .routes [data-won] { background:var(--won-soft) }
@@ -87,10 +87,10 @@ function chart(f, e) {
 
 // 차이가 있을 법한 범위. 0 을 걸치면 어느 쪽이 나은지 모른다는 뜻이다
 function between(n) {
-  const far = Math.max(Math.abs(n.low), Math.abs(n.high), .01) * 1.25, x = (v) => `${(50 + v / far * 50).toFixed(2)}%`, sure = n.low > 0 || n.high < 0
+  const far = Math.max(Math.abs(n.low), Math.abs(n.high), .01) * 1.25, x = (v) => `${(50 + v / far * 50).toFixed(2)}%`
   return el('div', { class: 'gap' }, sv('svg', { role: 'img', 'aria-label': `차이의 범위 ${(n.low * 100).toFixed(1)}~${(n.high * 100).toFixed(1)}%p` }, [
     sv('line', { x1: '0%', x2: '100%', y1: 12, y2: 12, stroke: 'var(--line)', 'stroke-width': 2 }), sv('line', { x1: '50%', x2: '50%', y1: 2, y2: 22, stroke: 'var(--axis)', 'stroke-width': 2 }),
-    sv('line', { x1: x(n.low), x2: x(n.high), y1: 12, y2: 12, stroke: sure ? 'var(--won)' : 'var(--gone-ink)', 'stroke-width': 8, 'stroke-linecap': 'round' }), sv('circle', { cx: x(n.diff), cy: 12, r: 6, fill: 'var(--ink)' }),
+    sv('line', { x1: x(n.low), x2: x(n.high), y1: 12, y2: 12, stroke: 'var(--gone-ink)', 'stroke-width': 8, 'stroke-linecap': 'round' }), sv('circle', { cx: x(n.diff), cy: 12, r: 6, fill: 'var(--ink)' }),
     sv('text', { x: '0%', y: 40 }, 'A가 나음'), sv('text', { x: '50%', y: 40, 'text-anchor': 'middle' }, '차이 없음'), sv('text', { x: '100%', y: 40, 'text-anchor': 'end' }, 'B가 나음'),
   ]))
 }
@@ -101,10 +101,11 @@ function experiments() {
     return el('section', { id: 'test' }, el('div', { class: 'verdict' }, [
       el('div', {}, [
         el('h2', { class: 'ask' }, '고친 화면이 더 나았나요?'), el('h3', { style: 'margin-top:6px' }, `${e.label}: ${VERDICT[f.verdict]}`),
-        known ? el('p', { class: 'big' }, [`${n.diff >= 0 ? '+' : ''}${(n.diff * 100).toFixed(1)}%p `, el('small', {}, `실제 차이는 ${(n.low * 100).toFixed(1)}~${(n.high * 100).toFixed(1)}%p 사이로 보여요`)]) : null,
-        el('p', { class: 'soft', style: 'margin-top:8px' }, f.need ? need(f.need) + ' 그때까지는 어느 쪽이 앞서 보여도 결과를 판단하지 않아요.' : known ? `시작하기 전에 정한 ${num(n.perVariant)}명과 ${e.minDays}일을 두 화면 모두 채운 뒤 ${D.decided?.[f.ref] ? D.decided[f.ref] + '에 ' : ''}한 번만 결과를 판단했어요.` : '두 화면을 본 사람 수가 반반에서 너무 벗어났어요. 기록이 빠진 곳을 먼저 찾아야 해요.'),
+        known ? el('p', { class: 'big' }, n.low > 0 || n.high < 0 ? `100명에 약 ${Math.max(1, Math.round(Math.abs(n.diff) * 100))}명 더` : '차이를 알 수 없음') : null,
+        known ? el('p', { style: 'margin-top:6px' }, `이번 기록의 차이는 ${(Math.abs(n.diff) * 100).toFixed(1)}%p예요. 사람이 달라지면 결과도 조금 달라지므로, 실제 차이는 ${(n.low * 100).toFixed(1)}~${(n.high * 100).toFixed(1)}%p 사이로 봐요.`) : null,
+        el('p', { class: 'soft', style: 'margin-top:8px' }, f.need ? need(f.need) + ' 그때까지는 어느 쪽이 앞서 보여도 결과를 판단하지 않아요.' : known ? `화면마다 ${num(n.perVariant)}명 이상, ${e.minDays}일 이상 모으기로 미리 정했고, 다 모은 뒤 ${D.decided?.[f.ref] ? D.decided[f.ref] + '에 ' : ''}한 번만 판단했어요. 덜 모였을 때 정하면 우연을 효과로 잘못 볼 수 있어요.${R.source === 'practice' ? ' 연습용 기록으로 낸 결과예요.' : ''}` : '두 화면을 본 사람 수가 반반에서 너무 벗어났어요. 기록이 빠진 곳을 먼저 찾아야 해요.'),
       ]),
-      el('div', {}, [chart(f, e), known ? between(n) : null]),
+      el('div', {}, [chart(f, e), known ? between(n) : null, known ? el('p', { class: 'soft small' }, '굵은 회색 줄은 실제 차이가 있을 만한 범위, 검은 점은 이번 기록의 차이예요.') : null]),
     ]))
   })
 }
@@ -120,15 +121,15 @@ function worst() {
 }
 const passed = (to) => (to.step === 'goal' ? `「${to.label}」까지` : `「${to.label}」으로`)
 function glance() {
-  const w = worst(), d = dead(), asked = D.proposals.filter((p) => p.state === 'asked').length, e = R.findings.find((f) => f.kind === 'experiment')
+  const w = worst(), d = dead(), asked = D.proposals.filter((p) => p.state === 'asked'), e = R.findings.find((f) => f.kind === 'experiment')
   const card = (title, big, text, to, label) => el('section', {}, [el('p', { class: 'soft small' }, title), el('b', {}, big), el('p', { class: 'soft' }, text), to ? el('a', { href: '#' + to }, label) : null])
   return el('div', { class: 'glance' }, [
     w ? card('가장 많이 멈춘 곳', w.from.label, `${num(w.from.visitors)}명 가운데 ${num(w.n)}명(${pct(w.n / w.from.visitors)})이 ${passed(w.to)} 가지 않았어요.`, 'where', '어디에서 멈췄는지 보기')
       : card('가장 많이 멈춘 곳', '아직 알 수 없어요', `방문자가 ${num(R.visitors)}명이에요. ${FEW}명이 넘으면 알려 드려요.`),
-    d ? card('눈에 띄는 누르기', d.label, `${num(d.visitors)}명이 눌렀지만 눌러도 반응이 없는 곳이에요.`, 'what', '실제 화면에서 보기')
+    d ? card('눈에 띄는 누르기', d.label, `컴퓨터와 휴대폰을 더해 ${num(d.visitors)}명이 눌렀지만, 눌러도 반응이 없는 곳이에요.`, 'what', '실제 화면에서 보기')
       : card('눈에 띄는 누르기', '없어요', '반응이 없는 곳을 많이 누른 흔적은 보이지 않았어요.', 'what', '누른 자리 보기'),
-    asked ? card('지금 정할 것', `개선안 ${asked}건`, '대시보드의 「승인 요청」에서 승인하거나 거절해 주세요.', 'next', '개선안 읽기')
-      : e?.verdict === 'higher' ? card('지금 정할 것', '새 화면을 적용할지', `「${R.experiments.find((x) => x.id === e.ref).label}」에서 새 화면(B)이 ${(e.numbers.diff * 100).toFixed(1)}%p 더 높았어요.`, 'test', '비교 결과 보기')
+    asked.length ? card('지금 정할 것', asked[0].title, `${asked.length > 1 ? `이것을 포함한 개선안 ${asked.length}건을 ` : ''}승인할지 거절할지 정해 주세요.`, 'next', '개선안 읽기')
+      : e?.verdict === 'higher' ? card('지금 정할 것', '새 화면을 적용할지', `「${R.experiments.find((x) => x.id === e.ref).label}」에서 새 화면(B)을 본 사람이 더 많이 마쳤어요.`, 'test', '비교 결과 보기')
       : card('지금 정할 것', '아직 없어요', e?.verdict === 'unknown' ? '두 화면을 비교하기에는 기록이 모자라요. 더 모은 뒤에 정해요.' : '결과를 읽고 개선안을 써 달라고 하면 여기에 나와요.', 'next', '개선안 보기'),
   ])
 }
@@ -141,7 +142,7 @@ function where() {
   PATH.forEach((s, i) => {
     const before = PATH[i - 1], lost = before && before.visitors - s.visitors
     if (before) rows.push(el('li', { class: w?.at === i - 1 ? 'lost worst' : 'lost' }, el('p', {}, [
-      `↓ ${num(lost)}명이 여기서 멈췄어요 (${pct(lost / (before.visitors || 1))})`, w?.at === i - 1 ? el('b', {}, ' · 가장 많이 멈춘 곳') : null,
+      `↓ ${num(lost)}명이 「${before.label}」${before.step === 'goal' ? ' 뒤에' : '에서'} 멈췄어요 (${pct(lost / (before.visitors || 1))})`, w?.at === i - 1 ? el('b', {}, ' · 가장 많이 멈춘 곳') : null,
       w?.at === i - 1 && R.pages.some((p) => p.id === before.id) ? (() => { const b = el('button', { type: 'button', class: 'say' }, '이 화면에서 누른 자리 보기'); b.addEventListener('click', () => { showPage(before.id); document.getElementById('what').scrollIntoView({ behavior: 'smooth' }) }); return b })() : null,
     ])))
     rows.push(el('li', { class: 'stop' }, [
@@ -153,8 +154,9 @@ function where() {
   const goal = PATH.find((s) => s.step === 'goal')
   return el('section', { id: 'where' }, [
     el('h2', { class: 'ask' }, '어디에서 멈췄나요?'),
-    el('p', { class: 'soft' }, `첫 화면을 본 사람이 「${goal?.label ?? PATH.at(-1).label}」까지 단계마다 몇 명 남았는지 보여 줘요. 파란색은 다음 단계까지 간 사람, 빗금은 그 전에 멈춘 사람이에요.`),
+    el('p', { class: 'soft' }, `첫 화면을 본 사람이 「${goal?.label ?? PATH.at(-1).label}」까지 단계마다 몇 명 남았는지 보여 줘요. 파란색은 그 단계까지 온 사람, 빗금은 그 전에 멈춘 사람이에요.`),
     el('ol', { class: 'path' }, rows),
+    el('p', { class: 'soft small', style: 'margin-top:12px' }, `막대 옆의 비율은 첫 화면을 본 ${num(first)}명 가운데, 화살표 옆의 비율은 바로 앞 단계까지 온 사람 가운데예요.${R.visitors > first ? ` 첫 화면을 거치지 않은 ${num(R.visitors - first)}명은 여기서 뺐어요.${R.experiments.length ? ' 그래서 두 화면을 비교한 사람 수와는 달라요.' : ''}` : ''}`),
   ])
 }
 
@@ -174,7 +176,7 @@ function blots(canvas, width, height, points) {
   heat.forEach((v, i) => {
     if (v < .3) return
     const t = Math.sqrt(v / top), [r, green, b] = mix(t) // 드물게 눌린 곳도 보이게 제곱근으로 편다
-    image.data.set([r, green, b, 255 * Math.min(.78, .1 + t * .95) * Math.min(1, v / .6)], i * 4)
+    image.data.set([r, green, b, 255 * Math.min(.72, t * 1.15) * Math.min(1, v / .6)], i * 4)
   })
   g.putImageData(image, 0, 0)
 }
@@ -185,7 +187,7 @@ function what() {
   const narrow = matchMedia('(max-width:760px)').matches, w = worst(), d = dead()
   // 눌러도 반응이 없는 곳이 눈에 띄면 그 화면부터, 없으면 가장 많이 멈춘 화면부터
   const now = { page: (d && pages.find((p) => p.id === d.page.id)) ?? pages.find((p) => p.id === w?.from.id) ?? pages[0], width: narrow ? 'phone' : 'desktop', kind: 'clicks' }
-  const body = el('div'), bars = el('div', { class: 'tabs' })
+  const body = el('div'), bars = el('div', { class: 'tabs' }), about = el('p', { class: 'soft' })
   const group = (label, key, all) => el('div', { role: 'group', 'aria-label': label }, all.map(([value, text]) => {
     const b = el('button', { type: 'button', 'aria-pressed': (key === 'page' ? now.page.id : now[key]) === value }, text)
     b.addEventListener('click', () => { now[key] = key === 'page' ? pages.find((p) => p.id === value) : value; draw() })
@@ -196,6 +198,7 @@ function what() {
     const map = now.page.maps.find((m) => m.width === now.width) ?? now.page.maps[0]
     now.width = map.width
     const spots = map.spots, tested = R.experiments.find((e) => e.page === now.page.id), phone = map.width === 'phone'
+    about.textContent = now.kind === 'clicks' ? '실제 제품 화면 위에 사람들이 누른 자리를 겹쳤어요. 붉을수록 많이 누른 곳이에요. 검은 번호는 목록의 순서와 같아요.' : '실제 제품 화면에서 사람들이 어디까지 내려 봤는지 보여 줘요. 어두울수록 본 사람이 적은 곳이에요.'
     bars.replaceChildren(
       group('화면 고르기', 'page', pages.map((p) => [p.id, p.label])),
       group('창 너비 고르기', 'width', now.page.maps.map((m) => [m.width, m.width === 'phone' ? '휴대폰' : '컴퓨터'])),
@@ -207,22 +210,22 @@ function what() {
     const picture = D.screens?.[now.page.id] && spots ? sheet(D.screens[now.page.id], { ...now, phone, map, spots, ranked, marks, names, lower }) : el('p', { class: 'soft sheet', style: 'padding:16px 18px;background:var(--surface-2)' }, '이 화면의 그림이 없어요. 로그인해야 보이는 화면, 주소가 여러 개인 화면, 결과를 만들 때 꺼져 있던 제품은 그림을 가져오지 못해요. 누른 수는 목록에서 볼 수 있어요.')
     const clicks = ranked.reduce((a, p) => a + p.clicks, 0)
     body.replaceChildren(
-      el('p', { class: 'soft', style: 'margin-top:12px' }, [`${phone ? '휴대폰으로' : '컴퓨터로'} 「${now.page.label}」을 본 ${num(seen)}명의 기록이에요.`, tested && spots ? ' 두 가지 화면을 비교하는 중이라, 지금 화면(A)을 본 사람만 그렸어요.' : '']),
+      el('p', { class: 'soft', style: 'margin-top:12px' }, [`${phone ? '휴대폰으로' : '컴퓨터로'} 「${now.page.label}」을 본 ${num(seen)}명의 기록이에요.`, tested && spots ? ' 이 화면은 새로 고친 화면과 비교하는 중이에요. 여기에는 원래 화면(A)을 본 사람만 그렸어요.' : '']),
       el('div', { class: phone ? 'heat phone' : 'heat' }, [
-        el('div', {}, [picture, D.screens?.[now.page.id] && spots ? el('div', { class: 'scale' }, now.kind === 'clicks' ? [el('span', {}, ['적게 누름 ', el('i'), ' 많이 누름']), el('span', {}, `모두 ${num(clicks)}번 눌렀어요`), phone && !narrow ? el('span', {}, '그림을 아래로 내리면 이어져요') : null] : el('span', {}, '선이 있는 자리까지 내려 본 사람의 비율이에요. 어두울수록 본 사람이 적어요.')) : null]),
-        now.kind === 'reached' && D.screens?.[now.page.id] && spots ? el('div', {}, [el('h3', {}, '이 자리까지 내려 본 사람'), lower]) : el('div', {}, [el('h3', {}, '많이 누른 순서'), ranked.length ? el('ol', { class: 'ranks' }, ranked.map((p, i) => {
+        el('div', {}, [picture, D.screens?.[now.page.id] && spots ? el('div', { class: 'scale' }, now.kind === 'clicks' ? [el('span', { class: 'key' }, ['적게 누름 ', el('i'), ' 이 화면에서 가장 많이 누름']), el('span', {}, `모두 ${num(clicks)}번 눌렀어요. 한 사람이 여러 번 누른 것도 셌어요. 넓은 곳은 누른 자리가 퍼져 색이 옅어요.`), phone && !narrow ? el('span', {}, '그림을 아래로 내리면 이어져요') : null] : el('span', {}, '숫자는 선이 있는 자리까지 내려 본 사람의 비율이에요.')) : null]),
+        now.kind === 'reached' && D.screens?.[now.page.id] && spots ? el('div', {}, [el('h3', {}, '이 자리의 가운데까지 내려 본 사람'), lower]) : el('div', {}, [el('h3', {}, '많이 누른 순서'), ranked.length ? el('ol', { class: 'ranks' }, ranked.map((p, i) => {
           const li = el('li', {}, [p.on === 'other' ? el('span') : el('span', { class: 'no' }, String(i + 1)), el('span', {}, p.label), el('b', {}, `${num(p.visitors)}명`),
-            el('span', { class: 'soft' }, [`본 사람의 ${pct(p.visitors / (seen || 1))}`, p.dead ? el(p.loud ? 'em' : 'span', {}, ' · 눌러도 반응이 없는 곳') : null])])
+            el('span', { class: 'soft' }, [`본 사람의 ${pct(p.visitors / (seen || 1))}`, p.loud ? el('em', {}, ' · 눌러도 반응이 없는 곳') : null])])
           li.addEventListener('pointerenter', () => marks.get(p.on)?.classList.add('on')); li.addEventListener('pointerleave', () => marks.get(p.on)?.classList.remove('on'))
           return li
-        })) : el('p', { class: 'soft' }, '아직 누른 사람이 없어요.'), el('p', { class: 'soft small', style: 'margin-top:12px' }, '왜 눌렀는지는 이 기록으로 알 수 없어요.')]),
+        })) : el('p', { class: 'soft' }, '아직 누른 사람이 없어요.'), el('p', { class: 'soft small', style: 'margin-top:12px' }, `왜 눌렀는지는 이 기록으로 알 수 없어요.${R.source === 'practice' ? ' 연습용 기록에서는 「그 밖의 자리」를 무작위로 골랐어요. 입력란을 적게 누른 것처럼 보여도 뜻이 없어요.' : ''}`)]),
       ]))
   }
   showPage = (id) => { const p = pages.find((x) => x.id === id); if (p) { now.page = p; now.kind = 'clicks'; draw() } }
   draw()
   return el('section', { id: 'what' }, [
     el('h2', { class: 'ask' }, '화면에서 무엇을 눌렀나요?'),
-    el('p', { class: 'soft' }, '실제 제품 화면 위에 사람들이 누른 자리를 겹쳤어요. 붉을수록 많이 누른 곳이에요. 번호는 목록의 순서와 같아요.'), bars, body,
+    about, bars, body,
   ])
 }
 
@@ -248,7 +251,7 @@ function sheet(html, { kind, phone, map, spots, ranked, marks, names, lower }) {
         if (p.on === 'other') for (const [x, y, n] of p.at) points.push([wide / 2 + (x + .5) * map.cellPx, (y + .5) * map.cellPx, n])
         if (!r) return
         for (const [x, y, n] of p.at) points.push([r.left + r.width * x / 100, r.top + r.height * y / 100, n])
-        const mark = el('div', { class: 'mark', 'data-dead': p.loud ? '' : null, 'data-quiet': p.dead ? '' : null, style: `left:${r.left - 4}px;top:${r.top - 4}px;width:${r.width + 8}px;height:${r.height + 8}px` }, [el('b', { style: r.left < 18 ? `left:${18 - r.left}px` : null }, String(i + 1)), p.loud ? el('em', {}, '눌러도 반응 없음') : null])
+        const mark = el('div', { class: 'mark', 'data-dead': p.loud ? '' : null, 'data-quiet': p.dead ? '' : null, style: `left:${r.left - 4}px;top:${r.top - 4}px;width:${r.width + 8}px;height:${r.height + 8}px` }, [el('b', { style: r.left < 18 ? `left:${18 - r.left}px` : null }, String(i + 1)), p.loud ? el('em', {}, `${num(p.visitors)}명이 눌렀지만 반응 없음`) : null])
         marks.set(p.on, mark); stage.append(mark)
       })
       blots(canvas, wide, high, points.filter(([x, y]) => x > 0 && x < wide && y > 0 && y < high))
@@ -257,7 +260,7 @@ function sheet(html, { kind, phone, map, spots, ranked, marks, names, lower }) {
       spots.reached.forEach((n, i) => {
         const rate = n / (spots.visitors || 1), top = high * i / 10
         stage.append(el('div', { style: `position:absolute;left:0;right:0;top:${top}px;height:${high / 10}px;background:rgba(18,24,38,${((1 - rate) * .75).toFixed(3)})` }))
-        if (i && last - rate >= .05) { stage.append(el('div', { class: 'band', style: `top:${top}px` }, el('span', {}, `여기까지 본 사람 ${Math.round(rate * 100)}%`))); last = rate }
+        if (i && last - rate >= .05) { stage.append(el('div', { class: 'band', style: `top:${top}px` }, el('span', {}, `여기까지 본 사람 ${pct(rate)}`))); last = rate }
       })
       const list = Object.values(names).map((e) => ({ e, r: where(e.id) })).filter((x) => x.r).map(({ e, r }) => ({ e, mid: r.top + r.height / 2 })).sort((a, b) => a.mid - b.mid) // 그림의 선과 어긋나지 않게 가운데로 잰다
       lower.replaceChildren(...list.map(({ e, mid }) => { const n = spots.reached[Math.min(9, Math.floor(mid / high * 10))]; return el('li', { 'data-on': e.id }, [el('span'), el('span', {}, e.label), el('b', {}, pct(n / (spots.visitors || 1))), el('span', { class: 'soft' }, `${num(spots.visitors)}명 가운데 ${num(n)}명`)]) }))
@@ -270,12 +273,12 @@ function sheet(html, { kind, phone, map, spots, ranked, marks, names, lower }) {
 }
 
 // ── 3 어떤 순서로 둘러봤나 ──
-const END = { left: '나감', more: '더 둘러봄' }
+const END = { left: '나감', more: '계속 둘러봄' }
 const stopName = (key) => {
   const [kind, id] = key.split(':')
   return END[key] ?? (kind === 'from' ? (id === 'other' ? '그 밖' : R.channels.find((c) => c.id === id)?.label ?? id) : (kind === 'goal' ? PATH : R.pages).find((x) => x.id === id)?.label ?? id)
 }
-const ends = (key) => (key === 'left' || key === 'more' ? { 'data-end': '' } : key.startsWith('goal:') ? { 'data-won': '' } : {})
+const ends = (key) => (key === 'left' ? { 'data-end': '' } : key.startsWith('goal:') ? { 'data-won': '' } : {})
 function journey() {
   const J = R.journey
   if (!J?.visits) return null
@@ -302,11 +305,13 @@ function journey() {
   ])
   return el('section', { id: 'route' }, [
     el('h2', { class: 'ask' }, '어떤 순서로 둘러봤나요?'),
-    el('p', { class: 'soft' }, `들어온 곳에서 나갈 때까지 지나간 화면이에요. 띠가 굵을수록 많이 간 길이에요. 초록색은 「${stopName('goal:' + R.primaryGoal)}」까지 간 방문, 회색은 그 전에 나간 방문이에요.`),
-    el('div', { class: 'flow', tabindex: '0', 'aria-label': '사용자 동선 그림' }, svg),
-    el('p', { class: 'soft small', style: 'margin-top:8px' }, [`방문 ${num(J.visits)}번을 합쳤어요. 같은 사람이 나중에 다시 오면 새 방문으로 세요.`, el('span', { class: 'slide' }, ' 그림을 옆으로 밀면 이어져요.')]),
-    el('h3', { style: 'margin-top:20px' }, '많이 간 길'),
+    el('p', { class: 'soft' }, '들어와서 나갈 때까지 어느 화면을 차례로 봤는지 보여 줘요. 사람이 아니라 방문을 세요. 같은 사람이 나중에 다시 오면 새 방문이에요.'),
+    el('h3', { style: 'margin-top:14px' }, `가장 많이 간 길 ${J.routes.length}가지`),
     el('ol', { class: 'routes' }, J.routes.map((r) => el('li', {}, [el('b', {}, `${num(r.visits)}번 (${pct(r.visits / J.visits)})`), el('span', {}, r.steps.flatMap((s, i) => [i ? '→' : null, el('i', ends(s), stopName(s))]))]))),
+    el('h3', { style: 'margin-top:22px' }, '모든 길을 합친 그림'),
+    el('p', { class: 'soft' }, `띠가 굵을수록 많이 간 길이에요. 파란색은 다른 화면으로 이어진 방문, 초록색은 「${stopName('goal:' + R.primaryGoal)}」에 이른 방문, 회색은 나간 방문이에요. 「${stopName('goal:' + R.primaryGoal)}」 뒤에 한 일은 그리지 않아요.`),
+    el('div', { class: 'flow', tabindex: '0', 'aria-label': '사용자 동선 그림' }, svg),
+    el('p', { class: 'soft small', style: 'margin-top:8px' }, [`방문 ${num(J.visits)}번을 합쳤어요.`, el('span', { class: 'slide' }, ' 그림을 옆으로 밀면 이어져요.')]),
   ])
 }
 
@@ -315,9 +320,9 @@ function drafts() {
   if (!D.proposals.length) return el('section', { id: 'next' }, [el('h2', { class: 'ask' }, '무엇을 개선할까요?'), el('p', { class: 'soft' }, R.findings.some((f) => !['unknown', 'broken-split'].includes(f.verdict)) ? '아직 개선안이 없어요. Claude에게 「이 결과를 바탕으로 개선안을 써 줘」라고 말하면 근거 숫자를 붙여 써 줘요.' : '아직 개선안의 근거로 쓸 결과가 없어요. 기록이 더 모이면 다시 분석해 주세요.')])
   return el('section', { id: 'next' }, [
     el('h2', { class: 'ask' }, '무엇을 개선할까요?'),
-    el('p', { class: 'soft' }, '위 결과를 근거로 쓴 개선안이에요. 승인하기 전에는 아무것도 바꾸지 않아요. 대시보드의 「승인 요청」에서 승인하거나 거절해 주세요.'),
+    el('p', { class: 'soft' }, `위 결과를 근거로 쓴 개선안이에요. 승인하면 제품을 고치는 작업 카드가 생기고, 승인하기 전에는 아무것도 바꾸지 않아요. 이 화면이 아니라 소프트웨어 공장 대시보드의 「승인 요청」에서 답해 주세요.${R.source === 'practice' ? ' 연습용 기록이 근거여도 승인하면 작업 카드는 실제로 생겨요.' : ''}`),
     el('div', { class: 'drafts' }, D.proposals.map((p) => el('article', { class: 'draft' }, [
-      el('div', {}, [el('span', { class: 'kind' }, `${p.kind === 'promotion' ? '홍보 전략' : p.basis === 'apply' ? '나은 쪽 적용' : '더 알아보기'} · ${STATE[p.state]}${p.ask ? ' ' + p.ask : ''}`), el('h3', {}, p.title), el('p', {}, p.why)]),
+      el('div', {}, [el('span', { class: 'kind' }, `${p.kind === 'promotion' ? '홍보 전략' : p.basis === 'apply' ? '나은 쪽 적용' : '더 알아보기'} · ${STATE[p.state]}${p.ask ? ` · 승인 요청 번호 ${p.ask}` : ''}`), el('h3', {}, p.title), el('p', {}, p.why)]),
       el('dl', {}, [el('dt', {}, '근거'), ...p.facts.map((text) => el('dd', {}, text)), el('dt', {}, '아직 모르는 것'), ...p.unknowns.map((u) => el('dd', {}, u))]),
     ]))),
   ])
