@@ -204,7 +204,8 @@ class CompanyTests(unittest.TestCase):
 
     def test_addresses_come_as_each_one_is_ready(self):
         self.company("on")
-        write(self.ws / "company" / JAVA["dir"] / "app.mjs", "await new Promise((ok) => setTimeout(ok, 8000))\n" + SERVER.replace("import { createServer } from 'node:http'", "const { createServer } = await import('node:http')"))
+        late = 30000 if os.name == "nt" else 8000                                 # Windows 는 닫힌 포트를 확인하는 데만 2초씩 걸린다
+        write(self.ws / "company" / JAVA["dir"] / "app.mjs", "await new Promise((ok) => setTimeout(ok, %d))\n" % late + SERVER.replace("import { createServer } from 'node:http'", "const { createServer } = await import('node:http')"))
         out = self.company("open", "--no-browser")                                # 기업용만 늦게 켜진다
         at = self.addresses()
         waiting = out.index("실행 준비를 기다리고 있어요: %s. 준비되면" % JAVA["title"])

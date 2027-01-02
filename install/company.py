@@ -146,7 +146,9 @@ def make(p):
     if not git(path, "config", "user.email", must=False):              # 이 컴퓨터에 git 이름이 없을 때만, 이 저장소 안에서만
         git(path, "config", "user.name", "practice")
         git(path, "config", "user.email", "practice@example.invalid")
-    plain = ("-c", "core.excludesFile=" + os.devnull)                  # 내 컴퓨터의 무시 목록 때문에 빠지는 파일이 없게
+    empty = path + ".ignore"                                           # 빈 파일 — Windows 의 git 은 nul 을 무시 목록으로 읽지 못한다
+    open(empty, "w").close()
+    plain = ("-c", "core.excludesFile=" + empty)                       # 내 컴퓨터의 무시 목록 때문에 빠지는 파일이 없게
     git(path, *plain, "add", "-A")
     if os.path.isfile(os.path.join(path, "mvnw")):                     # 압축 파일로 받으면 실행 권한이 사라진다
         os.chmod(os.path.join(path, "mvnw"), 0o755)
