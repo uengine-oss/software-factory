@@ -48,3 +48,30 @@ change-board/voice/pyproject.toml, uv.lock
   and Qwen3-TTS (Apache-2.0). yt-dlp, ffmpeg and ngrok are used only if the
   user has installed them.
 ----------------------------------------------------------------------------
+templates/company/server/mvnw, mvnw.cmd, .mvn/wrapper/
+  Apache Maven Wrapper (https://maven.apache.org/wrapper/), Apache License 2.0,
+  Copyright The Apache Software Foundation. The original license headers are
+  kept in each script. Maven itself is downloaded on first use.
+
+templates/company/server/pom.xml
+  The Java libraries this sample product needs are not part of this repository.
+  Maven downloads them when the product is built, and the installable bundle
+  the user builds (tools/Release.java) contains them: Spring Boot, Spring
+  Framework, Spring Security, Spring Data, Tomcat, Hibernate ORM and Validator,
+  Flyway, Jackson, Micrometer, HikariCP, Thymeleaf, springdoc-openapi and
+  Swagger UI (Apache-2.0), PostgreSQL JDBC Driver (BSD-2-Clause), ANTLR
+  (BSD-3-Clause), SLF4J (MIT), Logback (EPL-2.0 OR LGPL-2.1), AspectJ weaver
+  (EPL-2.0), Jakarta APIs and JAXB (EPL-2.0 or EDL-1.0) and others. The full
+  list travels with the bundle:
+  templates/company/server/bundle/THIRD-PARTY.txt. The H2 database
+  (MPL-2.0 OR EPL-1.0) is used only while learning and is left out of the
+  bundle.
+
+templates/company/site/package.json, package-lock.json
+  VitePress and Vue (MIT) and their dependencies are downloaded by npm and are
+  not part of this repository. A built site contains parts of both.
+
+templates/company/service, change-board/growth, change-board/loop
+  No third-party packages. The pictures and marks under templates/company were
+  made for this repository.
+----------------------------------------------------------------------------

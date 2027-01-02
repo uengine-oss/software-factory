@@ -55,6 +55,8 @@ Claude Code는 `.claude/skills/<스킬>/SKILL.md`를 자동으로 찾습니다. 
 | `service-deploy` | 운영 반영 · 설정 · 운영 SQL · 새 서비스 추가 | 앱 CI → 배포 저장소(GitOps) → 게이트웨이 · 라우트 → 운영 SQL 파일을 작업 종류에 맞는 순서로 진행하고 운영 화면에서 확인합니다. 채팅 승인을 받습니다(운영 반영을 켰으면 change의 `deploy.json` → Accept가 승인). 우리 회사의 배포 방식에 맞게 고쳐 쓰는 **견본**입니다 | 운영 태그 · SQL 파일 | 배포 저장소 · 클러스터 · 게이트웨이 · DB 전부 |
 | `product-shorts-studio` | 「쇼츠 만들어」 「광고 콘티」 | 세로(9:16) 30~55초 광고: 실사 앞뒤 장면 + 모바일 모드로 찍은 실제 제품 화면 + 독백 나레이션 + 엔드 카드 → 유튜브(일부 공개) | 쇼츠 영상 | 광고 인물(가상의 사람) · 목소리 · 채널, 실사 장면을 만드는 유료 영상 생성 서비스(사전 승인) |
 | `video-cleanup` | 「영상 정리」 · 디스크가 찰 때 | 7일 넘게 바뀌지 않은 영상 원본을 구글 드라이브 「영상 원본/」으로 올리고, 크기 · MD5가 일치하는 것만 로컬에서 지웁니다. `pull`로 다시 받습니다 | 디스크 여유 공간 · 드라이브 사본 | 찾을 폴더(`scripts/config.example.json`을 `config.json`으로 복사해 채움), rclone 원격 |
+| `growth-loop` | 「학습용 회사 켜 줘」 「반응 읽어 줘」 · 감시 줄 「루프: …」 | 병합된 기능을 알릴 글 → 동의한 방문자의 반응 읽기 → 다음 요청의 초안 → 사람의 승인 → change → 병합 뒤 다시 재기. 셈과 기록은 도구가, 글과 초안은 Claude가, 정하는 것은 사람이 합니다 | 알릴 글의 change · 반응 보고서 · 승인된 다음 요청 · 결과 화면 | 먼저 학습용 회사로 익힙니다. 무엇을 재는지는 저장소의 `growth.plan.json` 이 정합니다 |
+| `factory-start` | 「공장돌려」 · CS 판을 함께 쓸 때 | 수집기와 감시를 켜고, CS 판이면 빠진 설치 단계를 이어 합니다 | 돌고 있는 수집기 · 감시 | CS 판을 쓸 때만([CS 유지보수 연결](../change-board-cs/docs/CS.md)) |
 | `worktree-cleanup` | 「워크트리 정리」 | 병합이 끝났거나 커밋이 없는 작업 트리만 `--force` 없이 지웁니다. 버린 change의 작업 트리도 이 스킬로 정리합니다. `restore`로 되살립니다 | 디스크 여유 공간 | 저장소 목록(`scripts/config.example.json`을 `config.json`으로 복사해 채움) |
 
 ### 알리고 기록하는 산출물
@@ -93,6 +95,7 @@ Claude Code는 `.claude/skills/<스킬>/SKILL.md`를 자동으로 찾습니다. 
 |---|---|---|
 | `openspec-*`(propose · explore · apply-change · sync-specs · archive-change · verify-change) | `software-factory` 3단계가 지켜볼 저장소마다 `openspec init --tools claude`(OpenSpec CLI, `npm install -g @fission-ai/openspec@1.3.1`)를 실행합니다. 버전 · 프로필에 따라 생성되는 스킬 수가 다릅니다 | 변경 제안 · 스펙 반영 · 보관 |
 | `e2e-tests` | 저장소마다 직접 씁니다. 시험 카탈로그와 증거 형식은 `feature-ship-studio/references/tests-and-regression.md`와 [튜토리얼 8장](tutorial/08-feature-bundle.md)에 있습니다 | 스펙 시나리오를 바탕으로 Playwright 시험을 짜고, 시험 카탈로그와 증거를 남깁니다 |
+| `site-product` · `site-blog` · `site-news` · `site-seo` | 학습용 회사를 켜면 웹사이트 저장소(`company/site`)에 함께 들어옵니다. 우리 회사 사이트에 쓰려면 복사해 주소와 규칙을 고칩니다 | 제품 소개 · 블로그 글 · 변경 소식을 근거와 함께 쓰고, 검색과 공유에 쓰이는 정보를 맞춥니다 |
 
 스펙 규칙은 `openspec/config.yaml`의 `context`에 적습니다. 원래 회사에서 정한 규칙의 요지는 다음과 같습니다. 모든 산출물은 한국어로 쓰되, `### Requirement:` · `#### Scenario:` 제목과 코드 식별자만 원문으로 씁니다.
 스펙 폴더 이름은 `<서비스>_<기능>`(소문자 kebab)으로 짓고, 스펙은 함수 이름 · 파일 경로 대신 관찰 가능한 입력 · 출력 · 상태 · 오류로 씁니다.
@@ -108,6 +111,31 @@ ADR을 OpenSpec 스키마로 고정하려면 템플릿의 `templates/openspec-sc
 | 코드 · 스펙 그래프(선택) | `change-board/tools/code-graph/` | 코드(Graphify) × OpenSpec 스펙 × DB 테이블 지식 그래프를 이 컴퓨터 안에서만 만듭니다. `code-graph build · update · find · query · gaps · status · schedule`. 설치는 `install/install.sh --with-code-graph`, 쓰는 법은 `software-factory` 스킬의 「코드 · 구조 질문은 그래프 단서로 답한다」 |
 
 설정은 작업 공간 `.env`의 `CHANGEBOARD_*`입니다(상태 · 설정 폴더, 등록 저장소 목록, 주기 실행 라벨, 회사 도메인, 대시보드 OAuth 클라이언트 ID). 자세한 표는 `change-board/README.md`에 있습니다.
+
+## 학습용 회사와 자기개선 루프 — 켰을 때만
+
+기능을 병합한 뒤의 일(알리기 · 반응 읽기 · 다음 할 일 정하기)을 배우는 자리입니다. `bash install/setup.sh company on`으로 켜고 `off`로 끕니다.
+
+```mermaid
+flowchart LR
+  M[기능이 병합됨] --> N[알릴 글의 change<br/>company/site]
+  N --> V[방문자의 기록<br/>동의한 것만]
+  V --> R[반응 보고서<br/>growth.mjs]
+  R --> P[다음 요청의 초안<br/>loop.py]
+  P --> H{{사람의 승인}}
+  H -->|승인| C[change · 구현 · 병합]
+  H -->|거절| E[장부에 이유를 남김]
+  C --> A[다시 재기<br/>loop.py compare]
+  C --> M
+```
+
+| 무엇 | 위치 | 하는 일 |
+|---|---|---|
+| 제품 셋의 원본 | `templates/company/server` · `service` · `site` | 켜면 `company/` 아래에 저장소 셋으로 복사됩니다. 연습은 그 사본에서 합니다. 목록 · 명령 · 포트는 `company.json` |
+| 함께 쓰는 자료의 꼴 | `templates/company/contracts/` | 화분 목록 `plants.csv` · 새 버전 목록 · 측정 계획 · 방문 기록 · 보고서 · 초안의 꼴과 예시, 검사기 `check.py`. 바꿀 때는 여기를 먼저 고칩니다 |
+| 반응 모으기 | `change-board/growth/` | 화면에 붙이는 `web/growth.js`(동의 창 · 두 화면 나누기), 이 컴퓨터의 수집기, 연습용 기록, 판정과 보고서. 기록은 `.change-board/growth/` 에만 남습니다 |
+| 루프 | `change-board/loop/loop.py` | `due`(할 일) · `after-merge`(알릴 글) · `read`(반응) · `check` · `ask` · `accepted`(초안과 승인) · `compare`(다시 재기) · `page`(결과 화면). 모델을 부르지 않습니다 |
+| 켜고 끄기 | `install/company.py` | `on` · `open` · `stop` · `auto on·off`(글 자동 작성, 기본 꺼짐) · `link site` · `off` |
 
 ## 도구 · 스크립트
 
