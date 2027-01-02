@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """학습용 회사 켜기 · 끄기 — 지어낸 회사의 제품 셋(기업용 서버 · 온라인 서비스 · 웹사이트)을 저장소로 만들어 보드에 올린다. 쓰고 싶을 때만 켠다.
 
-    bash install/setup.sh company                     지금 상태와 더 필요한 것
-    bash install/setup.sh company on                  저장소 셋을 company/ 에 만들고 보드에 등록(다시 부르면 빠진 것만 더함)
-    bash install/setup.sh company open [--no-browser] 제품 셋과 반응 모으기를 켜고, 준비되는 것부터 주소를 알림
-    bash install/setup.sh company stop                켠 것을 멈춤
-    bash install/setup.sh company auto on|off         기능이 병합되면 알릴 글을 Claude 가 알아서 쓰게(기본 꺼짐 · 모델 비용이 듦)
-    bash install/setup.sh company link site           웹사이트를 내 GitHub 에 올리기 전 검사, 올린 뒤에는 보드에 원격을 알림
-    bash install/setup.sh company off                 멈추고 보드에서 뺌(폴더와 방문 기록은 지우지 않고, 남은 것을 알림)
+    bash install/setup.sh company                     학습용 회사의 상태와 추가로 설치할 프로그램 확인
+    bash install/setup.sh company on                  company/ 에 저장소 셋을 만들고 대시보드에 등록(다시 실행하면 빠진 것만 추가)
+    bash install/setup.sh company open [--no-browser] 제품 셋과 방문 기록 수집 시작 및 준비된 제품부터 접속 주소 안내
+    bash install/setup.sh company stop                실행 중인 학습용 제품과 방문 기록 수집 중지
+    bash install/setup.sh company auto on|off         기능 병합 후 Claude 의 홍보 글 자동 작성 설정(기본 꺼짐 · AI 모델 사용료 발생)
+    bash install/setup.sh company link site           내 GitHub 에 웹사이트 공개 전 검사 및 공개 후 대시보드에 원격 저장소 연결
+    bash install/setup.sh company off                 학습용 제품과 방문 기록 수집 중지 및 대시보드 등록 해제(폴더·방문 기록 보관 및 남은 자료 안내)
 
 - 무엇이 필요한지는 templates/company/company.json 의 needs 가 정한다. Java(JDK)가 없으면 Java 제품만 빼고 만든다.
   Node 가 아예 없으면 저장소를 만드는 OpenSpec 도 돌지 않아 아무것도 만들지 않는다.
@@ -47,7 +47,7 @@ ME = setup.SETUP + " company"
 MARK = "factory.company"                                      # 우리가 만든 저장소라는 표시(그 저장소의 git 설정)
 HOST, GROWTH_PORT, TRIES = "127.0.0.1", 4350, 50
 WAIT = 900                                                    # 켠 것이 답할 때까지 기다리는 가장 긴 시간(초)
-GET = {"java": "Java {min} 이상(JDK) — https://adoptium.net", "node": "Node {min} 이상 — https://nodejs.org"}
+GET = {"java": "Java {min} 이상(JDK) https://adoptium.net", "node": "Node {min} 이상 https://nodejs.org"}
 
 
 def projects():
@@ -82,7 +82,7 @@ def version(tool):
 def lacking(p):
     need = [GET[n["tool"]].format(**n) for n in p["needs"] if version(n["tool"]) < tuple(int(x) for x in (n["min"] + ".0").split(".")[:2])]
     if "mvnw" in p["start"] and not WINDOWS and not shutil.which("unzip"):     # 없으면 Maven 을 내려받다가 SHA-256 이 다르다며 멈춘다
-        need.append("unzip — 우분투 · 데비안은 sudo apt install unzip")
+        need.append("unzip(우분투 · 데비안에서 sudo apt install unzip 으로 설치)")
     if not ours(p) and not need_node(p) and version("node") == (0, 0):         # 저장소를 만드는 OpenSpec 이 Node 로 돈다
         need.append(GET["node"].format(min=next(need_node(x) for x in projects() if need_node(x))))
     return need
@@ -102,7 +102,7 @@ def repos():
     except FileNotFoundError:
         data = {}
     except ValueError:
-        setup.fail("%s 를 읽을 수 없음" % config.REPOS_FILE, "JSON 꼴을 고친 뒤 다시")
+        setup.fail("%s 를 읽을 수 없어요" % config.REPOS_FILE, "데이터 저장 형식인 JSON 에 맞게 파일 내용을 고친 뒤 다시 실행해 주세요")
     return data if isinstance(data, dict) else {"repos": data}
 
 
@@ -117,7 +117,7 @@ def on_board(p):
 
 def clashes(todo):
     """이미 쓰이고 있는 이름들 — 하나라도 있으면 아무것도 만들지 않는다."""
-    out = ["보드의 약칭 " + p["short"] for p in todo if any(r.get("short") == p["short"] and not is_row_of(r, p) for r in repos().get("repos") or [])]
+    out = ["대시보드에 등록된 저장소의 짧은 이름(약칭) " + p["short"] for p in todo if any(r.get("short") == p["short"] and not is_row_of(r, p) for r in repos().get("repos") or [])]
     return out + ["폴더 company/" + p["dir"] for p in todo if os.path.lexists(folder(p)) and not ours(p)]
 
 
@@ -160,11 +160,11 @@ def prepare(p):
     """그 저장소가 쓰는 패키지를 받는다(처음 한 번). → 쓸 수 있나"""
     if not p.get("prepare") or os.path.isdir(os.path.join(folder(p), "node_modules")):
         return True
-    print("  %s에 필요한 패키지를 받는 중 — 1분쯤 걸려요" % p["title"], flush=True)
+    print("  %s 실행에 필요한 패키지를 받고 있어요. 1분쯤 걸려요" % p["title"], flush=True)
     if not run([exe(p["prepare"][0])] + p["prepare"][1:], cwd=folder(p), timeout=900, show=True)[0]:
         return True
     remove(os.path.join(folder(p), "node_modules"))                    # 받다 만 것을 다 받은 것으로 보지 않게
-    print("  ! 받지 못했어요. 인터넷 연결을 확인하고 %s open 을 부르면 다시 받아요." % ME)
+    print("  ! 패키지를 받지 못했어요. 인터넷 연결 확인 후 다시 실행: %s open" % ME)
     return False
 
 
@@ -173,11 +173,11 @@ def on():
     todo = [p for p in projects() if ours(p) or not need[p["id"]]]
     used = clashes(todo)
     if used:
-        print("이미 쓰고 있는 이름이 있어 아무것도 만들지 않았어요: %s\n  그 이름을 비운 뒤 다시 %s on" % (", ".join(used), ME))
+        print("이름이 겹쳐 학습용 저장소를 만들지 않았어요: %s\n  이름을 사용할 수 있도록 정리한 뒤 다시 실행: %s on" % (", ".join(used), ME))
         return 1
     for p in todo:
         if not ours(p):
-            print("  만드는 중: company/%s — %s" % (p["dir"], p["title"]), flush=True)
+            print("  저장소를 만들고 있어요: company/%s · %s" % (p["dir"], p["title"]), flush=True)
             make(p)
     remove(os.path.join(HOME, ".making"))
     for p in todo:                                                     # 모두 다 만든 뒤에만 보드에 올린다
@@ -186,10 +186,10 @@ def on():
         prepare(p)
     for p in projects():
         if p not in todo:
-            print("  ! %s — 만들지 않았어요. 필요한 것: %s\n    설치한 뒤 %s on 을 다시 부르면 이것만 더해요." % (p["title"], ", ".join(need[p["id"]]), ME))
+            print("  ! %s 저장소를 만들지 않았어요. 필요한 프로그램: %s\n    설치 후 다시 실행: %s on (빠진 저장소만 추가해요)" % (p["title"], ", ".join(need[p["id"]]), ME))
     if not todo:
         return 1
-    print("\n학습용 회사를 켰어요. 1분 안에 보드에 저장소 %d개가 보여요. 원격이 없어 이 컴퓨터 밖으로 나가지 않아요.\n  이어서: %s open" % (len(todo), ME))
+    print("\n학습용 회사의 저장소 %d개를 준비했어요. 1분 안에 대시보드에 보여요. 원격 저장소가 없어 코드는 이 컴퓨터에만 있어요.\n  제품 실행: %s open" % (len(todo), ME))
     return 0
 
 
@@ -240,7 +240,7 @@ def pick(first, taken):
                 continue
         if port not in taken:
             return port
-    raise SystemExit("빈 포트가 없어요(%d부터 %d개를 봤어요)" % (first, TRIES))
+    raise SystemExit("프로그램 접속에 쓸 포트 번호가 없어요(%d부터 %d개를 확인했어요)" % (first, TRIES))
 
 
 def answers(port, path="/"):
@@ -272,7 +272,7 @@ def start(name, cmd, cwd, port, env):
 
 
 def title(name):
-    return next((p["title"] for p in projects() if p["id"] == name), "반응 모으기")
+    return next((p["title"] for p in projects() if p["id"] == name), "방문 기록 수집")
 
 
 def ready(programs, wait, quiet=3):
@@ -292,7 +292,7 @@ def ready(programs, wait, quiet=3):
             yield name, up
         if left and set(left) != told and time.time() - last > quiet:
             told = set(left)
-            print("  기다리는 중: %s — 준비되면 주소를 알려요" % ", ".join(title(k) for k in left), flush=True)
+            print("  실행 준비를 기다리고 있어요: %s. 준비되면 접속 주소를 알려 줘요" % ", ".join(title(k) for k in left), flush=True)
         time.sleep(0.3)
 
 
@@ -300,7 +300,7 @@ def broken(name):
     """켜지 못한 이유 — 로그의 끝."""
     with open(log_of(name), encoding="utf-8", errors="replace") as f:
         said = [x.rstrip()[:200] for x in f if x.strip() and not re.match(r"\s+(at |\.\.\. )|\[ERROR\] *($|To see|Re-run|For more|\[Help)", x)]     # 호출 목록과 Maven 의 꼬리말은 빼고
-    print("  ! %s: 켜지 못했어요. 기록 %s\n      %s" % (title(name), log_of(name), "\n      ".join(said[-12:])), flush=True)
+    print("  ! %s 실행에 실패했어요. 실행 기록 파일: %s\n      %s" % (title(name), log_of(name), "\n      ".join(said[-12:])), flush=True)
 
 
 def kill(programs, wait=5):
@@ -338,14 +338,14 @@ def open_all():
     """켠다. 이미 모두 켜져 있고 병합된 것도 없으면 그대로 둔다."""
     have, measured = openable()
     if not have:
-        print("열 것이 없어요. 먼저 %s on" % ME)
+        print("실행할 수 있는 학습용 제품이 없어요. 저장소 준비: %s on" % ME)
         return 1
     now = running()
     if set(now) >= wanted(have, measured) and launched()["heads"] == heads(have):
-        print("이미 켜져 있어요.")
+        print("학습용 제품과 방문 기록 수집이 이미 실행 중이에요.")
         return 0
     if now:
-        print("  바뀐 것이 있어 다시 켜요")
+        print("  학습용 제품의 코드나 실행 상태가 달라져 다시 실행해요")
         stop(quiet=True)
     launch(have, measured)
     return 0
@@ -361,15 +361,15 @@ def arrive(browser=True):
         up.add(name)
         at = url(programs[name]["port"])
         if name == "growth":
-            print("  %s   반응 모으기(동의한 방문자만)" % at, flush=True)
+            print("  %s   방문 기록 수집(동의한 방문자만)" % at, flush=True)
             continue
         print("  %s/  %s" % (at, title(name)), flush=True)
         code = os.path.join(folder(project(name)), "data", "setup-code.txt")  # 물당번 기업용이 첫 관리자를 정하기 전에만 둔다
         if os.path.isfile(code):
-            print("      첫 관리자의 비밀번호를 직접 정해요. 기본 비밀번호는 없어요. 물어보는 설정 번호는 %s 에 있어요." % code)
+            print("      첫 관리자 비밀번호를 직접 정해 주세요(기본 비밀번호 없음). 화면에 입력할 설정 번호 파일: %s" % code)
         if browser:
             webbrowser.open(at + "/")
-    print("이 컴퓨터에서만 열려요. 멈추기: %s stop" % ME)
+    print("학습용 제품은 이 컴퓨터에서만 접속할 수 있어요. 실행 중지: %s stop" % ME)
     return 0 if up >= wanted(have, measured) else 1
 
 
@@ -388,12 +388,12 @@ def launch(have, measured):
         started("growth", ["node", GROWTH, "serve", "--port", str(ports["growth"])] + plans, ROOT, ports["growth"], {})
         if not all(ok for _, ok in ready({"growth": now["growth"]}, 20)):
             kill({"growth": now.pop("growth")})
-            print("    제품은 그대로 쓸 수 있어요. 반응은 모으지 않고 동의도 묻지 않아요.")
+            print("    제품은 그대로 쓸 수 있어요. 방문 기록 수집이 꺼져 있어 기록을 수집하지 않고 수집 동의도 묻지 않아요.")
     env = {"SERVICE_URL": url(ports["service"]) if "service" in ports else "", "SITE_URL": url(ports["site"]) + "/" if "site" in ports else ""}
     for p in have:
         if prepare(p):
-            slow = " — Java 제품은 처음에 몇 분 걸려요" if "java" in [n["tool"] for n in p["needs"]] else ""
-            print("  켜는 중: %s%s" % (p["title"], slow), flush=True)
+            slow = ". Java 제품은 처음 실행할 때 몇 분 걸려요" if "java" in [n["tool"] for n in p["needs"]] else ""
+            print("  실행 준비 중: %s%s" % (p["title"], slow), flush=True)
             to = url(ports["growth"]) if p in measured and "growth" in now else ""
             started(p["id"], p["start"], folder(p), ports[p["id"]], dict(env, PORT=str(ports[p["id"]]), GROWTH_TO=to))
 
@@ -402,12 +402,12 @@ def stop(quiet=False):
     now = running()
     left = kill(now)
     if left:
-        print("멈추지 못했어요: " + ", ".join("%s(프로세스 %d)" % (k, now[k]["pid"]) for k in left))
+        print("실행을 멈추지 못한 프로그램: " + ", ".join("%s(실행 중인 프로그램 번호 %d)" % (k, now[k]["pid"]) for k in left))
         return 1
     if os.path.exists(os.path.join(STATE, "run.json")):
         os.unlink(os.path.join(STATE, "run.json"))
     if not quiet:
-        print("멈췄어요." if now else "켜져 있는 것이 없어요.")
+        print("학습용 제품과 방문 기록 수집을 멈췄어요." if now else "실행 중인 학습용 제품과 방문 기록 수집이 없어요.")
     return 0
 
 
@@ -419,8 +419,8 @@ def made_by_you(p):
     commits = int(git(path, "rev-list", "--count", "--all", must=False) or 1) - 1
     trees = git(path, "worktree", "list", "--porcelain").count("worktree ") - 1
     used = git(path, "status", "--porcelain", "--ignored", "--", "data").startswith("!!")             # git 에 넣지 않는 자료(모둠 · 화분 · 계정)
-    return [t for n, t in ((edits, "커밋하지 않은 파일 %d개" % edits), (commits, "더한 커밋 %d개" % commits), (trees, "하던 작업 폴더 %d개" % trees),
-                           (used, "써 보며 쌓인 자료 data/")) if n]
+    return [t for n, t in ((edits, "커밋하지 않은 파일 %d개" % edits), (commits, "추가한 커밋 %d개" % commits), (trees, "작업 중인 폴더 %d개" % trees),
+                           (used, "제품에 저장한 자료 data/")) if n]
 
 
 def visits():
@@ -440,15 +440,15 @@ def off():
     gone_rows = [r for r in data.get("repos") or [] if any(is_row_of(r, p) for p in projects())]
     if gone_rows:
         save_json(config.REPOS_FILE, dict(data, repos=[r for r in data["repos"] if r not in gone_rows]), mode=0o644)
-    print("보드에서 뺐어요: " + ", ".join(r["short"] for r in gone_rows) if gone_rows else "보드에 올라 있지 않아요.")
+    print("학습용 저장소의 대시보드 등록을 해제했어요: " + ", ".join(r["short"] for r in gone_rows) if gone_rows else "대시보드에 등록된 학습용 저장소가 없어요.")
     kept = [(p, made_by_you(p)) for p in projects() if ours(p)]
     for p, left in kept:
-        print("  company/%s — %s" % (p["dir"], "남긴 것이 있어요: " + ", ".join(left) if left else "처음 그대로예요"))
+        print("  company/%s · %s" % (p["dir"], "남아 있는 작업과 자료: " + ", ".join(left) if left else "처음 만든 상태 그대로예요"))
     if kept:
-        print("폴더는 지우지 않았어요. 다시 쓰려면 %s on. 필요 없으면 위 폴더를 직접 지우세요." % ME)
+        print("폴더는 지우지 않았어요. 다시 쓰려면 %s on 을 실행해 주세요. 필요 없으면 위 폴더를 직접 지워 주세요." % ME)
     left = visits()
     if left:
-        print("모은 방문 기록도 이 컴퓨터에 남아 있어요. 꺼 둔 동안에는 보관 기간이 지나도 지워지지 않아요. 지우는 명령:")
+        print("이 컴퓨터에 남은 방문 기록은 방문 기록 수집이 꺼진 동안 보관 기간이 지나도 지워지지 않아요. 방문 기록 삭제:")
         for app, source, days in left:
             print("  node change-board/growth/growth.mjs wipe --app %s --source %s   # %s %d일치" % (app, source, loop.SOURCE_KO[source], days))
     return 0
@@ -457,16 +457,16 @@ def off():
 # ---------------------------------------------------------------- 글 자동 작성 · 원격 잇기
 def auto(value):
     if value == "on" and not loop.registered():
-        print("먼저 %s on" % ME)
+        print("먼저 %s on 을 실행해 학습용 회사의 저장소를 준비해 주세요." % ME)
         return 1
     if value:
         os.makedirs(loop.HOME, mode=0o700, exist_ok=True)
         loop.auto_write(value == "on")
     if loop.auto_write():
-        print("글 자동 작성: 켜짐\n  두 제품의 기능이 병합될 때마다 Claude 가 소개 글 · 블로그 · 변경 소식의 초안을 써요. 그때마다 모델 비용이 들어요."
-              "\n  게시는 하지 않아요. 초안을 보고 사람이 Accept 해야 게시돼요. Claude 창이 닫혀 있으면 쓰지 않아요.")
+        print("홍보 글 자동 작성: 켜짐\n  두 제품의 기능이 병합될 때마다 Claude 가 소개 글 · 블로그 글 · 변경 소식의 초안을 써요. 작성할 때마다 AI 모델 사용료가 들어요."
+              "\n  사람이 검토하고 Accept 를 눌러야 초안을 홈페이지에 게시해요. Claude 창이 닫혀 있으면 초안을 작성하지 않아요.")
     else:
-        print("글 자동 작성: 꺼짐\n  기능이 병합되면 알릴 것이 있다고만 알려요. 글은 시킬 때만 써요.")
+        print("홍보 글 자동 작성: 꺼짐\n  기능이 병합되면 홍보할 기능이 있다고 안내해요. 홍보 글은 요청할 때만 써요.")
     return 0
 
 
@@ -488,26 +488,26 @@ def link(pid):
     p = project(pid)
     path = folder(p)
     if not ours(p) or not on_board(p):
-        print("먼저 %s on" % ME)
+        print("먼저 %s on 을 실행해 학습용 회사의 저장소를 준비해 주세요." % ME)
         return 1
     emails = sorted(set(git(path, "log", "--format=%ae%n%ce").splitlines()))
-    print("%s를 인터넷에 올리면 글만이 아니라 이것도 함께 공개돼요.\n  - 보낸 요청의 원문과 검토 기록(openspec 폴더)\n  - 지금까지의 모든 커밋. 지운 글도 이력에 남아요\n  - 커밋한 사람의 메일 주소: %s" % (p["title"], ", ".join(emails)))
+    print("%s를 인터넷에 올리면 게시할 글과 함께 다음 자료도 공개돼요.\n  - 보낸 요청의 원문과 검토 기록(openspec 폴더)\n  - 지금까지의 모든 커밋. 지운 글도 이력에 남아요\n  - 변경 이력을 저장한 사람의 메일 주소: %s" % (p["title"], ", ".join(emails)))
     found = leaks(path)
     if found:
-        print("\n공개하면 안 될 것으로 보이는 글자가 있어 멈췄어요(%d곳).\n  %s\n이력에도 남으니 고친 뒤 새 저장소로 시작하는 편이 안전해요." % (len(found), "\n  ".join(found[:20])))
+        print("\n공개하면 안 될 것으로 보이는 내용이 있어 검사를 중단했어요(%d곳).\n  %s\n파일을 고쳐도 이전 내용은 변경 이력에 남아요. 내용을 고친 뒤 새 저장소로 시작하는 편이 안전해요." % (len(found), "\n  ".join(found[:20])))
         return 1
-    print("\n공개 전 검사를 지났어요. 이 검사는 글자 꼴만 봐요. 처음 보는 이름은 찾지 못하니 한 번 읽어 보세요.")
+    print("\n공개 전 검사를 통과했어요. 이 검사는 정해진 글자 패턴만 찾아요. 등록되지 않은 이름은 찾지 못하므로 공개할 내용을 직접 읽어 확인해 주세요.")
     where = git(path, "remote", "get-url", "origin", must=False)
     if not where:
-        print("\n올리는 것은 직접 하세요.\n  1. gh repo create <저장소 이름> --public --source \"%s\" --push\n  2. 그 저장소의 Settings > Pages 에서 Source 를 「GitHub Actions」로 고름\n  3. 다시 %s link site" % (path, ME))
+        print("\nGitHub 에 올리는 작업은 다음 순서로 직접 진행해 주세요.\n  1. gh repo create <저장소 이름> --public --source \"%s\" --push\n  2. 그 저장소의 Settings > Pages 에서 Source 를 「GitHub Actions」로 선택해요\n  3. 다시 실행해요: %s link site" % (path, ME))
         return 0
     name = setup.github_name(where)
     if not name:
-        print("\n원격이 GitHub 가 아니에요. 보드는 이 컴퓨터의 main 에 병합하고, 올리는 것은 직접 하세요.")
+        print("\n연결된 원격 저장소가 GitHub 에 있지 않아요. 대시보드는 이 컴퓨터의 기본 코드인 main 에 변경 내용을 병합해요. 인터넷에 올리는 작업은 직접 진행해 주세요.")
         return 1
     data = repos()
     save_json(config.REPOS_FILE, dict(data, repos=[dict(r, repo=name) if is_row_of(r, p) else r for r in data["repos"]]), mode=0o644)
-    print("\n보드에 알렸어요: %s. 이제 이 저장소의 change 는 PR 로 올라가고, Accept 하면 병합되어 Pages 에 게시돼요." % name)
+    print("\n대시보드에 GitHub 저장소를 연결했어요: %s. 이제 이 저장소의 change 는 코드 병합을 요청하는 PR 로 올라가요. Accept 를 누르면 병합 후 웹사이트 게시 기능인 Pages 를 통해 공개돼요." % name)
     return 0
 
 
@@ -520,25 +520,25 @@ def status(as_json=False):
         print(json.dumps({"on": any(r["onBoard"] for r in rows), "projects": rows, "collector": url(now["growth"]["port"]) if "growth" in now else None,
                           "autoWrite": loop.auto_write()}, ensure_ascii=False))
         return 0
-    print("학습용 회사 — 배우기 위해 지어낸 회사의 제품 셋이에요.\n")
+    print("학습용 회사: 지어낸 회사의 제품 셋으로 그로스 해킹을 실습해요. 그로스 해킹은 제품을 만들고 홍보한 뒤 사용자 반응을 숫자로 확인해 제품을 고치고 가입과 이용을 늘리는 방법이에요.\n")
     for r in rows:
-        where = "보드에 있음" if r["onBoard"] else "폴더만 있음" if r["made"] else "아직 없음"
-        print("  %s (%s) — %s%s%s" % (r["title"], r["short"], where, " · 열림 " + r["url"] if r["url"] else "", "\n      필요한 것: " + ", ".join(r["needs"]) if r["needs"] else ""))
-    print("\n  반응 모으기: %s\n  글 자동 작성: %s" % ("켜짐 " + url(now["growth"]["port"]) if "growth" in now else "꺼짐", "켜짐" if loop.auto_write() else "꺼짐"))
-    print("\n이어서: %s %s" % (ME, "open" if any(r["onBoard"] for r in rows) and not now else "on" if not any(r["onBoard"] for r in rows) else "stop · off"))
+        where = "대시보드에 등록됨" if r["onBoard"] else "폴더만 있음" if r["made"] else "아직 만들지 않음"
+        print("  %s (%s) · %s%s%s" % (r["title"], r["short"], where, " · 접속 주소 " + r["url"] if r["url"] else "", "\n      설치가 필요한 프로그램: " + ", ".join(r["needs"]) if r["needs"] else ""))
+    print("\n  방문 기록 수집: %s\n  홍보 글 자동 작성: %s" % ("켜짐 " + url(now["growth"]["port"]) if "growth" in now else "꺼짐", "켜짐" if loop.auto_write() else "꺼짐"))
+    print("\n다음에 사용할 명령: %s %s" % (ME, "open" if any(r["onBoard"] for r in rows) and not now else "on" if not any(r["onBoard"] for r in rows) else "stop · off"))
     return 0
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="company", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("cmd", nargs="?", default="status", choices=("status", "on", "open", "stop", "auto", "link", "off"))
-    ap.add_argument("what", nargs="?", help="auto 는 on · off, link 는 site")
+    ap.add_argument("what", nargs="?", help="auto 뒤에는 on 또는 off 를, link 뒤에는 site 를 입력해요")
     ap.add_argument("--no-browser", action="store_true")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
     allowed = {"auto": (None, "on", "off"), "link": ("site",)}.get(a.cmd, (None,))
     if a.what not in allowed:
-        ap.error("%s 뒤에는 %s" % (a.cmd, " · ".join(x for x in allowed if x) or "아무것도 적지 않아요"))
+        ap.error("%s 뒤에 입력할 수 있는 값: %s" % (a.cmd, " · ".join(x for x in allowed if x) or "없어요. 추가로 입력한 값을 빼 주세요"))
     if a.cmd == "status":
         return status(a.json)
     os.makedirs(STATE, mode=0o700, exist_ok=True)

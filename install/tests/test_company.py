@@ -151,7 +151,7 @@ class CompanyTests(unittest.TestCase):
         self.repos.write_text(json.dumps({"repos": [mine]}), encoding="utf-8")
         write(self.ws / "company/service/memo.txt", "내 폴더\n")
         out = self.company("on", code=1)
-        self.assertIn("약칭 sample-site", out)
+        self.assertIn("짧은 이름(약칭) sample-site", out)
         self.assertIn("폴더 company/service", out)
         self.assertEqual((self.rows(), os.listdir(self.ws / "company"), os.listdir(self.ws / "company/service")), ([mine], ["service"], ["memo.txt"]))
 
@@ -192,26 +192,26 @@ class CompanyTests(unittest.TestCase):
         self.assertEqual((got["site"]["SERVICE_URL"] + "/", got["site"]["SITE_URL"]), (at["service"], at["site"]))
         self.assertIn("service=" + at["service"].rstrip("/"), got["growth"]["args"])
         self.assertNotIn(JAVA["id"] + "=", " ".join(got["growth"]["args"]))
-        self.assertIn("이미 켜져 있어요", self.company("open", "--no-browser"))
+        self.assertIn("이미 실행 중이에요", self.company("open", "--no-browser"))
         self.commit("service", "new.txt", "병합된 것\n")
-        self.assertIn("다시 켜요", self.company("open", "--no-browser"))
+        self.assertIn("다시 실행해요", self.company("open", "--no-browser"))
         at = self.addresses()
         self.assertIn("멈췄어요", self.company("stop"))
         for address in at.values():
             with self.assertRaises(OSError):
                 self.asked(address)
-        self.assertIn("켜져 있는 것이 없어요", self.company("stop"))
+        self.assertIn("실행 중인 학습용 제품과 방문 기록 수집이 없어요", self.company("stop"))
 
     def test_addresses_come_as_each_one_is_ready(self):
         self.company("on")
         write(self.ws / "company" / JAVA["dir"] / "app.mjs", "await new Promise((ok) => setTimeout(ok, 8000))\n" + SERVER.replace("import { createServer } from 'node:http'", "const { createServer } = await import('node:http')"))
         out = self.company("open", "--no-browser")                                # 기업용만 늦게 켜진다
         at = self.addresses()
-        waiting = out.index("기다리는 중: %s — 준비되면" % JAVA["title"])
+        waiting = out.index("실행 준비를 기다리고 있어요: %s. 준비되면" % JAVA["title"])
         for name in ("service", "site", "growth"):
             self.assertLess(out.index(at[name] + "  "), waiting)
         self.assertLess(waiting, out.index(at[JAVA["id"]]))
-        self.assertEqual(out.count("기다리는 중"), 1)
+        self.assertEqual(out.count("기다리고 있어요"), 1)
 
     def test_products_open_without_the_collector(self):
         self.company("on")
@@ -219,7 +219,7 @@ class CompanyTests(unittest.TestCase):
         code = self.ws / "company" / JAVA["dir"] / "data/setup-code.txt"          # 기업용 서버가 첫 관리자를 기다릴 때 두는 파일
         write(code, "AAAA-BBBB\n")
         out = self.company("open", "--no-browser", code=1)
-        self.assertIn("반응은 모으지 않고", out)
+        self.assertIn("기록을 수집하지 않고", out)
         self.assertIn(str(code), out)
         self.assertNotIn("AAAA", out)                                             # 번호 자체는 보이지 않는다
         at = self.addresses()
@@ -252,12 +252,12 @@ class CompanyTests(unittest.TestCase):
         self.git("site", "worktree", "add", "-q", "-b", "feat/a", str(self.ws / "company/site-a"))
         out = self.company("off")
         self.assertEqual(self.shorts(), ["practice"])
-        self.assertIn("company/service — 남긴 것이 있어요: 커밋하지 않은 파일 1개, 더한 커밋 1개, 써 보며 쌓인 자료 data/", out)
-        self.assertIn("company/site — 남긴 것이 있어요: 하던 작업 폴더 1개", out)
-        self.assertIn("company/%s — 처음 그대로예요" % JAVA["dir"], out)
-        self.assertNotIn("방문 기록", out)
+        self.assertIn("company/service · 남아 있는 작업과 자료: 커밋하지 않은 파일 1개, 추가한 커밋 1개, 제품에 저장한 자료 data/", out)
+        self.assertIn("company/site · 남아 있는 작업과 자료: 작업 중인 폴더 1개", out)
+        self.assertIn("company/%s · 처음 만든 상태 그대로예요" % JAVA["dir"], out)
+        self.assertNotIn("이 컴퓨터에 남은 방문 기록", out)
         self.assertTrue((self.ws / "company/service/more.txt").exists() and (self.ws / "company" / JAVA["dir"] / "README.md").exists())
-        self.assertIn("보드에 올라 있지 않아요", self.company("off"))
+        self.assertIn("대시보드에 등록된 학습용 저장소가 없어요", self.company("off"))
         self.company("on")                                                        # 다시 켜면 그 폴더 그대로
         self.assertEqual((self.shorts(), self.git("service", "rev-list", "--count", "HEAD")), (["practice"] + SHORTS, "2"))
 
@@ -268,7 +268,7 @@ class CompanyTests(unittest.TestCase):
         write(kept.with_name("2026-11-02.jsonl"), "{}\n")
         write(self.ws / ".change-board/growth/site/real/2027-01-01.jsonl", "{}\n")
         out = self.company("off")
-        self.assertIn("꺼 둔 동안에는 보관 기간이 지나도 지워지지 않아요", out)
+        self.assertIn("꺼진 동안 보관 기간이 지나도 지워지지 않아요", out)
         self.assertIn("growth.mjs wipe --app service --source practice   # 연습용 기록 2일치", out)
         self.assertIn("growth.mjs wipe --app site --source real   # 실제 기록 1일치", out)
         self.assertEqual(out.count("growth.mjs wipe"), 2)
@@ -288,8 +288,8 @@ class CompanyTests(unittest.TestCase):
         self.company("on")
         self.assertIn("꺼짐", self.company("auto"))
         out = self.company("auto", "on")
-        self.assertIn("모델 비용", out)
-        self.assertIn("사람이 Accept", out)
+        self.assertIn("모델 사용료", out)
+        self.assertIn("Accept 를 눌러야", out)
         self.assertTrue(self.status()["autoWrite"])
         self.company("auto", "off")
         self.assertFalse(self.status()["autoWrite"])

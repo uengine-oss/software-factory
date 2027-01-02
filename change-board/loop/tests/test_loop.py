@@ -131,7 +131,7 @@ class PromoteTests(Case):
     def test_quiet_until_the_company_is_on(self):
         self.merged("sample-service/rest-days")
         self.assertEqual(self.loop("due", "--line"), "")
-        self.assertIn("켜져 있지 않아요", self.loop("status"))
+        self.assertIn("꺼져 있어요", self.loop("status"))
 
     def test_merge_is_told_once_and_the_site_does_not_call_itself(self):
         self.company_on()
@@ -141,10 +141,10 @@ class PromoteTests(Case):
         self.event(kind="accept", key="sample-service/broken", status="실패", result="실패: 충돌")
         self.stage("sample-server/export", "종료", "파일로 내보내기")           # 채팅으로 병합해 사건 줄이 없는 것
         self.assertEqual([x["ref"] for x in json.loads(self.loop("due", "--json"))["due"]], ["sample-service/rest-days", "sample-server/export"])
-        self.assertIn("글 자동 작성 꺼짐", self.loop("due", "--line"))
+        self.assertIn("홍보 글 자동 작성은 꺼져 있어", self.loop("due", "--line"))
         said = self.loop("after-merge", "sample-service/rest-days")
         self.assertIn("sample-site/promo-rest-days", said)
-        self.assertIn("이미 시작한", self.loop("after-merge", "sample-service/rest-days"))
+        self.assertIn("이미 홍보 글 작성을 시작한 기능", self.loop("after-merge", "sample-service/rest-days"))
         self.assertEqual(len(self.ledger("merged")), 1)
         self.assertNotIn("rest-days", self.loop("due", "--line"))
         self.loop("after-merge", "sample-site/promo-old", ok=False)
@@ -158,7 +158,7 @@ class PromoteTests(Case):
         self.merged("sample-service/rest-days")
         self.assertFalse(json.loads(self.loop("due", "--json"))["auto"])
         self.put(".change-board/loop/settings.json", {"autoWrite": True})
-        self.assertIn("글 자동 작성 켜짐", self.loop("due", "--line"))
+        self.assertIn("홍보 글 자동 작성은 켜져 있어요", self.loop("due", "--line"))
 
     def test_draft_post_moves_from_review_to_published(self):
         self.company_on()
@@ -170,7 +170,7 @@ class PromoteTests(Case):
             text = f.read()
         with open(rows, "w", encoding="utf-8") as f:                              # 두 시간 전에 시작하고 멈춘 것처럼
             f.write(text.replace(text.split('"at": "')[1][:10], "2027-01-01"))
-        self.assertIn("쓰다 만 글 2건", self.loop("due", "--line"))
+        self.assertIn("홍보 글 2건이 아직 검수 요청 전이에요", self.loop("due", "--line"))
         self.stage("sample-site/promo-rest-days", "구현 중")
         self.loop("due")
         self.assertEqual(self.ledger("promo-drafted"), [])
@@ -212,7 +212,7 @@ class PromoteTests(Case):
         for name in ("rest-days", "two-colors"):
             self.merged("sample-service/" + name)
         self.button("sample-service/rest-days", "2027-01-02T10:10:00+09:00", "안 함")
-        self.assertIn("알릴 것 1건(sample-service/two-colors)", self.loop("due", "--line"))
+        self.assertIn("홍보하지 않은 기능이 1건 있어요(sample-service/two-colors)", self.loop("due", "--line"))
 
     def test_a_post_from_the_button_counts_only_after_it_is_merged(self):
         self.company_on()
@@ -225,7 +225,7 @@ class PromoteTests(Case):
             self.stage(post, stage)
             self.assertEqual((self.shown(key), self.loop("due", "--line")), (("만드는 중", 0, False), ""))
         self.event(kind="drop", key=post, status="버림", at="2027-01-02T11:00:00+09:00")
-        self.assertIn("홍보 마무리 1건(%s)" % key, self.loop("due", "--line"))
+        self.assertIn("마무리할 요청이 1건 있어요(%s)" % key, self.loop("due", "--line"))
         self.assertIn("못 함으로", json.loads(self.loop("due", "--json"))["due"][0]["title"])
         self.qa("fail", q, "--result", "글을 버림")
         self.assertEqual((self.shown(key), self.loop("due", "--line")), (("못 함", 0, True), ""))
@@ -234,7 +234,7 @@ class PromoteTests(Case):
         self.qa("start", q)
         self.assertEqual((self.shown(key), self.loop("due", "--line")), (("만드는 중", 0, False), ""))
         self.event(kind="accept", key=post, status="병합", result="병합됨 abc1234", at="2027-01-02T13:00:00+09:00")
-        self.assertIn("답을 남긴다", json.loads(self.loop("due", "--json"))["due"][0]["title"])
+        self.assertIn("처리 결과를 남겨요", json.loads(self.loop("due", "--json"))["due"][0]["title"])
         self.qa("answer", q, "--answer", "웹사이트에 게시했어요", "--links", post)
         self.assertEqual((self.shown(key), self.loop("due", "--line")), (("홈페이지 반영됨", 1, False), ""))
         self.assertEqual([r["kind"] for r in self.ledger() if r["ref"] == post], ["promo-drafted", "promo-declined", "promo-published"])
@@ -248,7 +248,7 @@ class PromoteTests(Case):
         run = lambda: subprocess.run(watch, cwd=self.ws, env=self.env, capture_output=True, encoding="utf-8", timeout=60).stdout  # noqa: E731
         self.assertNotIn("루프:", run())                                          # company/ 가 없으면 부르지도 않는다
         os.makedirs(self.at("company"))
-        self.assertIn("루프: 알릴 것 1건(sample-service/rest-days)", run())
+        self.assertIn("루프: 아직 홍보하지 않은 기능이 1건 있어요(sample-service/rest-days)", run())
 
 
 @unittest.skipUnless(NODE, "Node 가 없음")
@@ -268,7 +268,7 @@ class ReadTests(Case):
         r["experiments"][0]["variants"][1].update(seen=900, done=190)
         self.report(r)
         said = self.loop("read", "--source", "practice")
-        self.assertIn("이미 정했어요", said)
+        self.assertIn("이미 확정했어요", said)
         self.assertNotIn("뒤집힌 결과", said)
         self.assertEqual([x["data"]["verdict"] for x in self.ledger("decided")], ["higher"])
         last = self.get(".change-board/loop/reports/%s.json" % self.ledger("reported")[-1]["ref"])
@@ -283,7 +283,7 @@ class ReadTests(Case):
             other = json.loads(json.dumps(r))
             other["experiments"][0].update(change)
             self.report(other)
-            self.assertIn("약속이 바뀌어 읽지 않았어요", self.loop("read", "--source", "practice"))
+            self.assertIn("조건이 바뀌어 분석에서 제외했어요", self.loop("read", "--source", "practice"))
             last = self.get(".change-board/loop/reports/%s.json" % self.ledger("reported")[-1]["ref"])
             self.assertEqual((last["experiments"], [f for f in last["findings"] if f["kind"] == "experiment"]), ([], []))
         self.assertEqual(len(self.ledger("started")), 1)
@@ -340,7 +340,7 @@ class ProposalTests(AfterReading):
         self.refused("첫머리", request=p["request"].replace("(연습용 기록을 근거로 한 요청) ", ""))
         self.refused("measure.before", measure=dict(p["measure"], before=dict(p["measure"]["before"], done=500)))
         self.refused("개수가 맞지 않음", unknowns=[])
-        self.refused("보고서를 찾을 수 없음", evidence=[dict(p["evidence"][0], report="g-20270101T0000-service-practice")])
+        self.refused("보고서를 찾을 수 없어요", evidence=[dict(p["evidence"][0], report="g-20270101T0000-service-practice")])
         self.refused("promotion", "promotion", repo="sample-service")
 
     def test_nothing_starts_without_a_persons_answer(self):
@@ -366,13 +366,13 @@ class ProposalTests(AfterReading):
         self.loop("ask", pid)
         number, = self.asks()
         self.answer(number, "승인")
-        self.assertIn("답이 온 초안 1건", self.loop("due", "--line"))
+        self.assertIn("답이 온 개선안이 1건", self.loop("due", "--line"))
         said = self.loop("accepted", pid)
         with open(self.at(".change-board/loop/requests/%s.txt" % pid), encoding="utf-8") as f:
             self.assertEqual(f.read(), example("loop-proposal-explore")["request"] + "\n")
-        self.assertIn("'루프 · %s · %s'" % (pid, self.rid), said)
+        self.assertIn("'사용자 반응 분석 · 개선안 %s · 근거 보고서 %s'" % (pid, self.rid), said)
         self.assertIn("'첫 화면의 \"당번표\"를 $(눌러) 볼 수 있게'", said)        # 제목이 셸 명령으로 풀리지 않게
-        self.assertIn("change 로 만들 것 1건", self.loop("due", "--line"))
+        self.assertIn("구현을 시작하지 않은 개선안이 1건", self.loop("due", "--line"))
         self.loop("accepted", pid, "--change", "sample-site/home-roster-try", ok=False)
         self.loop("accepted", pid, "--change", "sample-service/home-roster-try")
         self.loop("accepted", pid, "--change", "sample-service/other", ok=False)
@@ -389,7 +389,7 @@ class ProposalTests(AfterReading):
             self.loop("ask", pid)
             number = sorted(self.asks())[-1]
             self.answer(number, decision, text)
-            self.assertIn("하지 않아요", self.loop("accepted", pid))
+            self.assertIn("작업을 시작하지 않아요", self.loop("accepted", pid))
             self.loop("accepted", pid, ok=False)
         self.assertEqual((len(self.ledger("declined")), self.ledger("accepted")), (2, []))
 
@@ -445,17 +445,17 @@ class CompareTests(AfterReading):
         pid = self.agree("apply")
         self.assertIn("아직 병합되지 않았어요", self.loop("compare", pid, ok=False))
         self.merged(self.KEY)
-        self.assertIn("다시 잴 것 1건(%s)" % pid, self.loop("due", "--line"))
-        self.assertIn("그대로예요", self.loop("compare", pid, ok=False))            # 바꾸기 전 기록을 다시 읽어 좋아졌다고 하지 않는다
+        self.assertIn("효과를 측정할 개선안이 1건 있어요(%s)" % pid, self.loop("due", "--line"))
+        self.assertIn("개선 전과 같아요", self.loop("compare", pid, ok=False))            # 바꾸기 전 기록을 다시 읽어 좋아졌다고 하지 않는다
         self.after(41, 9, days=3)
         said = self.loop("compare", pid)
         self.assertIn("더 필요해요", said)
-        self.assertIn("다른 이유로", said)
-        self.assertNotIn("다시 잴 것", self.loop("due", "--line"))                  # 필요한 날수가 지나야 다시 알린다
+        self.assertIn("제품 개선 외에", said)
+        self.assertNotIn("효과를 측정할 개선안", self.loop("due", "--line"))                  # 필요한 날수가 지나야 다시 알린다
         self.after(1210, 330)
-        self.assertIn("더 많이 마쳤어요", self.loop("compare", pid))
+        self.assertIn("목표 행동을 마친 사람이 더 많아요", self.loop("compare", pid))
         self.after(1210, 100)
-        self.assertIn("이미 한 번 정했어요", self.loop("compare", pid, ok=False))
+        self.assertIn("이미 판단했어요", self.loop("compare", pid, ok=False))
         rows = self.ledger("compared")
         self.assertEqual([(r["ref"], r["data"]["verdict"], r["data"]["after"]["seen"]) for r in rows], [(self.KEY, "unknown", 41), (self.KEY, "higher", 1210)])
         self.assertEqual((rows[1]["data"]["before"]["seen"], rows[1]["data"]["numbers"]["perVariant"]), (598, 575))
@@ -469,7 +469,7 @@ class CompareTests(AfterReading):
         r["experiments"][0].update(id="home-roster-try", page="home")
         r["findings"][0].update(ref="home-roster-try")
         self.report(r)
-        self.assertIn("더 많이 마쳤어요", self.loop("compare", pid))
+        self.assertIn("목표 행동을 마친 사람이 더 많아요", self.loop("compare", pid))
         self.assertEqual(self.ledger("compared")[0]["data"]["how"], "experiment")
 
     def test_posts_of_one_channel_are_added_up(self):
@@ -523,13 +523,13 @@ class WithTheRealTool(Case):
         self.loop("accepted", pid)
         self.loop("accepted", pid, "--change", "sample-service/two-step")
         self.merged("sample-service/two-step")
-        self.assertIn("그대로예요", self.loop("compare", pid, ok=False))
+        self.assertIn("개선 전과 같아요", self.loop("compare", pid, ok=False))
         stopped = self.get("company/service/growth.plan.json")
         stopped["experiments"][0]["state"] = "stopped"
         self.put("company/service/growth.plan.json", stopped)
         self.growth("wipe", "--app", "service", "--source", "practice")
         self.growth("practice", "--app", "service", "--people", "4000", "--a", "0.32", "--seed", "8")
-        self.assertIn("더 많이 마쳤어요", self.loop("compare", pid))
+        self.assertIn("목표 행동을 마친 사람이 더 많아요", self.loop("compare", pid))
         self.loop("page")
 
     def test_the_product_screen_is_read_once_and_kept(self):

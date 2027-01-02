@@ -9,7 +9,7 @@
 #   음성 질문: <번호> — <글>                                       ← AI CTO 가 답하지 못해 넘긴 질문
 #   음성 논의 기록: <번호> — <change> — <제목>                      ← 아키텍처 논의. 일도 질문도 아님
 #   질문 동기화: <N>건을 올림 — …                                   ← 채팅에만 남은 물음을 승인 요청에 올렸을 때(켰을 때만)
-#   루프: 알릴 것 1건(<key>) · 답이 온 초안 1건(<번호>) …            ← 학습용 회사(선택)를 켰을 때만. 10분마다 보고 달라졌을 때만 찍음 — growth-loop 스킬
+#   루프: 아직 홍보하지 않은 기능이 1건 있어요(<key>). …          ← 학습용 회사(선택)를 켰을 때만. 10분마다 확인하고 달라졌을 때만 찍음 — growth-loop 스킬
 # 종류: propose(새 요청) · approve · plan-approved(구현 시작) · reject · accept(진행 · 병합 · 멈춤) · drop · feedback · hold · unhold ·
 #       answer(승인 요청의 답) · qa · qa-ask(카드에서 물은 것) · research · video · marketing · scout
 # 상태 폴더는 수집기 config 를 따른다(환경 변수 > 작업 공간 .env 의 CHANGEBOARD_STATE_DIR > <작업 공간>/.change-board/state).

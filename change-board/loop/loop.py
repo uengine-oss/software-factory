@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""루프 도구 — 병합된 것을 알리고, 반응을 읽고, 다음 일의 초안을 사람에게 올리고, 바꾼 뒤 다시 잰다.
+"""그로스 해킹 실습 도구 — 병합된 기능을 홍보하고, 사용자 반응을 분석하고, 개선안의 승인을 받고, 개선 효과를 측정한다.
 
-    python3 change-board/loop/loop.py due [--line | --json]           지금 할 일(--line 은 있을 때만 한 줄)
-    python3 change-board/loop/loop.py after-merge <key> [--skip]      병합된 기능의 알릴 글을 쓰기 시작함(--skip 은 알리지 않음)
-    python3 change-board/loop/loop.py read [--app service] [--source practice]   반응 보고서를 받아 간직함
-    python3 change-board/loop/loop.py check <초안 번호>               초안이 보고서에 있는 것만 말하나
-    python3 change-board/loop/loop.py ask <초안 번호>                 검사를 지나면 사람에게 승인 요청으로
-    python3 change-board/loop/loop.py accepted <초안 번호> [--change <key>]      사람의 답을 읽고, 승인이면 change 로 잇기
-    python3 change-board/loop/loop.py compare <초안 번호> [--since 날짜]         병합된 뒤 같은 지표를 다시 재기
-    python3 change-board/loop/loop.py page [--open]                   결과 화면(HTML 파일 하나)
-    python3 change-board/loop/loop.py status                          지금 어디까지 왔나
+    python3 change-board/loop/loop.py due [--line | --json]           지금 할 실습 작업 확인(--line 은 작업이 있을 때만 한 줄로 표시)
+    python3 change-board/loop/loop.py after-merge <key> [--skip]      병합된 기능의 홍보 글 작성 시작(--skip 은 홍보하지 않음)
+    python3 change-board/loop/loop.py read [--app service] [--source practice]   사용자 반응 분석 보고서를 받아 저장
+    python3 change-board/loop/loop.py check <개선안 번호>             개선안이 보고서의 근거와 맞는지 검사
+    python3 change-board/loop/loop.py ask <개선안 번호>               검사를 통과한 개선안의 승인을 사람에게 요청
+    python3 change-board/loop/loop.py accepted <개선안 번호> [--change <key>]    승인 여부 확인 후 승인된 개선안과 change(작업 카드) 연결
+    python3 change-board/loop/loop.py compare <개선안 번호> [--since 날짜]       병합 후 같은 항목을 측정해 개선 효과 확인
+    python3 change-board/loop/loop.py page [--open]                   결과 화면을 웹브라우저에서 볼 HTML 파일 하나로 저장
+    python3 change-board/loop/loop.py status                          그로스 해킹 실습의 진행 상태 확인
 
-- 이 도구는 모델을 부르지 않는다. 글과 초안은 growth-loop 스킬을 읽은 에이전트가 쓴다.
+- 이 도구는 모델을 부르지 않는다. 홍보 글과 개선안은 growth-loop 스킬을 읽은 에이전트가 쓴다.
 - 사람이 승인 요청에서 승인하기 전에는 change 를 만들지 않는다. 답이 없으면 아무 일도 시작하지 않는다.
-- 쓰는 곳은 <설치 폴더>/.change-board/loop 뿐이다. 장부(ledger.jsonl)는 덧붙이기만 한다.
+- 쓰는 곳은 <설치 폴더>/.change-board/loop 뿐이다. 진행 기록(ledger.jsonl)은 덧붙이기만 한다.
 - 자료의 꼴은 templates/company/contracts 에 있다. 끝 코드: 0 됨 · 1 하지 않음(이유를 알림) · 2 인자가 틀림.
 """
 import argparse
@@ -47,8 +47,15 @@ GROWTH = os.path.join(BOARD, "growth", "growth.mjs")
 PRACTICE_HEAD = "(연습용 기록을 근거로 한 요청)"
 SOURCE_KO = {"real": "실제 기록", "practice": "연습용 기록"}
 DECIDED = ("higher", "lower", "no-clear-difference")     # 한 번 정하면 바꾸지 않는 판정
-VERDICT_KO = {"unknown": "아직 모름", "higher": "더 많이 마쳤어요", "lower": "더 적게 마쳤어요",
-              "no-clear-difference": "차이를 확인하지 못했어요", "broken-split": "인원수가 치우쳐 결과를 내지 않았어요"}
+VERDICT_KO = {"unknown": "아직 모름", "higher": "목표 행동을 마친 사람이 더 많아요", "lower": "목표 행동을 마친 사람이 더 적어요",
+              "no-clear-difference": "차이를 확인하지 못했어요", "broken-split": "두 화면을 본 사람 수가 한쪽으로 치우쳐 결과를 판단하지 않았어요"}
+# 지금 할 일의 이름 → 감시 줄에 쓰는 문장(몇 건 · 무엇). 이름은 growth-loop 스킬의 「감시 줄」 표와 같다.
+DUE = {"홍보할 기능": "아직 홍보하지 않은 기능이 %d건 있어요(%s)",
+       "멈춘 홍보 글": "작성을 시작한 홍보 글 %d건이 아직 검수 요청 전이에요(%s)",
+       "끝낼 홍보 요청": "대시보드에서 받은 홍보 요청 중 마무리할 요청이 %d건 있어요(%s)",
+       "답이 온 개선안": "승인 요청에 답이 온 개선안이 %d건 있어요(%s)",
+       "구현할 개선안": "승인됐지만 아직 구현을 시작하지 않은 개선안이 %d건 있어요(%s)",
+       "효과를 측정할 개선안": "병합이 끝나 효과를 측정할 개선안이 %d건 있어요(%s)"}
 STATE_KO = {"draft": "쓰는 중", "asked": "답을 기다림", "accepted": "승인", "declined": "거절"}
 LIFT, MIN_DAYS = 0.07, 7                                 # 시험 없이 견줄 때 알아보려는 차이 · 최소 날수
 STALE_HOURS = 1                                          # 쓰기 시작하고 이만큼 지나도 글이 올라오지 않으면 다시 알림
@@ -116,7 +123,7 @@ def note(kind, ref, source=None, data=None, cycle=None):
     row = {"v": "loop-ledger/1", "at": iso(time.time()), "cycle": now, "kind": kind, "ref": ref, "source": source, "data": data}
     wrong = contract.check(row)
     if wrong:
-        raise Stop("장부에 적을 수 없는 꼴 — " + " / ".join(wrong))
+        raise Stop("진행 기록을 저장할 수 없는 형식이에요: " + " / ".join(wrong))
     with open(os.path.join(HOME, "ledger.jsonl"), "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
     return row
@@ -185,21 +192,21 @@ def due():
         if (queues.marketing_of(qa, key) or {}).get("status") == queues.QS_SKIPPED:      # PO 가 대시보드에서 「홍보 안 함」을 고른 것
             continue
         if key not in done:
-            add("알릴 것", key, e["title"])
+            add("홍보할 기능", key, e["title"])
         elif not any(r["ref"] == promo_key(key) for r in ledger()) and time.time() - to_epoch(done[key]["at"]) > STALE_HOURS * 3600:
-            add("쓰다 만 글", key, e["title"])
+            add("멈춘 홍보 글", key, e["title"])
     for key in done:                                                   # 「마케팅 · 홍보」 단추로 시킨 글이 게시됐거나 버려졌는데 질문 큐는 아직 열려 있음
         q, end = queues.marketing_of(qa, key), now.get(promo_key(key)) or {}
         if q and q.get("status") in queues.QA_OPEN and end.get("end") and (to_epoch(end["at"]) or 0) >= (to_epoch(q.get("at")) or 0):
-            add("홍보 마무리", key, "%s — %s" % (q["id"], "글이 게시됨. 답을 남긴다" if end["end"] == "merged" else "글을 버림. 못 함으로 끝낸다"))
+            add("끝낼 홍보 요청", key, "%s · %s" % (q["id"], "홍보 글이 게시됐어요. 요청에 처리 결과를 남겨요" if end["end"] == "merged" else "홍보 글을 버렸어요. 요청을 못 함으로 마무리해요"))
     asks = queues.load(queues.ASKS)["items"]
     for p in proposals():
         if p["state"] == "asked" and (asks.get(p["ask"]) or {}).get("answer") not in (None, queues.WAIT):
-            add("답이 온 초안", p["id"], p["title"])
+            add("답이 온 개선안", p["id"], p["title"])
         elif p["state"] == "accepted" and not p["change"]:
-            add("change 로 만들 것", p["id"], p["title"])
+            add("구현할 개선안", p["id"], p["title"])
         elif p["state"] == "accepted" and (now.get(p["change"]) or {}).get("end") == "merged" and time_to_compare(p):
-            add("다시 잴 것", p["id"], p["title"])
+            add("효과를 측정할 개선안", p["id"], p["title"])
     return out
 
 
@@ -218,18 +225,19 @@ def show_due(as_line=False, as_json=False):
         print(json.dumps({"auto": auto_write(), "due": items}, ensure_ascii=False))
     elif as_line and items:
         kinds = list(dict.fromkeys(x["what"] for x in items))
-        text = " · ".join("%s %d건(%s)" % (k, sum(x["what"] == k for x in items), ", ".join(x["ref"] for x in items if x["what"] == k)) for k in kinds)
-        writes = "글 자동 작성 켜짐" if auto_write() else "글 자동 작성 꺼짐 — 사람이 시키면 씀"
-        print("루프: " + text + (" · " + writes if {"알릴 것", "쓰다 만 글"} & set(kinds) else ""))
+        said = [DUE[k] % (sum(x["what"] == k for x in items), ", ".join(x["ref"] for x in items if x["what"] == k)) for k in kinds]
+        if {"홍보할 기능", "멈춘 홍보 글"} & set(kinds):
+            said.append("홍보 글 자동 작성은 켜져 있어요" if auto_write() else "홍보 글 자동 작성은 꺼져 있어 요청할 때만 초안을 써요")
+        print("루프: " + ". ".join(said) + ".")
     elif not as_line:
-        print("\n".join("%s · %s · %s" % (x["what"], x["ref"], x["title"]) for x in items) if items else "루프가 이어서 할 일은 없어요.")
+        print("\n".join("%s · %s · %s" % (x["what"], x["ref"], x["title"]) for x in items) if items else "지금 진행할 실습 작업은 없어요.")
 
 
 # ---------------------------------------------------------------- ① 병합 → 알릴 글
 def after_merge(key, skip=False):
     p, e = project(short=key.partition("/")[0]), board().get(key) or {}
     if not p or not p["promote"]:
-        raise Stop("%s 는 알릴 글을 쓰는 저장소의 change 가 아니에요" % key)
+        raise Stop("%s 는 홍보 대상 제품의 저장소에 속한 change 가 아니에요" % key)
     if e.get("end") != "merged":
         raise Stop("%s 는 아직 병합되지 않았어요" % key)
     first, ref = not lines("merged", key), promo_key(key)
@@ -237,17 +245,17 @@ def after_merge(key, skip=False):
         note("merged", key)
     if skip:
         if any(r["ref"] == ref for r in ledger()):
-            raise Stop("이미 글을 올렸거나 정한 기능이에요: " + ref)
+            raise Stop("이미 홍보 글을 올렸거나 홍보 여부를 정한 기능이에요: " + ref)
         note("promo-declined", ref)
-        print("알리지 않기로 적었어요: " + key)
+        print("홍보하지 않기로 기록했어요: " + key)
         return
     name = key.partition("/")[2]
-    print("알릴 기능: %s (%s)" % (e.get("title") or name, key) if first else "이미 시작한 기능이에요: %s" % key)
-    print("  올릴 change  %s" % ref)
-    print("  글을 쓸 곳   %s" % folder(project(id=company()["loop"]["site"])))
-    print("  근거를 적을 곳  promo/%s.json" % name)
+    print("홍보할 기능: %s (%s)" % (e.get("title") or name, key) if first else "이미 홍보 글 작성을 시작한 기능이에요: %s" % key)
+    print("  홍보 글을 올릴 change  %s" % ref)
+    print("  홈페이지 홍보 글을 작성할 폴더   %s" % folder(project(id=company()["loop"]["site"])))
+    print("  홍보 근거를 적을 파일  promo/%s.json" % name)
     for d in sorted(glob.glob(os.path.join(folder(p), "openspec", "changes", "archive", "*-" + name))):
-        print("  읽을 것      %s" % d)
+        print("  기능 구현 내용을 확인할 폴더      %s" % d)
 
 
 # ---------------------------------------------------------------- ② 반응 읽기
@@ -255,14 +263,14 @@ def growth(*args):
     """반응 모으기 도구를 부른다 → 그 도구가 낸 JSON."""
     node = shutil.which("node")
     if not node:
-        raise Stop("Node 가 필요해요 — 학습용 회사를 켤 때 쓴 것과 같은 Node 예요")
+        raise Stop("학습용 회사를 켤 때 쓴 Node 가 필요해요")
     r = subprocess.run([node, GROWTH] + [str(a) for a in args], capture_output=True, encoding="utf-8", errors="replace", timeout=300)
     try:
         if not r.returncode:
             return json.loads(r.stdout)
     except ValueError:
         pass
-    raise Stop("반응 모으기 도구(%s)가 답하지 못했어요 — %s" % (args[0], (r.stderr or r.stdout).strip()[-400:]))
+    raise Stop("방문 기록 수집 도구의 %s 실행 결과를 받지 못했어요. %s" % (args[0], (r.stderr or r.stdout).strip()[-400:]))
 
 
 def report_path(rid, full=False):
@@ -278,7 +286,7 @@ def get_report(app, source, since=None):
     r = growth("report", "--app", app, "--source", source, "--full", *(["--since", since] if since else []))
     wrong = contract.check(r)
     if wrong or r["app"] != app or r["source"] != source:
-        raise Stop("보고서의 꼴이 약속과 달라요 — " + (" / ".join(wrong[:3]) or "%s · %s 의 것이 아님" % (app, source)))
+        raise Stop("보고서가 정해진 형식이나 요청한 분석 대상과 맞지 않아요: " + (" / ".join(wrong[:3]) or "요청한 제품 %s · 기록 종류 %s 와 일치하지 않아요" % (app, source)))
     at = dt.datetime.strptime(r["id"][2:15], "%Y%m%dT%H%M")
     while os.path.exists(report_path(r["id"])):
         at += dt.timedelta(minutes=1)
@@ -316,16 +324,16 @@ def settle(r):
         elif started[0]["data"] != promise:
             r["experiments"].remove(e)
             r["findings"] = [f for f in r["findings"] if f not in found]
-            said.append("「%s」 시험은 시작한 뒤에 약속이 바뀌어 읽지 않았어요. growth.plan.json 에서 새 이름으로 다시 시작하세요." % e["label"])
+            said.append("두 화면의 효과를 비교하는 「%s」 시험은 시작 후 조건이 바뀌어 분석에서 제외했어요. growth.plan.json 에서 새 이름으로 다시 시작해 주세요." % e["label"])
             continue
         if decided:
             d = decided[0]["data"]
             then = report(d["report"]) or {"experiments": [], "findings": []}
             e.update(next((x for x in then["experiments"] if x["id"] == ref), {}))
             for f in found:
-                old = next((x for x in then["findings"] if x["kind"] == "experiment" and x["ref"] == ref), {"text": "처음 정한 결과예요."})
+                old = next((x for x in then["findings"] if x["kind"] == "experiment" and x["ref"] == ref), {"text": "처음 확정한 시험 결과예요."})
                 f.update({k: v for k, v in old.items() if k != "id"}, verdict=d["verdict"], numbers=d["numbers"], need=None)
-            said.append("「%s」 시험은 이미 정했어요(%s). 그때의 결과를 그대로 보여요." % (e["label"], decided[0]["at"][:10]))
+            said.append("두 화면의 효과를 비교하는 「%s」 시험은 결과를 이미 확정했어요(%s). 당시 결과를 그대로 보여 줘요." % (e["label"], decided[0]["at"][:10]))
     return said
 
 
@@ -342,8 +350,8 @@ def read(app, source):
         print("  %s %s%s" % (f["id"], f["text"], "".join(" " + c for c in f["caution"])))
     for x in said:
         print("  ! " + x)
-    print("보고서     %s" % report_path(r["id"]))
-    print("다음 초안  %s" % proposal_path(next_id()))
+    print("사용자 반응 분석 보고서     %s" % report_path(r["id"]))
+    print("다음 개선안을 작성할 파일  %s" % proposal_path(next_id()))
     return r
 
 
@@ -360,7 +368,7 @@ def proposals():
 def proposal(pid):
     p = load_json(proposal_path(pid), None) if re.fullmatch(r"P-\d{4}-\d{2}", pid) else None
     if not isinstance(p, dict) or p.get("id") != pid:
-        raise Stop("초안을 읽지 못했어요: " + (proposal_path(pid) if pid.startswith("P-") else pid + " — 번호는 P-MMDD-NN 이에요"))
+        raise Stop("개선안을 읽지 못했어요: " + (proposal_path(pid) if pid.startswith("P-") else pid + ". 개선안 번호는 P-MMDD-NN 형식이에요"))
     return p
 
 
@@ -394,28 +402,28 @@ def problems(p):
     for rid in dict.fromkeys([e["report"] for e in p["evidence"]] + [p["measure"]["before"]["report"]]):
         r = report(rid)
         if not r:
-            wrong.append("보고서를 찾을 수 없음: " + rid)
+            wrong.append("보고서를 찾을 수 없어요: " + rid)
             continue
         wrong += contract.proposal_problems(dict(p, evidence=[e for e in p["evidence"] if e["report"] == rid]), r)
     before, where = p["measure"]["before"], project(short=p["repo"])
     r = report(before["report"])
     if r and not spot_of(r, p["measure"]["goal"], before):
-        wrong.append("measure.before: 보고서에서 그 지표의 %d명 · %d명을 찾을 수 없음 — 시험의 A, 화면, 온 곳(글은 합쳐서) 가운데 하나의 수를 그대로 적음" % (before["seen"], before["done"]))
+        wrong.append("measure.before: 방문자 %d명 · 목표 행동을 마친 사람 %d명과 일치하는 항목이 보고서에 없어요. 두 화면 비교 시험의 기존 화면(A), 제품 화면, 방문 경로 중 하나의 숫자를 그대로 적어 주세요. 같은 방문 경로의 홍보 글은 합산해요" % (before["seen"], before["done"]))
     if p["request"].startswith(PRACTICE_HEAD) != (p["source"] == "practice"):
-        wrong.append("request: 연습용 기록에서 나왔으면 첫머리가 「%s」이어야 하고, 실제 기록이면 없어야 함" % PRACTICE_HEAD)
+        wrong.append("request: 연습용 기록에 근거한 요청에만 첫머리에 「%s」을 붙여 주세요" % PRACTICE_HEAD)
     if not where:
-        wrong.append("repo: 학습용 회사의 저장소가 아님")
+        wrong.append("repo: 학습용 회사의 저장소가 아니에요")
     elif p["kind"] == "promotion" and (where["id"] != company()["loop"]["site"] or not p["promotion"]):
-        wrong.append("promotion: 홍보 전략은 웹사이트 저장소의 일이고, 누구에게 무엇을 알릴지가 있어야 함")
+        wrong.append("promotion: 웹사이트 저장소를 지정하고 홍보 대상과 내용을 적어 주세요")
     if (p["measure"]["how"] == "experiment") != bool(p["measure"]["experiment"]):
-        wrong.append("measure: 시험으로 잴 때만 시험 이름을 적음")
+        wrong.append("measure: 두 화면을 비교하는 시험으로 효과를 측정할 때만 시험 이름을 적어 주세요")
     return list(dict.fromkeys(wrong))
 
 
 def must_pass(p):
     wrong = problems(p)
     if wrong:
-        raise Stop("%s 는 올릴 수 없어요.\n  - %s" % (p["id"] if isinstance(p.get("id"), str) else "초안", "\n  - ".join(wrong)))
+        raise Stop("%s 승인 요청을 보낼 수 없어요. 다음 내용을 고쳐 주세요.\n  - %s" % (p["id"] if isinstance(p.get("id"), str) else "개선안", "\n  - ".join(wrong)))
 
 
 def facts(p):
@@ -425,41 +433,41 @@ def facts(p):
 
 def ask_body(p):
     m, where = p["measure"], project(short=p["repo"])
-    how = "두 화면을 반씩 나눠 견줘요(시험 이름 %s)." % m["experiment"] if m["how"] == "experiment" else "바꾸기 전과 뒤를 견줘요. 그사이 다른 이유로 달라졌을 수도 있어요."
-    out = ["- 무엇을: 아래 글을 %s의 새 요청으로 만들어요." % where["title"],
+    how = "방문자를 절반씩 나눠 서로 다른 화면을 보여 주고 결과를 비교해요(시험 이름 %s)." % m["experiment"] if m["how"] == "experiment" else "개선 전과 후의 결과를 비교해요. 그사이 다른 이유로 결과가 달라졌을 수도 있어요."
+    out = ["- 무엇을: 아래 개선안을 %s의 새 요청으로 등록해요." % where["title"],
            "- 왜: " + p["why"],
-           "- 영향(어디가 바뀌나): 승인하면 이 글이 그대로 카드가 돼요. 만든 것은 검수에서 다시 봐요. 답하지 않으면 아무 일도 시작하지 않아요.",
-           "- 되돌리는 법: 거절하면 시작하지 않아요. 승인한 뒤에도 카드를 반려하거나 버릴 수 있어요.",
+           "- 영향(어디가 바뀌나): 승인하면 아래 요청 내용 그대로 작업 카드를 만들어요. 구현 결과는 검수할 때 다시 확인해요. 답하지 않으면 작업을 시작하지 않아요.",
+           "- 되돌리는 법: 거절하면 작업을 시작하지 않아요. 승인한 뒤에도 작업 카드를 반려하거나 버릴 수 있어요.",
            "", "**요청**", ""] + ["> " + x for x in p["request"].splitlines()]
     if p["promotion"]:
-        out += ["", "**누구에게** " + p["promotion"]["audience"], "", "**무엇을 알리나** " + p["promotion"]["message"]]
+        out += ["", "**홍보 대상** " + p["promotion"]["audience"], "", "**홍보할 내용** " + p["promotion"]["message"]]
     out += ["", "**근거** (%s · %s)" % (SOURCE_KO[p["source"]], ", ".join(dict.fromkeys(e["report"] for e in p["evidence"]))), ""] + ["- " + x for x in facts(p)]
     out += ["", "**이 기록으로 알 수 없는 것**", ""] + ["- " + x for x in p["unknowns"]]
-    return "\n".join(out + ["", "**다시 잴 방법** " + how, ""])
+    return "\n".join(out + ["", "**개선 효과 측정 방법** " + how, ""])
 
 
 def ask(pid):
     p = proposal(pid)
     must_pass(p)
     if p["state"] != "draft":
-        raise Stop("이미 올린 초안이에요: %s %s" % (pid, p["ask"] or ""))
+        raise Stop("이미 승인을 요청한 개선안이에요: %s %s" % (pid, p["ask"] or ""))
     with tempfile.TemporaryDirectory() as tmp:
         body = os.path.join(tmp, "ask.md")
         with open(body, "w", encoding="utf-8") as f:
             f.write(ask_body(p))
         # 고를 안 · 추천 · 「되돌릴 수 있음」 표시를 붙이지 않는다. 그 표시가 있는 물음만 답 없이 진행되므로, 이것은 사람이 답할 때까지 기다린다.
-        number = ask_tool("new", "--kind", "decide", "--from", "루프", "--body-file", body,
-                          "--title", "다음 할 일 초안%s — %s" % ("(연습용 기록)" if p["source"] == "practice" else "", p["title"]))
+        number = ask_tool("new", "--kind", "decide", "--from", "그로스 해킹 실습", "--body-file", body,
+                          "--title", "개선안 승인 요청%s · %s" % ("(연습용 기록)" if p["source"] == "practice" else "", p["title"]))
     p.update(state="asked", ask=number)
     save_json(proposal_path(pid), p)
     note("proposed", pid, p["source"])
-    print("%s 를 승인 요청 %s 로 올렸어요. 사람이 답할 때까지 기다려요." % (pid, number))
+    print("개선안 %s 의 승인을 요청했어요(승인 요청 %s). 사람이 답할 때까지 기다려요." % (pid, number))
 
 
 def ask_tool(*args):
     r = subprocess.run([sys.executable, os.path.join(BOARD, "tools", "ask.py")] + list(args), capture_output=True, encoding="utf-8", errors="replace", timeout=60)
     if r.returncode:
-        raise Stop("승인 요청을 다루지 못했어요 — " + (r.stderr or r.stdout).strip()[-400:])
+        raise Stop("승인 요청을 처리하지 못했어요: " + (r.stderr or r.stdout).strip()[-400:])
     return r.stdout.strip()
 
 
@@ -467,42 +475,42 @@ def accepted(pid, change=None):
     """승인 요청의 답을 읽는다. 승인이면 초안의 글로 change 를 만들게 하고, 만든 change 를 잇는다."""
     p = proposal(pid)
     if p["state"] not in ("asked", "accepted"):
-        raise Stop("%s 는 사람이 정할 초안이 아니에요(%s)" % (pid, p["state"]))
+        raise Stop("개선안 %s 의 승인 여부를 확인할 수 없어요(현재 상태: %s)" % (pid, p["state"]))
     a = queues.load(queues.ASKS)["items"].get(p["ask"]) or {}
     if p["state"] == "asked":
         if a.get("answer") == queues.CANCELLED:
             save_json(proposal_path(pid), dict(p, state="draft", ask=None))
-            raise Stop("승인 요청 %s 가 취소됐어요. 초안으로 되돌렸어요." % p["ask"])
+            raise Stop("승인 요청 %s 가 취소됐어요. 개선안을 다시 작성 중인 상태로 바꿨어요." % p["ask"])
         if a.get("answer") not in queues.DECISION_KO:
-            raise Stop("아직 답이 없어요(%s). 사람이 정할 때까지 아무것도 시작하지 않아요." % p["ask"])
+            raise Stop("승인 요청 %s 에 아직 답이 없어요. 사람이 승인 여부를 정할 때까지 작업을 시작하지 않아요." % p["ask"])
         if a["answer"] != "승인" or a.get("via") not in ("dashboard", "chat"):
             save_json(proposal_path(pid), dict(p, state="declined"))
             note("declined", pid, p["source"])
-            finish_ask(p, "change 를 만들지 않음")
-            print("%s — 하지 않아요.%s" % (a["answer"], " 남긴 글: %s\n고쳐서 하려면 새 번호로 초안을 다시 쓰세요." % a["answerText"] if a.get("answerText") else ""))
+            finish_ask(p, "change 를 만들지 않았어요")
+            print("승인 요청의 답은 %s 예요. 작업을 시작하지 않아요.%s" % (a["answer"], " 남긴 의견: %s\n수정해서 진행하려면 새 번호로 개선안을 작성해 주세요." % a["answerText"] if a.get("answerText") else ""))
             return
         p["state"] = "accepted"
         save_json(proposal_path(pid), p)
         note("accepted", pid, p["source"])
     if not change:
         if p["change"]:
-            print("이미 이은 change: " + p["change"])
+            print("이미 개선안과 연결된 change: " + p["change"])
             return
         path = os.path.join(HOME, "requests", pid + ".txt")
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8", newline="\n") as f:
             f.write(p["request"] + "\n")
-        print("승인됐어요. 요청 글은 고치지 않고 그대로 씁니다. 해석(proposal 본문)만 써서 아래를 부르세요.\n")
+        print("개선안이 승인됐어요. 요청 원문은 그대로 쓰고, 구현 계획(proposal 본문)을 작성한 뒤 실행해 주세요.\n")
         print("bash .claude/tools/change/new-change.sh --repo %s --name <영문-이름> \\\n  --title %s \\\n  --request-file %s --proposal-file <해석.md> \\\n  --source %s --po-request"
-              % tuple(shlex.quote(x) for x in (folder(project(short=p["repo"])), p["title"], path, "루프 · %s · %s" % (pid, p["evidence"][0]["report"]))))
-        print("\n만든 뒤: python3 change-board/loop/loop.py accepted %s --change %s/<영문-이름>" % (pid, p["repo"]))
+              % tuple(shlex.quote(x) for x in (folder(project(short=p["repo"])), p["title"], path, "사용자 반응 분석 · 개선안 %s · 근거 보고서 %s" % (pid, p["evidence"][0]["report"]))))
+        print("\nchange 를 만든 뒤 개선안과 연결해 주세요: python3 change-board/loop/loop.py accepted %s --change %s/<영문-이름>" % (pid, p["repo"]))
         return
     if not re.fullmatch(re.escape(p["repo"]) + r"/[a-z0-9-]+", change) or p["change"] not in (None, change):
-        raise Stop("이을 수 없는 change 예요: %s%s" % (change, " — 이미 " + p["change"] if p["change"] else " — %s/<이름> 이어야 해요" % p["repo"]))
+        raise Stop("개선안과 연결할 수 없는 change 예요: %s%s" % (change, ". 이미 연결된 change: " + p["change"] if p["change"] else ". %s/<이름> 형식이어야 해요" % p["repo"]))
     if p["change"] != change:
         save_json(proposal_path(pid), dict(p, change=change))
-        finish_ask(p, "change 로 만듦 — " + change)
-    print("이었어요: %s → %s. 병합되면 compare 로 다시 재요." % (pid, change))
+        finish_ask(p, "개선안으로 change 를 만들었어요: " + change)
+    print("개선안과 change 를 연결했어요: %s → %s. 병합되면 compare 로 개선 효과를 측정해요." % (pid, change))
 
 
 def finish_ask(p, result):
@@ -515,21 +523,21 @@ def compare(pid, since=None):
     p = proposal(pid)
     end = board().get(p["change"] or "") or {}
     if p["state"] != "accepted" or end.get("end") != "merged":
-        raise Stop("%s 에서 나온 change 가 아직 병합되지 않았어요" % pid)
+        raise Stop("개선안 %s 로 만든 change 가 아직 병합되지 않았어요" % pid)
     last = (lines("compared", p["change"]) or [None])[-1]
     if last and last["data"]["verdict"] in DECIDED:
-        raise Stop("이미 한 번 정했어요(%s): %s" % (last["at"][:10], VERDICT_KO[last["data"]["verdict"]]))
+        raise Stop("개선 효과를 이미 판단했어요(%s): %s" % (last["at"][:10], VERDICT_KO[last["data"]["verdict"]]))
     m = p["measure"]
     app = project(id=report(m["before"]["report"])["app"])
     d = by_experiment(p, app) if m["how"] == "experiment" else before_after(p, app, since or (day_after(end["at"]) if p["source"] == "real" else None))
     if not last or last["data"] != d:
         note("compared", p["change"], p["source"], d)
-    print("%s — %s" % (p["title"], VERDICT_KO[d["verdict"]]))
-    print("  전 %d명 가운데 %d명 · 후 %d명 가운데 %d명(%s)" % (d["before"]["seen"], d["before"]["done"], d["after"]["seen"], d["after"]["done"], SOURCE_KO[p["source"]]))
+    print("%s · %s" % (p["title"], VERDICT_KO[d["verdict"]]))
+    print("  방문자 중 목표 행동을 마친 사람: 개선 전 %d명 중 %d명 · 개선 후 %d명 중 %d명(%s)" % (d["before"]["seen"], d["before"]["done"], d["after"]["seen"], d["after"]["done"], SOURCE_KO[p["source"]]))
     if d["verdict"] == "unknown":
-        print("  " + ("%d명, %d일이 더 필요해요." % (d["need"]["perVariant"], d["need"]["days"]) if d["need"] else "바꾸기 전의 기록이 적어서 더 기다려도 비교할 수 없어요."))
+        print("  " + ("개선 효과를 판단하려면 방문 기록 %d명분과 관찰 기간 %d일이 더 필요해요." % (d["need"]["perVariant"], d["need"]["days"]) if d["need"] else "개선 전 방문 기록이 부족해서 더 기다려도 개선 효과를 비교할 수 없어요."))
     if d["how"] == "before-after":
-        print("  서로 다른 시기의 결과를 비교해서 계절이나 홍보 같은 다른 이유로 달라졌을 수도 있어요.")
+        print("  서로 다른 시기를 비교한 결과예요. 제품 개선 외에 계절이나 홍보의 영향으로 결과가 달라졌을 수도 있어요.")
 
 
 def day_after(at):
@@ -542,7 +550,7 @@ def by_experiment(p, app):
     r = read(app["id"], p["source"])
     f = next((f for f in r["findings"] if f["kind"] == "experiment" and f["ref"] == p["measure"]["experiment"]), None)
     if not f:
-        raise Stop("「%s」 시험이 보고서에 없어요. growth.plan.json 에 그 이름으로 시작했는지 보세요." % p["measure"]["experiment"])
+        raise Stop("「%s」 시험이 보고서에 없어요. growth.plan.json 에서 해당 이름으로 두 화면을 비교하는 시험을 시작했는지 확인해 주세요." % p["measure"]["experiment"])
     n = f["numbers"]
     return {"proposal": p["id"], "how": "experiment", "verdict": f["verdict"], "numbers": n, "need": f["need"],
             "before": {"report": r["id"], "seen": n["aSeen"], "done": n["aDone"]}, "after": {"report": r["id"], "seen": n["bSeen"], "done": n["bDone"]}}
@@ -553,12 +561,12 @@ def before_after(p, app, since):
     m, before = p["measure"], p["measure"]["before"]
     old = report(before["report"])
     if since and since > today():
-        raise Stop("바꾼 날의 다음 날(%s)부터 재요. 그때 다시 불러 주세요." % since)
+        raise Stop("개선 내용을 적용한 다음 날(%s)부터 효과를 측정해요. 그때 다시 실행해 주세요." % since)
     r = get_report(app["id"], p["source"], since)
     spot = spot_of(old, m["goal"], before)
     seen, done = next(((s, d) for name, s, d in reversed(spots(r, m["goal"])) if name == spot), (0, 0))
     if p["source"] == "practice" and not since and all(r[k] == old[k] for k in ("period", "visitors", "channels")):
-        raise Stop("연습용 기록이 바꾸기 전 그대로예요. 지우고 다시 만든 뒤에 재 주세요(growth.mjs wipe · practice).")
+        raise Stop("연습용 기록이 개선 전과 같아요. 연습용 기록을 지우고 새로 만든 뒤 개선 효과를 측정해 주세요(growth.mjs wipe · practice).")
     settle(r)
     save_report(r)
     same = [e["perVariant"] for e in old["experiments"] if e["goal"] == m["goal"]]
@@ -651,15 +659,15 @@ def page(show=False):
 def status():
     on = registered()
     if not on:
-        print("학습용 회사가 켜져 있지 않아요 — 켜는 법: bash install/setup.sh company")
+        print("학습용 회사가 꺼져 있어요. 켜는 방법 확인: bash install/setup.sh company")
         return
     rows, found = ledger(), lines("reported")
     print("학습용 회사: %s" % " · ".join(sorted(on)))
-    print("글 자동 작성: %s" % ("켜짐" if auto_write() else "꺼짐(사람이 시키면 씀)"))
-    print("바퀴: %d번째 · 장부 %d줄" % (max([r["cycle"] for r in rows] or [1]), len(rows)))
-    print("마지막으로 읽은 결과: %s" % (found[-1]["ref"] if found else "아직 없음"))
+    print("홍보 글 자동 작성: %s" % ("켜짐" if auto_write() else "꺼짐(요청할 때만 작성)"))
+    print("그로스 해킹 실습: %d번째 · 진행 기록 %d줄" % (max([r["cycle"] for r in rows] or [1]), len(rows)))
+    print("최근 사용자 반응 분석 보고서: %s" % (found[-1]["ref"] if found else "아직 없음"))
     for p in proposals():
-        print("  %s %s — %s%s" % (p["id"], STATE_KO[p["state"]], p["title"], "".join(" · " + x for x in (p["ask"], p["change"]) if x)))
+        print("  %s %s · %s%s" % (p["id"], STATE_KO[p["state"]], p["title"], "".join(" · " + x for x in (p["ask"], p["change"]) if x)))
     show_due()
 
 
@@ -698,7 +706,7 @@ def main(argv=None):
                 read(a.app, a.source)
             elif a.cmd == "check":
                 must_pass(proposal(a.id))
-                print("%s — 보고서에 있는 것만 말해요." % a.id)
+                print("개선안 %s: 내용이 보고서의 근거와 맞아 검사를 통과했어요." % a.id)
             elif a.cmd == "ask":
                 ask(a.id)
             elif a.cmd == "accepted":
