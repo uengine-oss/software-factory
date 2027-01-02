@@ -333,7 +333,7 @@ def arrive(browser=True):
             print("  %s/  %s" % (url(up[p["id"]]["port"]), p["title"]))
             code = os.path.join(folder(p), "data", "setup-code.txt")          # 물당번 기업용이 첫 관리자를 정하기 전에만 둔다
             if os.path.isfile(code):
-                print("      첫 관리자의 암호를 직접 정해요. 기본 암호는 없어요. 물어보는 설정 번호는 %s 에 있어요." % code)
+                print("      첫 관리자의 비밀번호를 직접 정해요. 기본 비밀번호는 없어요. 물어보는 설정 번호는 %s 에 있어요." % code)
             if browser:
                 webbrowser.open(url(up[p["id"]]["port"]) + "/")
     if "growth" in up:
