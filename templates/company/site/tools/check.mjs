@@ -123,6 +123,13 @@ export function problems(root) {
   return out
 }
 
+/** 새 글을 쓸 때 알아야 할 것: 종류마다 다음 번호, 가장 새 묶음 소식이 다룬 커밋 */
+export function nextUp(root) {
+  const heads = (section) => names(join(root, section), '.md').map((f) => head(readFileSync(join(root, section, f), 'utf8')).meta ?? {})
+  const round = heads('news').filter((m) => m.covers).sort((a, b) => a.no - b.no).at(-1)
+  return { no: Object.fromEntries(POSTS.map((s) => [s, Math.max(0, ...heads(s).map((m) => Number(m.no) || 0)) + 1])), covers: round?.covers ?? null }
+}
+
 /** 근거로 적은 파일이 그 저장소에 있는지. 보고서 번호는 건너뛴다. */
 export const missingEvidence = (draft, repo) => draft.claims.filter((c) => !REPORT.test(c.from) && !existsSync(join(repo, c.from)))
   .map((c) => `근거 파일이 없음: ${c.from}`)
@@ -136,5 +143,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     out.push(...missingEvidence(JSON.parse(readFileSync(resolve(draft), 'utf8')), resolve(repo)))
   }
   console.log(out.length ? out.join('\n') : '글의 꼴이 모두 맞아요.')
+  const { no, covers } = nextUp(root)
+  console.log(`다음 번호(no): ${Object.entries(no).map(([s, n]) => `${s} ${n}`).join(' · ')}   지난 묶음 소식까지: ${covers ?? '아직 없음'}`)
   process.exit(out.length ? 1 : 0)
 }

@@ -1,11 +1,11 @@
 // 글의 꼴 검사(tools/check.mjs)가 맞는 것은 통과시키고 틀린 것은 잡는지.
 import assert from 'node:assert/strict'
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { missingEvidence, problems } from '../tools/check.mjs'
+import { missingEvidence, nextUp, problems } from '../tools/check.mjs'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const json = (path) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'))
@@ -79,6 +79,15 @@ test('근거로 적은 파일이 그 저장소에 있는지 본다', () => {
   writeFileSync(join(repo, 'growth.plan.json'), '{}')
   assert.deepEqual(missingEvidence({ claims: [{ from: 'growth.plan.json' }, { from: 'g-1-real:F1' }, { from: 'src/none.mjs' }] }, repo), ['근거 파일이 없음: src/none.mjs'])
   rmSync(repo, { recursive: true })
+})
+
+test('다음 번호와 지난 묶음 소식의 커밋을 알려 준다', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'site-next-'))
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  mkdirSync(join(dir, 'news'))
+  assert.deepEqual(nextUp(dir), { no: { blog: 1, news: 1, tutorial: 1 }, covers: null })
+  for (const [no, covers] of [[9, '"1234567"'], [10, '"12e4567"'], [11, null]]) writeFileSync(join(dir, `news/a${no}.md`), post({ no, covers }))
+  assert.deepEqual(nextUp(dir), { no: { blog: 1, news: 12, tutorial: 1 }, covers: '12e4567' })
 })
 
 const RELEASE = { v: 'release/1', version: '1.1.0', date: '2026-12-22', notes: ['내보낼 수 있어요.'], files: [{ os: 'mac', kind: 'installer', name: 'a.dmg', bytes: 1, sha256: '0'.repeat(64), signed: false }] }
