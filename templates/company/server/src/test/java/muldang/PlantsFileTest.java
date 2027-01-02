@@ -54,7 +54,7 @@ class PlantsFileTest extends CompanyTest {
     @Test
     void 물_주기_계획이_없는_화분은_빼고_몇_개를_뺐는지_알린다() throws Exception {
         book.add(manager, "말린 꽃", hall.getId(), "1층", office.getId(), null, null);
-        open(manager, "/plants").andExpect(content().string(containsString("화분 1개는 빠집니다")));
+        open(manager, "/plants").andExpect(content().string(containsString("화분 1개는 파일에 포함되지 않습니다")));
         assertEquals(HEADER + "로비 몬스테라,7,2026-12-28\n", exported());
         api(manager, get("/api/v1/plants/export")).andExpect(header().string("X-Left-Out", "1"));
     }

@@ -60,7 +60,7 @@ class UpgradeTest {
         sql.update("insert into flyway_schema_history (installed_rank, version, description, type, script, checksum, installed_by, execution_time, success)"
             + " values (99, '99', 'future', 'SQL', 'V99__future.sql', 1, 'x', 1, true)");
         String reason = reasonOf(assertThrows(Exception.class, this::start));
-        assertTrue(reason.contains("더 새 버전이 쓰던 것") && reason.contains("99"), reason);
+        assertTrue(reason.contains("더 새 버전의 제품에서 사용했거나") && reason.contains("99"), reason);
     }
 
     @Test

@@ -52,7 +52,7 @@ class ReleaseTest {
 
     @Test
     void 시험을_지나지_못하면_새_버전을_만들지_않는다() throws Exception {
-        assertStopped(release("1.1.0"), "새 버전을 만들지 않았습니다", true);
+        assertStopped(release("1.1.0"), "설치 묶음을 만들지 않았습니다", true);
     }
 
     @Test

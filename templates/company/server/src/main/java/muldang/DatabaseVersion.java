@@ -22,18 +22,18 @@ class DatabaseVersion implements FlywayMigrationStrategy {
                 throw new CannotStart(problem);
             }
         } catch (SQLException e) {
-            throw new CannotStart("데이터베이스에 이어지지 않습니다. 켜져 있는지, 주소와 계정과 비밀번호가 맞는지 확인해 주세요. (" + e.getMessage() + ")");
+            throw new CannotStart("데이터베이스에 연결할 수 없습니다. 데이터베이스가 실행 중인지 확인하고, 연결 주소와 계정, 비밀번호를 확인해 주세요. (" + e.getMessage() + ")");
         }
         try {
             flyway.migrate();
         } catch (FlywayValidateException e) {
-            throw new CannotStart("이 데이터베이스는 더 새 버전이 쓰던 것이거나, 테이블을 손으로 바꾼 것입니다. 더 새 버전으로 켜거나 백업에서 되살려 주세요. ("
+            throw new CannotStart("이 데이터베이스는 더 새 버전의 제품에서 사용했거나 테이블을 직접 변경한 상태입니다. 더 새 버전으로 실행하거나 백업을 복원해 주세요. ("
                 + e.getMessage() + ")");
         }
     }
 
     static String problemOf(String product, int major, String version) {
         return product.equals("PostgreSQL") && major < OLDEST_POSTGRESQL
-            ? "PostgreSQL " + OLDEST_POSTGRESQL + " 이상이 필요합니다. 지금은 " + version + " 입니다." : null;
+            ? "PostgreSQL " + OLDEST_POSTGRESQL + " 이상이 필요합니다. 현재 버전은 " + version + "입니다. PostgreSQL 버전을 올린 뒤 다시 실행해 주세요." : null;
     }
 }

@@ -32,20 +32,20 @@
 
   <section class="two" th:if="${boss}">
     <details class="sheet pad" th:with="noPlace=${#lists.isEmpty(buildings) or #lists.isEmpty(departments)}" th:open="${plants.totalElements == 0}">
-      <summary>화분 더하기</summary>
-      <p class="soft" th:if="${noPlace}">화분을 등록하려면 없는 건물이나 부서를 먼저 만들어 주세요.</p>
+      <summary>화분 등록</summary>
+      <p class="soft" th:if="${noPlace}">화분을 등록하려면 건물과 부서가 필요합니다. 아직 등록하지 않은 건물이나 부서를 먼저 등록해 주세요.</p>
       <form class="tall" th:unless="${noPlace}" th:action="@{/plants}" method="post">
         <label>화분 이름<input name="name" required maxlength="80"></label>
         <th:block th:insert="~{::place}"></th:block>
-        <label>물 주는 간격(일)<input name="everyDays" type="number" min="1" max="365"><small>비워 두면 화분만 더합니다. 물 주기 계획은 나중에 정할 수 있습니다.</small></label>
+        <label>물 주는 주기(일)<input name="everyDays" type="number" min="1" max="365"><small>며칠마다 물을 줄지 입력합니다. 비워 두면 화분만 등록하고, 물 주기 계획은 나중에 정할 수 있습니다.</small></label>
         <label>마지막으로 물 준 날<input name="lastWatered" type="date" th:max="${today}"></label>
-        <button class="go">더하기</button>
+        <button class="go">등록하기</button>
       </form>
     </details>
 
     <details class="sheet pad">
       <summary>파일로 가져오고 내보내기</summary>
-      <p class="soft"><code>plants.csv</code>는 온라인 서비스 「물당번 함께」와 주고받을 수 있는 파일입니다. 부서마다 파일 하나에 물 주기 계획만 담깁니다.</p>
+      <p class="soft">온라인 서비스 「물당번 함께」와 <code>plants.csv</code> 파일로 물 주기 계획을 주고받을 수 있습니다. 파일 하나에는 한 부서의 물 주기 계획만 저장합니다.</p>
       <form class="tall" th:unless="${#lists.isEmpty(buildings) or #lists.isEmpty(departments)}" th:action="@{/plants/import}" method="post" enctype="multipart/form-data">
         <label>파일<input name="file" type="file" accept=".csv,text/csv" required></label>
         <th:block th:fragment="place">
@@ -57,9 +57,9 @@
       </form>
       <p th:if="${canExport}">
         <a class="button" th:href="@{/plants.csv(department=${department})}">plants.csv 내보내기</a>
-        <small th:if="${leftOut > 0}" th:text="'물 주기 계획이 없는 화분 ' + ${leftOut} + '개는 빠집니다.'"></small>
+        <small th:if="${leftOut > 0}" th:text="'물 주기 계획이 없는 화분 ' + ${leftOut} + '개는 파일에 포함되지 않습니다.'"></small>
       </p>
-      <p class="soft" th:unless="${canExport}">내보내려면 위에서 부서 하나를 고른 뒤 「조회하기」를 눌러 주세요.</p>
+      <p class="soft" th:unless="${canExport}">파일을 내보내려면 화면 위쪽에서 부서 하나를 선택한 뒤 「조회하기」를 눌러 주세요.</p>
     </details>
   </section>
 </main>

@@ -23,8 +23,8 @@ public final class PlantsCsv {
 
     public static String write(List<PlantEntry> plants) {
         if (plants.size() > MOST_PLANTS) {
-            throw new Refused("한 파일에는 화분 " + MOST_PLANTS + "개까지 담습니다. 이 부서에는 " + plants.size()
-                + "개가 있어 내보낼 수 없습니다.");
+            throw new Refused("한 파일에는 화분 " + MOST_PLANTS + "개까지 저장할 수 있습니다. 이 부서에는 " + plants.size()
+                + "개가 있어 내보낼 수 없습니다. 부서의 화분 수를 확인해 주세요.");
         }
         StringBuilder text = new StringBuilder(HEADER).append('\n');
         for (PlantEntry plant : plants) {
@@ -41,13 +41,13 @@ public final class PlantsCsv {
             lines.remove(lines.size() - 1);
         }
         if (lines.isEmpty() || !lines.get(0).equals(HEADER)) {
-            throw new Refused("1번째 행: " + HEADER + " 이어야 합니다.");
+            throw new Refused("1번째 행: 첫 행은 " + HEADER + " 로 입력해 주세요.");
         }
         if (lines.size() == 1) {
-            throw new Refused("화분이 하나도 없습니다.");
+            throw new Refused("파일에 화분 정보가 없습니다. 가져올 화분 정보를 입력한 뒤 다시 가져와 주세요.");
         }
         if (lines.size() - 1 > MOST_PLANTS) {
-            throw new Refused("화분은 한 파일에 " + MOST_PLANTS + "개까지입니다.");
+            throw new Refused("파일에 담긴 화분이 너무 많습니다. 한 파일에 " + MOST_PLANTS + "개 이하가 되도록 나누어 가져와 주세요.");
         }
         List<PlantEntry> plants = new ArrayList<>();
         List<String> problems = new ArrayList<>();
@@ -76,7 +76,7 @@ public final class PlantsCsv {
 
     private static PlantEntry entry(List<String> cells) {
         if (cells.size() != COLUMNS) {
-            throw new Refused("값이 " + COLUMNS + "개여야 합니다. 지금은 " + cells.size() + "개입니다.");
+            throw new Refused("열이 " + COLUMNS + "개여야 합니다. 현재는 " + cells.size() + "개입니다. 이 행에 입력한 값과 쉼표를 확인해 주세요.");
         }
         // 숫자가 아니면 0 으로 두어 CarePlan 이 거절하게 한다
         int everyDays = cells.get(1).matches("[0-9]{1,3}") ? Integer.parseInt(cells.get(1)) : 0;
@@ -91,7 +91,7 @@ public final class PlantsCsv {
         } catch (DateTimeParseException e) {
             // 아래에서 알린다
         }
-        throw new Refused("마지막으로 물 준 날은 2027-01-05 처럼 적습니다.");
+        throw new Refused("마지막으로 물 준 날이 올바르지 않습니다. 실제 날짜를 2027-01-05 형식으로 입력해 주세요.");
     }
 
     private static String summary(List<String> problems) {
@@ -117,7 +117,7 @@ public final class PlantsCsv {
                 int end = comma < 0 ? line.length() : comma;
                 cell.append(line, at, end);
                 if (cell.indexOf("\"") >= 0) {
-                    throw new Refused("큰따옴표가 든 이름은 큰따옴표로 감싸야 합니다.");
+                    throw new Refused("큰따옴표가 포함된 화분 이름의 형식이 올바르지 않습니다. 이름 전체를 큰따옴표로 감싸 주세요.");
                 }
                 at = end;
             }
@@ -134,7 +134,7 @@ public final class PlantsCsv {
         while (true) {
             int quote = line.indexOf('"', at);
             if (quote < 0) {
-                throw new Refused("큰따옴표가 닫히지 않았습니다. 이름에는 줄바꿈을 넣을 수 없습니다.");
+                throw new Refused("화분 이름을 감싼 큰따옴표가 닫히지 않았습니다. 이름 끝에 닫는 큰따옴표를 넣어 주세요. 이름에는 줄바꿈을 넣을 수 없습니다.");
             }
             cell.append(line, at, quote);
             at = quote + 1;
@@ -144,7 +144,7 @@ public final class PlantsCsv {
             } else if (at == line.length() || line.charAt(at) == ',') {
                 return at;
             } else {
-                throw new Refused("닫는 큰따옴표 뒤에 다른 글자가 있습니다.");
+                throw new Refused("닫는 큰따옴표 뒤에 다른 글자가 있습니다. 이름은 큰따옴표 안에 입력하고, 다음 열과는 쉼표로 구분해 주세요.");
             }
         }
     }

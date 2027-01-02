@@ -35,28 +35,28 @@ public class Release {
         try {
             release(args);
         } catch (Stop e) {
-            System.err.println("멈춤: " + e.getMessage());
+            System.err.println("오류: " + e.getMessage());
             System.exit(1);
         }
     }
 
     private static void release(String[] args) throws Exception {
         if (args.length != 1 || !args[0].matches("[1-9]\\d{0,2}\\.\\d{1,3}\\.\\d{1,3}")) {
-            throw new Stop("버전 번호를 1.2.0 처럼 적어 주세요. 예: java tools/Release.java 1.2.0");
+            throw new Stop("버전 번호가 없거나 형식이 올바르지 않습니다. 1.2.0 형식으로 입력해 주세요. 예: java tools/Release.java 1.2.0");
         }
         String version = args[0];
         if (!Files.exists(Path.of("pom.xml")) || !Files.exists(Path.of("CHANGELOG.md"))) {
-            throw new Stop("pom.xml 이 있는 폴더에서 불러 주세요.");
+            throw new Stop("실행에 필요한 파일을 찾을 수 없습니다. pom.xml 이 있는 폴더에서 실행해 주세요.");
         }
         Path dist = Path.of("dist", version);
         if (Files.exists(dist)) {
-            throw new Stop(dist + " 가 이미 있습니다. 다른 번호를 쓰거나 그 폴더를 직접 지워 주세요.");
+            throw new Stop(dist + " 폴더가 이미 있습니다. 다른 버전 번호를 사용하거나 해당 폴더를 직접 삭제해 주세요.");
         }
         List<String> notes = notes(version);
 
-        System.out.println("시험하고 설치 묶음을 만듭니다.");
+        System.out.println("프로그램을 시험한 뒤 설치 묶음을 만듭니다.");
         if (run(maven("-q", "-B", "-Pbundle", "-Dmuldang.version=" + version, "clean", "package")) != 0) {
-            throw new Stop("시험이나 빌드가 실패했습니다. 새 버전을 만들지 않았습니다.");
+            throw new Stop("시험 또는 빌드에 실패했습니다. 새 버전의 설치 묶음을 만들지 않았습니다. 위의 오류 내용을 확인해 주세요.");
         }
         Path made = Files.createDirectories(Path.of("target", "release"));
         List<Path> files = new ArrayList<>();
@@ -69,10 +69,10 @@ public class Release {
         Files.createDirectories(dist.getParent());
         Files.move(made, dist);
 
-        System.out.println("만들었습니다: " + dist);
+        System.out.println("설치 묶음을 만들었습니다. 저장 위치: " + dist);
         files.forEach(file -> System.out.println("  " + file.getFileName()));
         System.out.println("  release.json");
-        System.out.println("아무 데도 올리지 않았습니다. 공개는 사람이 직접 합니다.");
+        System.out.println("설치 묶음을 외부에 업로드하지 않았습니다. 공개하려면 담당자가 직접 업로드해야 합니다.");
     }
 
     /** CHANGELOG.md 에서 「## 버전 번호」 아래의 「- 」 줄을 모은다. */
@@ -87,10 +87,10 @@ public class Release {
             }
         }
         if (notes.isEmpty()) {
-            throw new Stop("CHANGELOG.md 에 「## " + version + "」 절을 더하고 바뀐 점을 「- 」 로 적어 주세요.");
+            throw new Stop("CHANGELOG.md 에 해당 버전의 변경 내용이 없습니다. 「## " + version + "」 제목을 추가하고, 그 아래에 각 변경 내용을 「- 」 로 시작하는 줄에 입력해 주세요.");
         }
         if (notes.size() > 20 || notes.stream().anyMatch(note -> note.length() > 200)) {
-            throw new Stop("바뀐 점은 20줄까지, 한 줄은 200자까지입니다.");
+            throw new Stop("변경 내용이 너무 깁니다. 전체 내용을 20줄 이내로, 각 줄은 200자 이내로 줄여 주세요.");
         }
         return notes;
     }

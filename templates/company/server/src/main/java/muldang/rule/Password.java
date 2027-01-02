@@ -14,13 +14,13 @@ public final class Password {
 
     public static String checked(String password, String loginId) {
         if (password == null || password.length() < SHORTEST) {
-            throw new Refused("비밀번호는 " + SHORTEST + "자 이상이어야 합니다.");
+            throw new Refused("비밀번호가 너무 짧습니다. " + SHORTEST + "자 이상으로 입력해 주세요.");
         }
         if (password.getBytes(StandardCharsets.UTF_8).length > MOST_BYTES) {
             throw new Refused("비밀번호가 너무 깁니다. 영문은 72자, 한글은 24자 이내로 줄여 주세요.");
         }
         if (password.toLowerCase(Locale.ROOT).contains(loginId.toLowerCase(Locale.ROOT))) {
-            throw new Refused("비밀번호에 아이디가 들어 있습니다. 아이디를 빼고 정해 주세요.");
+            throw new Refused("비밀번호에 아이디가 포함되어 있습니다. 아이디가 포함되지 않은 비밀번호를 입력해 주세요.");
         }
         if (password.chars().distinct().count() < 4) {
             throw new Refused("같은 글자만 반복한 비밀번호는 쓸 수 없습니다. 서로 다른 글자를 섞어 주세요.");

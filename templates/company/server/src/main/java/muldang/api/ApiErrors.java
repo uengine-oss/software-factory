@@ -34,6 +34,6 @@ class ApiErrors extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler({OptimisticLockingFailureException.class, DataIntegrityViolationException.class})
     ProblemDetail changedMeanwhile(Exception e) {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "그사이 다른 사람이 먼저 바꿨습니다.");
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "다른 사람이 먼저 내용을 변경하여 요청한 내용을 저장하지 못했습니다. 최신 내용을 조회한 뒤 다시 요청해 주세요.");
     }
 }

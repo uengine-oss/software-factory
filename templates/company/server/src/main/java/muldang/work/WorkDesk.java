@@ -98,11 +98,11 @@ public class WorkDesk {
             .filter(p -> p.id() == planId).findFirst().orElseThrow(NotVisible::new);
         by.mustManage(line.departmentId());
         if (line.openWorkId() != null) {
-            throw new Refused("이미 지시한 작업이 있습니다. (작업 " + line.openWorkId() + ")");
+            throw new Refused("이미 지시한 작업이 있어 새로 지시할 수 없습니다. 기존 작업을 확인해 주세요. (작업 " + line.openWorkId() + ")");
         }
         Member worker = workerId == null ? plan.getWorker() : members.findById(workerId).orElse(null);
         if (worker == null || !worker.isActive()) {
-            throw new Refused("「" + line.plant() + "」의 담당자를 골라 주세요.");
+            throw new Refused("「" + line.plant() + "」의 작업을 지시할 수 없습니다. 작업을 맡을 담당자를 선택해 주세요.");
         }
         WorkOrder order = WorkOrder.issue(by, line.departmentId(), worker.actor(), dueOn, today());
         Work work = works.save(new Work(plan, worker, by.id(), order));

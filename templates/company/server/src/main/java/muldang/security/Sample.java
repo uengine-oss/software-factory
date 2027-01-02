@@ -36,7 +36,7 @@ public class Sample implements SmartInitializingSingleton {
     public void afterSingletonsInstantiated() {
         try (Connection connection = database.getConnection()) {
             if (!connection.getMetaData().getDatabaseProductName().equals("H2")) {
-                throw new CannotStart("learn 프로필은 배울 때만 씁니다. PostgreSQL 에는 연습용 자료를 넣지 않습니다.");
+                throw new CannotStart("learn 프로필은 연습용입니다. PostgreSQL 에는 연습용 자료를 넣지 않습니다. H2 데이터베이스를 사용하는 연습 환경에서 실행해 주세요.");
             }
             JdbcTemplate sql = new JdbcTemplate(database);
             if (sql.queryForObject("select count(*) from members", Long.class) == 0) {

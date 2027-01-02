@@ -44,10 +44,10 @@ class WorkFlowTest extends CompanyTest {
     @Test
     void 되돌리면_담당자에게_이유가_보이고_날짜는_그대로다() throws Exception {
         long id = reported();
-        press(manager, "/work/" + id + "/send-back", "reason", "").andExpect(flash().attribute("problem", "이유를 적어 주세요."));
+        press(manager, "/work/" + id + "/send-back", "reason", "").andExpect(flash().attribute("problem", "작업을 되돌리거나 취소하는 이유를 입력해 주세요."));
         press(manager, "/work/" + id + "/send-back", "reason", "흙이 말라 있음").andExpect(flash().attributeExists("done"));
         open(worker, "/work/" + id).andExpect(content().string(containsString("흙이 말라 있음")))
-            .andExpect(content().string(containsString("보고하기")));
+            .andExpect(content().string(containsString("완료 보고</button>")));
         assertEquals(TODAY.minusDays(7), lastDone());
     }
 

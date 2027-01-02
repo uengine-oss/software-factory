@@ -39,7 +39,7 @@ class PageErrors {
 
     @ExceptionHandler({OptimisticLockingFailureException.class, DataIntegrityViolationException.class})
     String changedMeanwhile(Exception e, HttpServletRequest request, RedirectAttributes flash) {
-        return back(request, flash, "그사이 다른 사람이 먼저 바꿔 입력한 내용이 저장되지 않았습니다. 화면에 보이는 현재 내용을 확인해 주세요.");
+        return back(request, flash, "다른 사람이 먼저 내용을 변경하여 입력한 내용을 저장하지 못했습니다. 화면의 현재 내용을 확인한 뒤 다시 입력해 주세요.");
     }
 
     @ExceptionHandler

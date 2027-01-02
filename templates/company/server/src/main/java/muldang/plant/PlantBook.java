@@ -76,18 +76,18 @@ public class PlantBook {
         if (waterEveryDays != null) {
             plans.save(new Plan(plant, new CarePlan(CareKind.WATER, waterEveryDays, past(lastWatered)), null));
         }
-        audit.write(by, "화분 추가", plant.getName(),
-            where(plant) + (waterEveryDays == null ? "" : " · 물 " + waterEveryDays + "일마다"));
+        audit.write(by, "화분 등록", plant.getName(),
+            where(plant) + (waterEveryDays == null ? "" : " · 물 주기 " + waterEveryDays + "일마다"));
         return plant;
     }
 
     public void retire(Actor by, long id) {
         Plant plant = managed(by, id);
         if (plans.ofPlant(id).stream().anyMatch(p -> p.openWorkId() != null)) {
-            throw new Refused("진행 중인 작업이 있습니다. 먼저 끝내거나 취소해 주세요.");
+            throw new Refused("진행 중인 작업이 있어 화분을 목록에서 뺄 수 없습니다. 해당 작업은 완료 보고 후 승인을 받거나 취소해야 합니다.");
         }
         plant.retire();
-        audit.write(by, "화분 치움", plant.getName(), where(plant));
+        audit.write(by, "화분 목록 제외", plant.getName(), where(plant));
     }
 
     /** 그 종류의 계획이 있으면 고치고 없으면 더한다. */
@@ -95,7 +95,7 @@ public class PlantBook {
         Plant plant = managed(by, plantId);
         Member worker = workerId == null ? null : members.findById(workerId)
             .filter(m -> m.isActive() && m.actor().belongsTo(plant.getDepartment().getId()))
-            .orElseThrow(() -> new Refused("그 부서 사람만 담당으로 정할 수 있습니다."));
+            .orElseThrow(() -> new Refused("선택한 사용자를 기본 담당자로 지정할 수 없습니다. 해당 부서에서 로그인이 허용된 사용자를 선택해 주세요."));
         Plan plan = plans.findByPlantIdAndKind(plantId, kind).orElse(null);
         if (plan == null) {
             plans.save(new Plan(plant, new CarePlan(kind, everyDays, null), worker));
@@ -103,8 +103,8 @@ public class PlantBook {
             plan.change(new CarePlan(kind, everyDays, plan.rule().lastDone()));
             plan.assign(worker);
         }
-        audit.write(by, "관리 계획 정함", plant.getName(),
-            kind.title() + " " + everyDays + "일마다 · 담당 " + (worker == null ? "없음" : worker.getName()));
+        audit.write(by, "관리 계획 저장", plant.getName(),
+            kind.title() + " " + everyDays + "일마다 · 기본 담당자 " + (worker == null ? "정하지 않음" : worker.getName()));
     }
 
     // ---- plants.csv ----
@@ -130,13 +130,13 @@ public class PlantBook {
     public Export exportCsv(Actor by, Long department) {
         Long scope = by.scope(department);
         if (scope == null) {
-            throw new Refused("내보낼 부서를 골라 주세요. 부서 하나가 한 파일입니다.");
+            throw new Refused("부서를 선택하지 않아 화분 목록을 내보낼 수 없습니다. 파일 하나에는 한 부서의 물 주기 계획만 저장합니다. 내보낼 부서를 선택해 주세요.");
         }
         by.mustManage(scope);
         List<PlantEntry> entries = plans.waterPlansOf(scope).stream()
             .map(p -> new PlantEntry(p.plant(), p.everyDays(), p.lastDone())).toList();
         Export export = new Export(PlantsCsv.write(entries), withoutWater(by, scope));
-        audit.write(by, "화분 내보내기", owner(scope).getName(), entries.size() + "개 · 뺀 것 " + export.leftOut() + "개");
+        audit.write(by, "화분 내보내기", owner(scope).getName(), entries.size() + "개 · 제외한 화분 " + export.leftOut() + "개");
         return export;
     }
 
@@ -159,7 +159,7 @@ public class PlantBook {
 
     private LocalDate past(LocalDate day) {
         if (day != null && day.isAfter(LocalDate.now(clock))) {
-            throw new Refused("마지막으로 물 준 날은 오늘이거나 지난날이어야 합니다.");
+            throw new Refused("마지막으로 물 준 날에 미래 날짜를 입력할 수 없습니다. 오늘 또는 이전 날짜를 입력해 주세요.");
         }
         return day;
     }

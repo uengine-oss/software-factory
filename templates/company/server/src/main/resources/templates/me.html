@@ -1,20 +1,20 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('내 정보', 'me', ~{::main})}">
 <main id="main">
-  <p><a class="button" th:href="@{/me/password}">비밀번호 바꾸기</a></p>
+  <p><a class="button" th:href="@{/me/password}">비밀번호 변경</a></p>
   <section>
     <div class="head"><h2>API 키</h2><a th:href="@{/api/docs}">API 설명서</a></div>
-    <p class="soft">API 키를 가진 프로그램은 나와 같은 일을 할 수 있습니다. 90일이 지나면 사용할 수 없습니다.</p>
-    <p class="say done" th:if="${newKey}">이 화면을 떠나면 API 키를 다시 볼 수 없습니다. 지금 복사해 안전한 곳에 보관해 주세요.<br><code th:text="${newKey}">키</code></p>
+    <p class="soft">API 키로 사용 권한을 확인한 다른 프로그램은 물당번 기업용의 기능을 내 계정과 같은 권한으로 사용할 수 있습니다. 키는 만든 뒤 90일이 지나면 사용할 수 없습니다.</p>
+    <p class="say done" th:if="${newKey}">API 키는 이 화면에서만 확인할 수 있습니다. 화면을 떠나기 전에 복사해 안전한 곳에 보관해 주세요.<br><code th:text="${newKey}">키</code></p>
     <div class="sheet">
       <table th:unless="${#lists.isEmpty(tokens)}">
-        <thead><tr><th>사용할 프로그램 이름</th><th>만든 날</th><th>끝나는 날</th><th>지우기</th></tr></thead>
+        <thead><tr><th>사용할 프로그램 이름</th><th>만든 날</th><th>사용 기한</th><th>삭제</th></tr></thead>
         <tbody>
         <tr th:each="t : ${tokens}">
           <td data-label="사용할 프로그램 이름" th:text="${t.name}">이름</td>
           <td data-label="만든 날" th:text="${t.createdOn}">날</td>
-          <td data-label="끝나는 날" th:text="${t.expiresOn}" th:classappend="${t.expiresOn.isBefore(today)} ? 'late'">날</td>
-          <td data-label="지우기"><form th:action="@{/me/tokens/{id}/delete(id=${t.id})}" method="post"><button th:aria-label="${t.name} + ' 키 지우기'">지우기</button></form></td>
+          <td data-label="사용 기한" th:text="${t.expiresOn}" th:classappend="${t.expiresOn.isBefore(today)} ? 'late'">날</td>
+          <td data-label="삭제"><form th:action="@{/me/tokens/{id}/delete(id=${t.id})}" method="post"><button th:aria-label="${t.name} + ' API 키 삭제'">삭제</button></form></td>
         </tr>
         </tbody>
       </table>

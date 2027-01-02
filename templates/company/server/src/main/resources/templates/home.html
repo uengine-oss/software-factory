@@ -2,17 +2,17 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('현황판', 'home', ~{::main})}">
 <main id="main" th:with="boss=${me.role.name() != 'WORKER'}">
   <ul class="tiles">
-    <li><a th:href="@{/work}"><span th:text="${boss} ? '진행 중인 작업' : '내가 할 일'">진행 중</span><b th:text="${open}">0</b></a></li>
-    <li th:classappend="${late > 0} ? 'alarm'"><a th:href="@{/work(state='late')}"><span>기한 지난 작업</span><b th:text="${late}">0</b></a></li>
+    <li><a th:href="@{/work}"><span th:text="${boss} ? '진행 중인 작업' : '내 작업'">진행 중</span><b th:text="${open}">0</b></a></li>
+    <li th:classappend="${late > 0} ? 'alarm'"><a th:href="@{/work(state='late')}"><span>기한이 지난 작업</span><b th:text="${late}">0</b></a></li>
     <li th:if="${boss}"><a th:href="@{/approvals}"><span>승인 대기</span><b th:text="${waiting}">0</b></a></li>
-    <li th:if="${boss}"><a href="#to-issue"><span>지시할 일</span><b th:text="${#lists.size(toIssue)}">0</b></a></li>
+    <li th:if="${boss}"><a href="#to-issue"><span>지시할 작업</span><b th:text="${#lists.size(toIssue)}">0</b></a></li>
     <li th:unless="${boss}"><a th:href="@{/work(state='RETURNED')}"><span>되돌아온 작업</span><b th:text="${returned}">0</b></a></li>
   </ul>
 
   <section th:if="${boss}" id="to-issue">
     <div class="head">
-      <h2>오늘까지 지시할 일</h2>
-      <form th:action="@{/work/issue-due}" method="post" th:unless="${#lists.isEmpty(toIssue)}"><button>담당자가 정해진 일 모두 지시하기</button></form>
+      <h2>오늘까지 지시할 작업</h2>
+      <form th:action="@{/work/issue-due}" method="post" th:unless="${#lists.isEmpty(toIssue)}"><button>담당자가 정해진 작업 모두 지시하기</button></form>
     </div>
     <div class="sheet">
       <table th:unless="${#lists.isEmpty(toIssue)}">
@@ -37,13 +37,13 @@
         </tr>
         </tbody>
       </table>
-      <p class="none" th:if="${#lists.isEmpty(toIssue)}">지시를 기다리는 일이 없습니다.</p>
-      <p class="more" th:if="${#lists.size(toIssue) > shown}" th:text="'이 밖에 ' + ${#lists.size(toIssue) - shown} + '건이 더 있습니다. 현재 보이는 일을 지시하면 다음 일이 보입니다.'"></p>
+      <p class="none" th:if="${#lists.isEmpty(toIssue)}">오늘까지 지시할 작업이 없습니다.</p>
+      <p class="more" th:if="${#lists.size(toIssue) > shown}" th:text="'지시할 작업이 ' + ${#lists.size(toIssue) - shown} + '건 더 있습니다. 현재 표시된 작업을 지시하면 나머지 작업이 차례로 표시됩니다.'"></p>
     </div>
   </section>
 
   <section>
-    <div class="head"><h2 th:text="${boss} ? '기한이 가까운 작업' : '내가 할 일'">작업</h2><a th:href="@{/work}">모두 보기</a></div>
+    <div class="head"><h2 th:text="${boss} ? '기한이 가까운 작업' : '내 작업'">작업</h2><a th:href="@{/work}">모두 보기</a></div>
     <div th:replace="~{parts :: works(${works})}"></div>
   </section>
 
@@ -51,14 +51,14 @@
     <div class="head"><h2>부서별 작업 현황</h2></div>
     <div class="sheet">
       <table>
-        <thead><tr><th>부서</th><th class="n">진행 중</th><th class="n">기한 지남</th><th class="n">승인 대기</th><th class="n">지시할 일</th></tr></thead>
+        <thead><tr><th>부서</th><th class="n">진행 중</th><th class="n">기한 지남</th><th class="n">승인 대기</th><th class="n">지시할 작업</th></tr></thead>
         <tbody>
         <tr th:each="d : ${departments}">
           <td data-label="부서"><a th:href="@{/work(department=${d.id})}" th:text="${d.name}">부서</a></td>
           <td class="n" data-label="진행 중" th:text="${d.open}">0</td>
           <td class="n" data-label="기한 지남" th:classappend="${d.late > 0} ? 'late'" th:text="${d.late}">0</td>
           <td class="n" data-label="승인 대기" th:text="${d.waiting}">0</td>
-          <td class="n" data-label="지시할 일" th:text="${d.toIssue}">0</td>
+          <td class="n" data-label="지시할 작업" th:text="${d.toIssue}">0</td>
         </tr>
         </tbody>
       </table>

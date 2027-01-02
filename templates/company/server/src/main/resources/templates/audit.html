@@ -2,8 +2,8 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('감사 기록', 'audit', ~{::main})}">
 <main id="main">
   <form class="filter" th:action="@{/audit}" method="get">
-    <label>언제부터<input type="date" name="from" required th:value="${from}"></label>
-    <label>언제까지<input type="date" name="to" required th:value="${to}"></label>
+    <label>시작일<input type="date" name="from" required th:value="${from}"></label>
+    <label>종료일<input type="date" name="to" required th:value="${to}"></label>
     <label>검색어<input type="search" name="q" th:value="${q}" maxlength="60"></label>
     <button>조회하기</button>
     <span class="total" th:text="${entries.totalElements} + '건'">0건</span>

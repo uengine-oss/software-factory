@@ -33,7 +33,7 @@ class Logins implements UserDetailsService {
     @Transactional(readOnly = true)
     public UserDetails loadUserByUsername(String loginId) {
         return members.findByLoginId(loginId).map(m -> new LoginMember(m, m.isLocked(clock.instant())))
-            .orElseThrow(() -> new UsernameNotFoundException("없는 아이디"));
+            .orElseThrow(() -> new UsernameNotFoundException("등록되지 않은 아이디"));
     }
 
     @EventListener
@@ -43,7 +43,7 @@ class Logins implements UserDetailsService {
         members.countFailedLogin(loginId);
         if (members.lockIfTooMany(loginId, MOST_FAILURES, clock.instant().plus(LOCKED_FOR)) > 0) {
             members.findByLoginId(loginId).ifPresent(m ->
-                audit.write(m.actor(), "로그인 잠김", loginId, "비밀번호를 " + MOST_FAILURES + "번 틀림"));
+                audit.write(m.actor(), "로그인 잠금", loginId, "비밀번호를 " + MOST_FAILURES + "번 잘못 입력"));
         }
     }
 

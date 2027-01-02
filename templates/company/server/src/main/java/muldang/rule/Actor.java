@@ -39,7 +39,7 @@ public record Actor(long id, String name, Role role, Long departmentId) {
     public void mustManage(Long department) {
         mustSee(department);
         if (!manages(department)) {
-            throw new NotAllowed("관리 책임자만 할 수 있습니다.");
+            throw new NotAllowed("관리자 또는 해당 부서의 관리 책임자만 처리할 수 있습니다. 관리자나 관리 책임자에게 요청해 주세요.");
         }
     }
 

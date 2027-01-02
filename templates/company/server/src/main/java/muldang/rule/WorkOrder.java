@@ -13,10 +13,10 @@ public record WorkOrder(long departmentId, long workerId, LocalDate issuedOn, Lo
     public static WorkOrder issue(Actor by, long departmentId, Actor worker, LocalDate dueOn, LocalDate today) {
         by.mustManage(departmentId);
         if (!worker.belongsTo(departmentId)) {
-            throw new Refused("그 부서 사람에게만 지시할 수 있습니다.");
+            throw new Refused("다른 부서의 사용자에게는 작업을 지시할 수 없습니다. 해당 부서의 담당자를 선택해 주세요.");
         }
         if (dueOn.isBefore(today) || dueOn.isAfter(today.plusYears(1))) {
-            throw new Refused("기한은 오늘부터 1년 안이어야 합니다.");
+            throw new Refused("작업 기한이 허용 범위를 벗어났습니다. 오늘부터 1년 이내의 날짜를 선택해 주세요.");
         }
         return new WorkOrder(departmentId, worker.id(), today, dueOn, WorkStatus.ISSUED, null, "", null, "");
     }
@@ -29,13 +29,13 @@ public record WorkOrder(long departmentId, long workerId, LocalDate issuedOn, Lo
     public WorkOrder report(Actor by, LocalDate day, String words, LocalDate today) {
         mustSee(by);
         if (by.id() != workerId) {
-            throw new NotAllowed("맡은 사람만 완료를 보고할 수 있습니다.");
+            throw new NotAllowed("해당 작업의 담당자만 완료를 보고할 수 있습니다. 작업의 담당자를 확인해 주세요.");
         }
         if (!status.waitsForWorker()) {
-            throw new Refused("지금은 「" + status.title() + "」 상태라 보고할 수 없습니다. 작업 상태를 확인해 주세요.");
+            throw new Refused("지금은 「" + status.title() + "」 상태여서 완료를 보고할 수 없습니다. 작업 상태를 확인해 주세요.");
         }
         if (day.isAfter(today) || day.isBefore(issuedOn)) {
-            throw new Refused("완료한 날은 지시한 날(" + issuedOn + ")부터 오늘 사이여야 합니다.");
+            throw new Refused("완료한 날이 허용 범위를 벗어났습니다. 지시한 날(" + issuedOn + ")부터 오늘 사이의 날짜를 입력해 주세요.");
         }
         return changed(WorkStatus.REPORTED, day, limited(words), by.id(), "");
     }
@@ -54,7 +54,7 @@ public record WorkOrder(long departmentId, long workerId, LocalDate issuedOn, Lo
         mustSee(by);
         by.mustManage(departmentId);
         if (!status.isOpen()) {
-            throw new Refused("지금은 「" + status.title() + "」 상태라 취소할 수 없습니다. 작업 상태를 확인해 주세요.");
+            throw new Refused("지금은 「" + status.title() + "」 상태여서 작업을 취소할 수 없습니다. 작업 상태를 확인해 주세요.");
         }
         return changed(WorkStatus.CANCELLED, doneOn, note, reportedBy, needed(why));
     }
@@ -68,10 +68,10 @@ public record WorkOrder(long departmentId, long workerId, LocalDate issuedOn, Lo
         mustSee(by);
         by.mustManage(departmentId);
         if (status != WorkStatus.REPORTED) {
-            throw new Refused("승인 대기인 작업이 아닙니다. 지금은 「" + status.title() + "」 상태입니다.");
+            throw new Refused("승인 대기인 작업이 아닙니다. 지금은 「" + status.title() + "」 상태입니다. 작업 상태를 확인해 주세요.");
         }
         if (reportedBy != null && reportedBy == by.id()) {
-            throw new NotAllowed("내가 보고한 작업은 다른 관리 책임자나 관리자가 승인합니다.");
+            throw new NotAllowed("직접 보고한 작업은 승인할 수 없습니다. 다른 관리 책임자나 관리자에게 승인을 요청해 주세요.");
         }
     }
 
@@ -87,7 +87,7 @@ public record WorkOrder(long departmentId, long workerId, LocalDate issuedOn, Lo
 
     private static String needed(String why) {
         if (why == null || why.isBlank()) {
-            throw new Refused("이유를 적어 주세요.");
+            throw new Refused("작업을 되돌리거나 취소하는 이유를 입력해 주세요.");
         }
         return limited(why);
     }
@@ -95,7 +95,7 @@ public record WorkOrder(long departmentId, long workerId, LocalDate issuedOn, Lo
     private static String limited(String words) {
         String text = words == null ? "" : words.strip();
         if (text.length() > LONGEST_NOTE) {
-            throw new Refused(LONGEST_NOTE + "자까지 적을 수 있습니다.");
+            throw new Refused(LONGEST_NOTE + "자를 초과했습니다. 입력한 내용을 줄여 주세요.");
         }
         return text;
     }

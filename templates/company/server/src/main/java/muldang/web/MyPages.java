@@ -35,11 +35,11 @@ class MyPages {
     }
 
     record FirstAdmin(
-        @NotBlank(message = "설정 번호를 적어 주세요.") String code,
-        @NotNull(message = "아이디를 적어 주세요.")
-        @Pattern(regexp = "[a-z0-9._-]{3,40}", message = "아이디는 영문 소문자 · 숫자 · . _ - 로 3~40자입니다.") String loginId,
-        @NotBlank(message = "이름을 적어 주세요.") @Size(max = 40, message = "이름은 40자까지입니다.") String name,
-        @NotNull(message = "비밀번호를 적어 주세요.") String password,
+        @NotBlank(message = "설정 번호를 입력해 주세요.") String code,
+        @NotNull(message = "아이디를 입력해 주세요.")
+        @Pattern(regexp = "[a-z0-9._-]{3,40}", message = "아이디 형식이 올바르지 않습니다. 영문 소문자, 숫자, . _ - 를 사용해 3~40자로 입력해 주세요.") String loginId,
+        @NotBlank(message = "이름을 입력해 주세요.") @Size(max = 40, message = "이름이 너무 깁니다. 40자 이내로 줄여 주세요.") String name,
+        @NotNull(message = "비밀번호를 입력해 주세요.") String password,
         String again) {
     }
 
@@ -57,7 +57,7 @@ class MyPages {
     String createAdmin(@Valid FirstAdmin admin, RedirectAttributes flash) throws IOException {
         same(admin.password(), admin.again());
         setup.createAdmin(admin.code(), admin.loginId(), admin.name(), admin.password());
-        flash.addFlashAttribute("done", "첫 관리자를 만들었습니다. 로그인해 주세요.");
+        flash.addFlashAttribute("done", "첫 관리자를 등록했습니다. 로그인해 주세요.");
         return "redirect:/login";
     }
 
@@ -99,7 +99,7 @@ class MyPages {
     @PostMapping("/me/tokens/{id}/delete")
     String deleteToken(@Me Actor me, @PathVariable long id, RedirectAttributes flash) {
         tokens.delete(me, id);
-        flash.addFlashAttribute("done", "API 키를 지웠습니다. 이 키를 쓰던 프로그램은 이제 이 키로 물당번을 사용할 수 없습니다.");
+        flash.addFlashAttribute("done", "API 키를 삭제했습니다. 이 API 키를 사용하던 프로그램은 더 이상 이 키로 물당번 기업용을 사용할 수 없습니다.");
         return "redirect:/me";
     }
 

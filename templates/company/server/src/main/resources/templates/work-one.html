@@ -6,7 +6,7 @@
       <h2><a th:href="@{/plants/{id}(id=${work.plantId})}" th:text="${work.plant}">화분</a> <span th:text="${work.kind.title()}">물 주기</span></h2>
       <dl class="facts">
         <div><dt>상태</dt><dd><span th:replace="~{parts :: state(${work.status})}"></span> <span class="late" th:if="${work.late(today)}">기한 지남</span></dd></div>
-        <div><dt>있는 곳</dt><dd th:text="${work.building} + ' ' + ${work.floor}">본관</dd></div>
+        <div><dt>위치</dt><dd th:text="${work.building} + ' ' + ${work.floor}">본관</dd></div>
         <div><dt>부서</dt><dd th:text="${work.department}">부서</dd></div>
         <div><dt>담당자</dt><dd th:text="${work.worker}">이름</dd></div>
         <div><dt>지시한 날</dt><dd th:text="${work.issuedOn}">날</dd></div>
@@ -23,14 +23,14 @@
         <h2>완료 보고</h2>
         <label>완료한 날<input type="date" name="doneOn" required th:value="${today}" th:min="${work.issuedOn}" th:max="${today}"></label>
         <label>메모(선택)<textarea name="note" maxlength="500" rows="3"></textarea></label>
-        <button class="go">보고하기</button>
+        <button class="go">완료 보고</button>
       </form>
 
       <div class="sheet pad" th:if="${manages and work.status.name() == 'REPORTED'}">
         <h2>승인</h2>
-        <p class="soft" th:if="${mine}">내가 보고한 작업은 다른 관리 책임자나 관리자가 승인합니다.</p>
+        <p class="soft" th:if="${mine}">직접 보고한 작업은 다른 관리 책임자나 관리자가 승인해야 합니다.</p>
         <th:block th:unless="${mine}">
-          <form th:action="@{/work/{id}/approve(id=${work.id})}" method="post"><button class="go">승인하기</button></form>
+          <form th:action="@{/work/{id}/approve(id=${work.id})}" method="post"><button class="go">승인</button></form>
           <form class="tall" th:action="@{/work/{id}/send-back(id=${work.id})}" method="post">
             <label>되돌리는 이유<textarea name="reason" required maxlength="500" rows="2"></textarea></label>
             <button>되돌리기</button>
@@ -42,7 +42,7 @@
         <summary>작업 취소</summary>
         <form class="tall" th:action="@{/work/{id}/cancel(id=${work.id})}" method="post">
           <label>취소하는 이유<textarea name="reason" required maxlength="500" rows="2"></textarea></label>
-          <button class="danger">취소하기</button>
+          <button class="danger">작업 취소</button>
         </form>
       </details>
     </div>

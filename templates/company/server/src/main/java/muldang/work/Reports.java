@@ -42,13 +42,13 @@ public class Reports {
             sheet.row(line.id(), line.department(), line.building(), line.floor(), line.plant(), line.kind().title(), line.worker(),
                 line.issuedOn(), line.dueOn(), line.status().title(), line.doneOn(), line.note());
         }
-        audit.write(by, "현황 내보내기", from + " ~ " + to, lines.size() + "건");
+        audit.write(by, "작업 목록 내보내기", from + " ~ " + to, lines.size() + "건");
         return sheet.toString();
     }
 
     private static void mustRead(Actor by) {
         if (by.role() == Role.WORKER) {
-            throw new NotAllowed("관리 책임자만 볼 수 있습니다.");
+            throw new NotAllowed("관리자 또는 관리 책임자만 기간별 현황을 조회할 수 있습니다. 관리자나 관리 책임자에게 요청해 주세요.");
         }
     }
 }

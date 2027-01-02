@@ -5,7 +5,7 @@
     <label>상태
       <select name="state">
         <option value="open" th:selected="${state == 'open'}">진행 중인 작업</option>
-        <option value="late" th:selected="${state == 'late'}">기한 지난 작업</option>
+        <option value="late" th:selected="${state == 'late'}">기한이 지난 작업</option>
         <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.title()}" th:selected="${s.name() == state}"></option>
         <option value="all" th:selected="${state == 'all'}">모두</option>
       </select>

@@ -43,13 +43,13 @@ class PlantPages {
     }
 
     /** 화분이 놓인 곳과 맡은 부서. 더하기와 가져오기가 함께 쓴다. */
-    record Place(@NotNull(message = "건물을 골라 주세요.") Long building,
-                 @NotBlank(message = "층을 적어 주세요.") @Size(max = 20, message = "층은 20자까지입니다.") String floor,
-                 @NotNull(message = "부서를 골라 주세요.") Long department) {
+    record Place(@NotNull(message = "건물을 선택해 주세요.") Long building,
+                 @NotBlank(message = "층을 입력해 주세요.") @Size(max = 20, message = "층에 입력한 내용이 너무 깁니다. 20자 이내로 줄여 주세요.") String floor,
+                 @NotNull(message = "부서를 선택해 주세요.") Long department) {
     }
 
-    record NewPlant(@NotBlank(message = "화분 이름을 적어 주세요.") String name,
-                    @Min(value = 1, message = "주기는 1일부터입니다.") @Max(value = 365, message = "주기는 365일까지입니다.") Integer everyDays,
+    record NewPlant(@NotBlank(message = "화분 이름을 입력해 주세요.") String name,
+                    @Min(value = 1, message = "물 주는 주기가 너무 짧습니다. 물을 주는 간격을 1일 이상으로 입력해 주세요.") @Max(value = 365, message = "물 주는 주기가 너무 깁니다. 물을 주는 간격을 365일 이하로 입력해 주세요.") Integer everyDays,
                     LocalDate lastWatered) {
     }
 
@@ -70,7 +70,7 @@ class PlantPages {
     @PostMapping("/plants")
     String add(@Me Actor me, @Valid NewPlant plant, @Valid Place place, RedirectAttributes flash) {
         Plant added = book.add(me, plant.name(), place.building(), place.floor(), place.department(), plant.everyDays(), plant.lastWatered());
-        flash.addFlashAttribute("done", "「" + added.getName() + "」 화분을 더했습니다.");
+        flash.addFlashAttribute("done", "「" + added.getName() + "」 화분을 등록했습니다.");
         return "redirect:/plants/" + added.getId();
     }
 
@@ -90,7 +90,7 @@ class PlantPages {
     String setPlan(@Me Actor me, @PathVariable long id, @RequestParam CareKind kind, @RequestParam int everyDays,
                    @RequestParam(required = false) Long worker, RedirectAttributes flash) {
         book.setPlan(me, id, kind, everyDays, worker);
-        flash.addFlashAttribute("done", kind.title() + " 계획을 정했습니다.");
+        flash.addFlashAttribute("done", kind.title() + " 계획을 저장했습니다.");
         return "redirect:/plants/" + id;
     }
 
@@ -104,7 +104,7 @@ class PlantPages {
     @PostMapping("/plants/import")
     String importCsv(@Me Actor me, @RequestParam MultipartFile file, @Valid Place place, RedirectAttributes flash) throws IOException {
         if (file.getSize() > LARGEST_FILE) {
-            throw new Refused("화분 목록으로 보기에는 파일이 너무 큽니다.");
+            throw new Refused("파일이 너무 큽니다. 가져올 화분 목록 파일이 맞는지 확인하고 파일 크기를 줄여 다시 가져와 주세요.");
         }
         int count = book.importCsv(me, file.getBytes(), place.building(), place.floor(), place.department());
         flash.addFlashAttribute("done", "화분 " + count + "개를 가져왔습니다.");

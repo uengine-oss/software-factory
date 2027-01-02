@@ -4,15 +4,15 @@
   <section>
     <div class="head"><h2>건물</h2></div>
     <div class="sheet"><ul class="names">
-      <li th:each="b : ${buildings}"><form class="inline" th:action="@{/org/buildings/{id}(id=${b.id})}" method="post"><input name="name" required maxlength="40" th:value="${b.name}" th:aria-label="${b.name} + ' 이름'"><button>바꾸기</button></form></li>
-      <li><form class="inline" th:action="@{/org/buildings}" method="post"><input name="name" required maxlength="40" placeholder="새 건물" aria-label="새 건물 이름"><button class="go">더하기</button></form></li>
+      <li th:each="b : ${buildings}"><form class="inline" th:action="@{/org/buildings/{id}(id=${b.id})}" method="post"><input name="name" required maxlength="40" th:value="${b.name}" th:aria-label="${b.name} + ' 이름'"><button>변경하기</button></form></li>
+      <li><form class="inline" th:action="@{/org/buildings}" method="post"><input name="name" required maxlength="40" placeholder="새 건물 이름" aria-label="새 건물 이름"><button class="go">등록하기</button></form></li>
     </ul></div>
   </section>
   <section>
     <div class="head"><h2>부서</h2></div>
     <div class="sheet"><ul class="names">
-      <li th:each="d : ${departments}"><form class="inline" th:action="@{/org/departments/{id}(id=${d.id})}" method="post"><input name="name" required maxlength="40" th:value="${d.name}" th:aria-label="${d.name} + ' 이름'"><button>바꾸기</button></form></li>
-      <li><form class="inline" th:action="@{/org/departments}" method="post"><input name="name" required maxlength="40" placeholder="새 부서" aria-label="새 부서 이름"><button class="go">더하기</button></form></li>
+      <li th:each="d : ${departments}"><form class="inline" th:action="@{/org/departments/{id}(id=${d.id})}" method="post"><input name="name" required maxlength="40" th:value="${d.name}" th:aria-label="${d.name} + ' 이름'"><button>변경하기</button></form></li>
+      <li><form class="inline" th:action="@{/org/departments}" method="post"><input name="name" required maxlength="40" placeholder="새 부서 이름" aria-label="새 부서 이름"><button class="go">등록하기</button></form></li>
     </ul></div>
   </section>
 </main>

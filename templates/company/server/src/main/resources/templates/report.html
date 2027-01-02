@@ -2,13 +2,13 @@
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('기간별 현황', 'report', ~{::main})}">
 <main id="main">
   <form class="filter" th:action="@{/report}" method="get">
-    <label>언제부터<input type="date" name="from" required th:value="${report.from}"></label>
-    <label>언제까지<input type="date" name="to" required th:value="${report.to}"></label>
+    <label>시작일<input type="date" name="from" required th:value="${report.from}"></label>
+    <label>종료일<input type="date" name="to" required th:value="${report.to}"></label>
     <label th:replace="~{parts :: department(${department})}"></label>
     <button>조회하기</button>
     <a class="button" th:href="@{/report.csv(from=${report.from},to=${report.to},department=${department})}">작업 목록 내보내기(CSV)</a>
   </form>
-  <p class="soft">선택한 기간에 기한이 있는 작업을 셉니다. 취소한 작업은 빠집니다.</p>
+  <p class="soft">선택한 기간에 기한이 있는 작업을 집계하며, 취소한 작업은 제외합니다. 작업 목록은 CSV 파일로 내보낼 수 있습니다.</p>
   <div class="sheet">
     <table th:if="${report.total.all > 0}">
       <thead><tr><th>부서</th><th class="n">작업</th><th class="n">승인</th><th class="n">승인 대기</th><th class="n">기한 지남</th><th class="n">기한 내 완료</th></tr></thead>

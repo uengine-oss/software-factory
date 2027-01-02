@@ -47,14 +47,14 @@ public class Organization {
     public Department addDepartment(Actor by, String name) {
         by.mustBeAdmin();
         Department department = departments.save(new Department(newName(name, departments.existsByName(name.strip()))));
-        audit.write(by, "부서 추가", department.getName(), "");
+        audit.write(by, "부서 등록", department.getName(), "");
         return department;
     }
 
     public Building addBuilding(Actor by, String name) {
         by.mustBeAdmin();
         Building building = buildings.save(new Building(newName(name, buildings.existsByName(name.strip()))));
-        audit.write(by, "건물 추가", building.getName(), "");
+        audit.write(by, "건물 등록", building.getName(), "");
         return building;
     }
 
@@ -63,7 +63,7 @@ public class Organization {
         Department department = departments.findById(id).orElseThrow(NotVisible::new);
         String before = department.getName();
         department.rename(newName(name, !before.equals(name.strip()) && departments.existsByName(name.strip())));
-        audit.write(by, "부서 이름 바꿈", department.getName(), before + " → " + department.getName());
+        audit.write(by, "부서 이름 변경", department.getName(), before + " → " + department.getName());
     }
 
     public void renameBuilding(Actor by, long id, String name) {
@@ -71,12 +71,12 @@ public class Organization {
         Building building = buildings.findById(id).orElseThrow(NotVisible::new);
         String before = building.getName();
         building.rename(newName(name, !before.equals(name.strip()) && buildings.existsByName(name.strip())));
-        audit.write(by, "건물 이름 바꿈", building.getName(), before + " → " + building.getName());
+        audit.write(by, "건물 이름 변경", building.getName(), before + " → " + building.getName());
     }
 
     private static String newName(String name, boolean taken) {
         if (taken) {
-            throw new Refused("「" + name.strip() + "」 이름은 이미 있습니다.");
+            throw new Refused("「" + name.strip() + "」 이름은 이미 사용 중입니다. 다른 이름을 입력해 주세요.");
         }
         return name.strip();
     }
@@ -99,11 +99,11 @@ public class Organization {
     public Member addMember(Actor by, String loginId, String name, Role role, Long departmentId, String firstPassword) {
         by.mustBeAdmin();
         if (members.findByLoginId(loginId).isPresent()) {
-            throw new Refused("「" + loginId + "」 아이디는 이미 쓰고 있습니다.");
+            throw new Refused("「" + loginId + "」 아이디는 이미 사용 중입니다. 다른 아이디를 입력해 주세요.");
         }
         String hash = passwords.encode(Password.checked(firstPassword, loginId));
         Member member = members.save(new Member(loginId, name.strip(), hash, true, role, departmentFor(role, departmentId)));
-        audit.write(by, "사용자 추가", loginId, placeOf(member));
+        audit.write(by, "사용자 등록", loginId, placeOf(member));
         return member;
     }
 
@@ -112,27 +112,27 @@ public class Organization {
         Member member = members.findById(id).orElseThrow(NotVisible::new);
         if (member.getRole() == Role.ADMIN && member.isActive() && (role != Role.ADMIN || !active)
             && members.countByRoleAndActiveTrue(Role.ADMIN) == 1) {
-            throw new Refused("관리자가 한 명도 남지 않아 바꿀 수 없습니다. 다른 관리자를 먼저 정해 주세요.");
+            throw new Refused("관리자가 한 명도 남지 않아 변경할 수 없습니다. 다른 관리자를 먼저 정해 주세요.");
         }
         Department next = departmentFor(role, departmentId);
         boolean leaves = !active || !member.actor().belongsTo(next == null ? null : next.getId());
         if (leaves) {
             long open = work.openWorkOf(id);
             if (open > 0) {
-                throw new Refused("진행 중인 작업이 " + open + "건 있어 부서를 바꾸거나 로그인 허용을 해제할 수 없습니다. 먼저 작업을 완료하거나 취소해야 합니다.");
+                throw new Refused("진행 중인 작업이 " + open + "건 있어 부서를 변경하거나 로그인 허용을 해제할 수 없습니다. 해당 작업은 완료 보고 후 승인을 받거나 취소해야 합니다.");
             }
             work.forget(id);
         }
         String before = placeOf(member);
         member.place(role, next, active);
-        audit.write(by, "사용자 권한 바꿈", member.getLoginId(), before + " → " + placeOf(member));
+        audit.write(by, "사용자 권한 변경", member.getLoginId(), before + " → " + placeOf(member));
     }
 
     public void resetPassword(Actor by, long id, String firstPassword) {
         by.mustBeAdmin();
         Member member = members.findById(id).orElseThrow(NotVisible::new);
         member.changePassword(passwords.encode(Password.checked(firstPassword, member.getLoginId())), true);
-        audit.write(by, "비밀번호 다시 정함", member.getLoginId(), "");
+        audit.write(by, "비밀번호 변경", member.getLoginId(), "");
     }
 
     public void changeOwnPassword(Actor by, String now, String next) {
@@ -141,10 +141,10 @@ public class Organization {
             throw new Refused("현재 비밀번호가 맞지 않습니다. 다시 확인해 주세요.");
         }
         if (now.equals(next)) {
-            throw new Refused("지금과 다른 비밀번호로 정해 주세요.");
+            throw new Refused("현재 비밀번호와 같아 변경할 수 없습니다. 다른 비밀번호를 입력해 주세요.");
         }
         member.changePassword(passwords.encode(Password.checked(next, member.getLoginId())), false);
-        audit.write(by, "자기 비밀번호 바꿈", member.getLoginId(), "");
+        audit.write(by, "본인 비밀번호 변경", member.getLoginId(), "");
     }
 
     private Department departmentFor(Role role, Long id) {
@@ -152,7 +152,7 @@ public class Organization {
             return null;
         }
         if (id == null) {
-            throw new Refused("관리 책임자와 담당자는 부서를 골라야 합니다.");
+            throw new Refused("관리 책임자와 담당자는 부서가 필요합니다. 소속 부서를 선택해 주세요.");
         }
         return departments.findById(id).orElseThrow(NotVisible::new);
     }

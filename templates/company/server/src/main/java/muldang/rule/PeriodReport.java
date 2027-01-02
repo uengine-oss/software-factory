@@ -18,10 +18,10 @@ public record PeriodReport(LocalDate from, LocalDate to, List<Line> lines, Line 
 
     public static void checkPeriod(LocalDate from, LocalDate to) {
         if (from.isAfter(to)) {
-            throw new Refused("시작하는 날이 끝나는 날보다 늦습니다.");
+            throw new Refused("시작일이 종료일보다 늦습니다. 시작일과 종료일을 확인해 주세요.");
         }
         if (from.plusYears(1).isBefore(to)) {
-            throw new Refused("한 번에 1년까지 볼 수 있습니다.");
+            throw new Refused("조회 기간이 너무 깁니다. 시작일부터 종료일까지 1년 이내로 선택해 주세요.");
         }
     }
 

@@ -45,21 +45,21 @@ public class ApiTokens {
 
     public String create(Actor by, String name) {
         if (tokens.findByMemberIdOrderById(by.id()).size() >= MOST) {
-            throw new Refused("API 키는 " + MOST + "개까지 만들 수 있습니다. 쓰지 않는 키를 지워 주세요.");
+            throw new Refused("API 키는 " + MOST + "개까지 만들 수 있습니다. 사용하지 않는 API 키를 삭제해 주세요.");
         }
         byte[] secret = new byte[32];
         random.nextBytes(secret);
         String key = "muldang_" + Base64.getUrlEncoder().withoutPadding().encodeToString(secret);
         LocalDate today = LocalDate.now(clock);
         tokens.save(new ApiToken(members.getReferenceById(by.id()), name.strip(), hash(key), today, today.plusDays(LASTS_DAYS)));
-        audit.write(by, "API 키 만듦", name.strip(), LASTS_DAYS + "일 동안 씀");
+        audit.write(by, "API 키 생성", name.strip(), LASTS_DAYS + "일 동안 사용 가능");
         return key;
     }
 
     public void delete(Actor by, long id) {
         ApiToken token = tokens.findByIdAndMemberId(id, by.id()).orElseThrow(NotVisible::new);
         tokens.delete(token);
-        audit.write(by, "API 키 지움", token.getName(), "");
+        audit.write(by, "API 키 삭제", token.getName(), "");
     }
 
     @Transactional(readOnly = true)

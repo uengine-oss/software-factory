@@ -56,18 +56,18 @@ public class FirstSetup {
         if (isNeeded()) {
             code = PrivateFile.randomWords();
             PrivateFile.write(file, code);
-            log.warn("첫 관리자를 만들어 주세요. 브라우저로 열어 설정 번호를 적습니다. 번호는 {} 에 있습니다.", file.toAbsolutePath().normalize());
+            log.warn("첫 관리자를 만들어 주세요. 브라우저에서 물당번 기업용을 열고 설정 번호를 입력해 주세요. 설정 번호는 {} 파일에 있습니다.", file.toAbsolutePath().normalize());
         }
     }
 
     @Transactional
     public void createAdmin(String typedCode, String loginId, String name, String password) throws IOException {
         if (!isNeeded() || code == null || !same(typedCode.strip().toUpperCase(Locale.ROOT), code)) {
-            throw new Refused("설정 번호가 맞지 않습니다. 서버의 " + file.getFileName() + " 에서 확인해 주세요.");
+            throw new Refused("설정 번호가 맞지 않습니다. 서버의 " + file.getFileName() + " 파일에서 설정 번호를 확인해 주세요.");
         }
         String hash = passwords.encode(Password.checked(password, loginId));
         Member admin = members.saveAndFlush(new Member(loginId, name.strip(), hash, false, Role.ADMIN, null));
-        audit.write(admin.actor(), "첫 관리자 만듦", loginId, "");
+        audit.write(admin.actor(), "첫 관리자 등록", loginId, "");
         Files.deleteIfExists(file);
     }
 

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('승인 대기', 'approvals', ~{::main})}">
 <main id="main">
-  <p class="soft">승인하면 「마지막으로 한 날」이 보고한 날로 바뀌고, 관리 주기에 따라 다음에 할 날짜가 정해집니다.</p>
+  <p class="soft">완료 보고를 승인하면 「마지막으로 한 날」이 보고된 완료 날짜로 바뀌고, 관리 주기에 따라 다음 작업일이 정해집니다.</p>
   <div class="sheet">
     <table th:unless="${works.empty}">
       <thead><tr><th>작업</th><th>화분</th><th>할 일</th><th>담당자</th><th>완료한 날</th><th>메모</th><th>승인</th></tr></thead>
@@ -12,7 +12,7 @@
           <small th:text="${w.building} + ' ' + ${w.floor} + ' · ' + ${w.department}">어디</small></td>
         <td data-label="할 일" th:text="${w.kind.title()}">물 주기</td>
         <td data-label="담당자" th:text="${w.worker}">이름</td>
-        <td data-label="완료한 날"><span th:text="${w.doneOn}">날</span><small class="late" th:if="${w.doneOn.isAfter(w.dueOn)}">기한 지나 완료</small></td>
+        <td data-label="완료한 날"><span th:text="${w.doneOn}">날</span><small class="late" th:if="${w.doneOn.isAfter(w.dueOn)}">기한 이후 완료</small></td>
         <td data-label="메모" th:text="${#strings.isEmpty(w.note)} ? '없음' : ${w.note}">말</td>
         <td data-label="승인">
           <th:block th:unless="${w.workerId == me.id}">
@@ -21,7 +21,7 @@
               <a class="button" th:href="@{/work/{id}(id=${w.id})}" th:aria-label="'작업 ' + ${w.id} + ' 되돌리기'">되돌리기</a>
             </div>
           </th:block>
-          <span class="soft" th:if="${w.workerId == me.id}">내 보고는 승인 불가</span>
+          <span class="soft" th:if="${w.workerId == me.id}">직접 보고한 작업은 승인할 수 없습니다.</span>
         </td>
       </tr>
       </tbody>

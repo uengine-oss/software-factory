@@ -55,7 +55,7 @@ class AttackTest extends CompanyTest {
             mvc.perform(formLogin().user("worker").password("틀린 비밀번호")).andExpect(redirectedUrl("/login?wrong"));
         }
         mvc.perform(formLogin().user("worker").password(PASSWORD)).andExpect(redirectedUrl("/login?wrong")).andExpect(unauthenticated());
-        assertEquals(1, sql.queryForObject("select count(*) from audit_log where action = '로그인 잠김'", Long.class));
+        assertEquals(1, sql.queryForObject("select count(*) from audit_log where action = '로그인 잠금'", Long.class));
         wait(Duration.ofMinutes(16));
         mvc.perform(formLogin().user("worker").password(PASSWORD)).andExpect(authenticated());
     }

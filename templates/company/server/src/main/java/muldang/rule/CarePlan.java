@@ -8,7 +8,7 @@ public record CarePlan(CareKind kind, int everyDays, LocalDate lastDone) {
 
     public CarePlan {
         if (everyDays < 1 || everyDays > LONGEST_DAYS) {
-            throw new Refused("주기는 1일부터 " + LONGEST_DAYS + "일까지입니다.");
+            throw new Refused("주기가 올바르지 않습니다. 작업 간격을 1일부터 " + LONGEST_DAYS + "일까지로 입력해 주세요.");
         }
     }
 

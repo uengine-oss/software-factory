@@ -77,7 +77,7 @@ class WorkPages {
     String report(@Me Actor me, @PathVariable long id, @RequestParam LocalDate doneOn, @RequestParam(defaultValue = "") String note,
                   RedirectAttributes flash) {
         desk.report(me, id, doneOn, note);
-        flash.addFlashAttribute("done", "완료를 보고했습니다. 관리 책임자가 승인하면 작업이 끝납니다.");
+        flash.addFlashAttribute("done", "작업 완료를 보고했습니다. 관리 책임자가 승인하면 작업이 완료됩니다.");
         return "redirect:/work/" + id;
     }
 
