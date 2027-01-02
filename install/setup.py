@@ -227,7 +227,7 @@ LATER = [
     ("진행 훅", "Claude 가 작업하는 동안 진행 상황과 테스트 결과를 카드에 바로 보여 줘요.", PYC + " change-board/collector/progress_install.py --help 를 보고 켜요.", "구현 중 카드의 진행 막대가 움직여요.", None, "change-board/docs/CONTRACT.md"),
     ("회사 값 채우기", "영상 · 배포 스킬이 쓰는 회사 이름과 주소를 채워요. 비워 두면 그 스킬만 쓸 수 없어요.", "install/checklist.md 를 보고 필요한 항목만 채워요.", "bash install/doctor.sh --quick 의 「자리표시자」", None, "install/checklist.md"),
     ("학습용 회사", "지어낸 회사의 제품 셋(회사 서버에 설치하는 기업용 · 온라인 서비스 · 웹사이트)을 받아, 만든 기능을 알리고 반응을 읽어 다음 할 일을 정하는 데까지 배워요. Node 20.19 이상이 필요하고, 기업용까지 만들려면 Java 17 이상(JDK)도 필요해요.",
-     "Claude 에게 「학습용 회사 켜 줘」 또는 %s company on → %s company open · 끄기는 %s company off" % (SETUP, SETUP, SETUP), SETUP + " company", "company", "templates/company/README.md"),
+     "Claude 에게 「학습용 회사 켜 줘」 또는 %s company on → %s company open · 끄기는 %s company off" % (SETUP, SETUP, SETUP), SETUP + " company", "company", "docs/tutorial/15-company-loop.md"),
 ]
 
 

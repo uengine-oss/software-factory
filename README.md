@@ -116,6 +116,7 @@ bash install/setup.sh company off      # 멈추고 보드에서 뺌. 폴더는 �
 Node 20.19 이상이 필요하다. 기업용까지 만들려면 Java 17 이상(JDK)도 필요하고, 없으면 나머지 둘만 만든다.
 기능이 병합되면 공장이 알릴 것이 있다고 말한다. 동의한 방문자의 기록을 모아 읽고, 근거가 붙은 다음 요청을 초안으로 올린다. 사람이 승인한 것만 change 가 된다.
 방문자가 적으면 「아직 모름」이라고 말한다. 연습용 방문 기록을 만들어 끝까지 해 볼 수 있다. 글 자동 작성은 꺼져 있고, 켜기 전에는 감시가 모델을 부르지 않는다.
+**처음이면 [튜토리얼 15장](docs/tutorial/15-company-loop.md)을 따라 한다.** 보드에 적을 말과 화면에서 볼 것을 차례로 적어 두었다.
 
 ### CS 유지보수를 함께 쓸 때
 
@@ -140,7 +141,7 @@ Node 20.19 이상이 필요하다. 기업용까지 만들려면 Java 17 이상(J
 | AI CTO | `change-board/voice/` | (선택) 묻고 답하는 화면과 판서. 켜기 · 끄기는 `install/ai_cto.py`, 설정과 구조는 [README](change-board/voice/README.md) |
 | 도구 | `.claude/tools/` | `reclock.sh`(긴 시험 · 녹화를 한 번에 하나씩 실행), `prodcheck.sh`(운영 반영 확인), `run_prod_sql.py`(운영 SQL — 승인 후에만 실행), `check_mermaid.mjs`(Mermaid 그림 확인), `load-env.sh`, `video/`(녹화 · 편집 · 나레이션 · 업로드) |
 | 일하는 방식 | [docs/how-we-work.md](docs/how-we-work.md) | 요청에서 change · 검수 · Accept · 병합까지의 흐름, 역할, 승인, 사람만 하는 일 |
-| 이식 튜토리얼 | [docs/tutorial/](docs/tutorial/README.md) | 0 소개 · 1 준비물 · 2 설치 · 3 맞추기 · 4 소프트웨어 공장 · 5 요청 → change · 6 계획 검토 · 7 검수 → Accept → 병합 · 8 기능 묶음 · 9 녹화 검토 · 10 영상 · 11 운영 반영 · 12 메모리 · 훅 · 도구 · 13 점검표 · 14 AI CTO(선택) |
+| 이식 튜토리얼 | [docs/tutorial/](docs/tutorial/README.md) | 0 소개 · 1 준비물 · 2 설치 · 3 맞추기 · 4 소프트웨어 공장 · 5 요청 → change · 6 계획 검토 · 7 검수 → Accept → 병합 · 8 기능 묶음 · 9 녹화 검토 · 10 영상 · 11 운영 반영 · 12 메모리 · 훅 · 도구 · 13 점검표 · 14 AI CTO(선택) · 15 학습용 회사로 한 바퀴(선택) |
 | 설치 · 점검 | `install/` | `setup.sh`(초기 설정 안내), `install.sh` · `install.ps1`(Windows PowerShell), `doctor.sh` · `doctor.ps1`, `company.py`(학습용 회사 켜기 · 끄기), `ai_cto.py`(AI CTO 켜기 · 끄기), `claude_paths.py`(자동 메모리 폴더), `envset.py`, `env.example`, `checklist.md`, `fill-placeholders.py`, `values.example.txt` |
 
 ## 들어 있지 않은 것
