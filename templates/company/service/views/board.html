@@ -9,7 +9,7 @@
       <form class="form" method="post" action="/plants">
         <label>화분 이름<input name="name" required maxlength="40" placeholder="예: 창가 몬스테라"></label>
         <label>며칠마다 줄까요?<input name="every" type="number" inputmode="numeric" min="1" max="365" value="7" required></label>
-        <label>마지막으로 물 준 날<small>몰라도 돼요</small><input name="last" type="date" max="{{today}}"></label>
+        <label>마지막으로 물 준 날<small>비워 둬도 돼요</small><input name="last" type="date" max="{{today}}"></label>
         <div class="acts"><button class="go" data-growth="board-add">화분 적기</button><a class="second" href="/import">파일에서 가져오기</a></div>
       </form>
       {{plants}}
@@ -24,7 +24,7 @@
       <details class="fold">
         <summary>초대 글</summary>
         <label class="form"><span class="sr">초대 글</span><textarea id="invite" readonly rows="5">{{invite}}</textarea></label>
-        <p>배우기 위한 예제라 주소는 이 컴퓨터에서만 열려요.</p>
+        <p>배우기 위한 예제라 초대 주소는 이 컴퓨터에서만 열려요. 다른 사람에게 보내도 그 사람의 컴퓨터에서는 열리지 않아요.</p>
         <div class="acts"><button type="button" class="plain" data-copy="invite" hidden>글 복사하기</button><form method="post" action="/invite"><button class="link">새 초대 글로 바꾸기</button></form></div>
       </details>
     </section>

@@ -1,6 +1,6 @@
 <section class="sheet">
   <h1>파일에서 가져오기</h1>
-  <p>물당번 기업용이나 다른 모둠에서 내려받은 plants.csv 를 골라 주세요. 한 줄이라도 틀리면 아무것도 가져오지 않아요.</p>
+  <p>물당번 기업용이나 다른 모둠에서 내려받은 plants.csv를 골라 주세요. 한 행이라도 잘못되어 있으면 아무것도 가져오지 않고, 어느 행을 왜 고쳐야 하는지 알려 드려요.</p>
   <form class="form" method="post" action="/import" enctype="multipart/form-data">
     {{error}}
     <label>화분 목록 파일<input name="file" type="file" accept=".csv,text/csv" required></label>

@@ -9,7 +9,7 @@ function todayList(group, me, today) {
   const due = dueToday(group, today)
   if (!due.length) return html`<p class="quiet">오늘은 물 줄 화분이 없어요.</p>`
   return html`<ul class="today-list">${due.map(({ plant, who, late }) => html`<li>
-  <div><strong>${plant.name}</strong><span>${!plant.last ? '아직 물 준 날이 없어요' : late ? `${late}일 밀렸어요` : '오늘이에요'}</span></div>
+  <div><strong>${plant.name}</strong><span>${!plant.last ? '물 준 날을 몰라요' : late ? `${late}일 지났어요` : '오늘이에요'}</span></div>
   ${tag(group, who)}
   <form method="post" action="/water"><input type="hidden" name="plant" value="${plant.id}"><input type="hidden" name="seen" value="${plant.last}"><button class="${who === me ? 'go' : 'plain'}" aria-label="${plant.name} 물 줬어요">물 줬어요</button></form>
 </li>`)}</ul>`

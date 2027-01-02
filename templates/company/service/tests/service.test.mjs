@@ -79,7 +79,7 @@ test('날이 지나면 밀린 날수가 보인다', async (t) => {
   await me.post('/plants', { name: '허브', every: '2', last: '2027-01-05' })
   assert.match(await me.board(), /오늘은 물 줄 화분이 없어요/)
   now.value = new Date(2027, 0, 10, 9)
-  assert.match(await me.board(), /3일 밀렸어요/)
+  assert.match(await me.board(), /3일 지났어요/)
 })
 
 test('화분을 적고 뺀다. 같은 이름 · 앞날 · 틀린 값은 적지 않는다', async (t) => {
@@ -88,7 +88,7 @@ test('화분을 적고 뺀다. 같은 이름 · 앞날 · 틀린 값은 적지 �
   const add = async (name, every, last) => { await me.post('/plants', { name, every, last }); return me.board() }
   assert.match(await add('허브', '2', ''), /「허브」 화분을 적었어요/)
   assert.match(await add('허브', '2', ''), /같은 이름의 화분/)
-  assert.match(await add('고무나무', '2', '2027-01-07'), /아직 오지 않았어요/)
+  assert.match(await add('고무나무', '2', '2027-01-07'), /오늘보다 뒤라/)
   assert.match(await add('=1+1', '2', ''), /시작할 수 없어요/)
   assert.match(await add('고무나무', '0', ''), /1~365/)
   const board = await me.board()
@@ -118,7 +118,7 @@ test('한 줄이라도 틀리거나 200개를 넘으면 하나도 가져오지 �
   await me.signup('우리 집')
   const wrong = await me.upload('/import', HEAD + '허브,2,\n고무나무,400,\n')
   assert.equal(wrong.code, 422)
-  assert.match(wrong.text, /3째 줄: 며칠마다/)
+  assert.match(wrong.text, /3번째 행: 물을 며칠마다/)
   assert.equal((await me.get('/plants.csv')).text, HEAD)
   await me.post('/plants', { name: '첫 화분', every: '1', last: '' })
   const many = Array.from({ length: 200 }, (_, i) => `화분 ${i},1,\n`).join('')

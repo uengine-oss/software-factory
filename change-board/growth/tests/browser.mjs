@@ -79,7 +79,7 @@ async function run(name) {
   const use = async (page) => { await page.mouse.move(300, 200, { steps: 8 }); await page.mouse.move(700, 400, { steps: 8 }); await page.mouse.wheel(0, 500); await page.mouse.click(500, 250) }
   const fill = async (page) => { await page.fill('#email', SECRET[0]); await page.fill('#pw', SECRET[1]); await page.fill('#memo', SECRET[2]); await page.click('form button') }
   const dialog = (page) => page.locator('.growth-consent')
-  const yes = (page) => page.getByRole('button', { name: '살펴봐도 좋아요' }).click(), no = (page) => page.getByRole('button', { name: '모으지 마세요' }).click()
+  const yes = (page) => page.getByRole('button', { name: '모아도 좋아요' }).click(), no = (page) => page.getByRole('button', { name: '모으지 마세요' }).click()
   const until = async (ok, why) => { for (let i = 0; i < 80; i++) { if (await ok()) return; await new Promise((r) => setTimeout(r, 50)) } assert.fail('기다렸지만 되지 않음: ' + why) }
   const rows = () => b.store.read().map((e) => e.row)
   let passed = 0, failed = 0

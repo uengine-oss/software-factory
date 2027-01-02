@@ -20,7 +20,7 @@ const fill = (view, data) => new Html(view.replace(/\{\{(\w+)\}\}/g, (_, name) =
 const TITLES = { home: '물당번 함께', signup: '모둠 만들기', join: '모둠에 들어가기', login: '로그인', board: '당번표', import: '파일에서 가져오기', 'import-guest': '파일에서 가져오기', message: '알림' }
 
 const nav = (me) => (me
-  ? html`<a href="/board">당번표</a><form method="post" action="/logout"><button class="link">나가기</button></form>`
+  ? html`<a href="/board">당번표</a><form method="post" action="/logout"><button class="link">로그아웃</button></form>`
   : html`<a href="/#how">쓰는 법</a><a href="/login">로그인</a>`)
 
 /** 화면 하나. growth 는 반응 모으기에 알려 줄 것(growthTags), goals 는 방금 마친 목표. */

@@ -23,7 +23,7 @@ test('윈도의 줄바꿈, 마지막 줄바꿈 없음, 따옴표 속 따옴표�
 test('틀린 줄의 번호와 이유를 모두 알리고 하나도 읽지 않는다', () => {
   const { plants, problems } = read(HEAD + '허브,2,\n=1+1,2,\n허브2,0,\n허브3,3,2027-02-30\n"허브4,3,\n허브5,3\n')
   assert.deepEqual(plants, [])
-  assert.deepEqual(problems.map((p) => p.split(':')[0]), ['3째 줄', '4째 줄', '5째 줄', '6째 줄', '7째 줄'])
+  assert.deepEqual(problems.map((p) => p.split(':')[0]), ['3번째 행', '4번째 행', '5번째 행', '6번째 행', '7번째 행'])
 })
 
 test('이름의 규칙: 1~40자, 수식 글자로 시작하지 않음, 줄바꿈 없음', () => {
@@ -34,7 +34,7 @@ test('이름의 규칙: 1~40자, 수식 글자로 시작하지 않음, 줄바꿈
 })
 
 test('첫 줄이 다르거나, 200개가 넘거나, UTF-8 이 아니거나, 비어 있으면 읽지 않는다', () => {
-  assert.match(read('이름,주기\n').problems[0], /첫째 줄/)
+  assert.match(read('이름,주기\n').problems[0], /첫 행/)
   assert.equal(read(HEAD + '허브,1,\n'.repeat(200)).plants.length, 200)
   assert.match(read(HEAD + '허브,1,\n'.repeat(201)).problems[0], /200개까지/)
   assert.match(readCsv(new Uint8Array([0xc7, 0xe3, 0xba, 0xea])).problems[0], /UTF-8/)

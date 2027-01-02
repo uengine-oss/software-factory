@@ -26,9 +26,9 @@ async function readForm(req) {
   const parts = []
   let size = 0
   for await (const part of req) { size += part.length; if (size <= MAX_BODY) parts.push(part) }
-  if (size > MAX_BODY) throw new Refuse(413, '파일이 너무 커요', '100KB 보다 작은 파일을 올려 주세요.')
+  if (size > MAX_BODY) throw new Refuse(413, '파일이 너무 커요', '100KB보다 작은 파일을 올려 주세요.')
   const headers = { 'content-type': req.headers['content-type'] ?? '' }
-  try { return await new Response(Buffer.concat(parts), { headers }).formData() } catch { throw new Refuse(400, '읽을 수 없는 요청이에요', '앞 화면에서 다시 해 보세요.') }
+  try { return await new Response(Buffer.concat(parts), { headers }).formData() } catch { throw new Refuse(400, '보낸 내용을 읽을 수 없어요', '이전 화면으로 돌아가 다시 해 보세요.') }
 }
 
 /**
@@ -64,7 +64,7 @@ export async function start({ port = Number(process.env.PORT) || 4330, dir = pro
     const closed = Object.hasOwn(members, name) && members[name]
     if (!open && !closed) throw new Refuse(404, '찾는 화면이 없어요', '주소를 다시 보거나 첫 화면으로 가세요.')
     // 양식 위조 막기: 브라우저는 POST 마다 어느 사이트에서 보냈는지(Origin)를 적는다. 우리 화면이 아니면 읽지도 않는다.
-    if (req.method === 'POST' && req.headers.origin !== home) throw new Refuse(403, '다른 곳에서 보낸 요청이에요', '물당번 화면에서 다시 해 보세요.')
+    if (req.method === 'POST' && req.headers.origin !== home) throw new Refuse(403, '다른 사이트에서 보낸 것 같아 내용을 받지 않았어요', '물당번 함께 화면을 열어 다시 해 보세요.')
     if (closed && !me) return { to: '/login' }
     const form = req.method === 'POST' ? await readForm(req) : undefined
     const now = clock()
@@ -80,7 +80,7 @@ export async function start({ port = Number(process.env.PORT) || 4330, dir = pro
       // 주소는 하나만 쓴다. 다른 이름을 이 컴퓨터로 돌려 놓고 부르는 공격(DNS 되묶기)도 여기서 막힌다.
       if (!req.url.startsWith('/')) throw new Refuse(400, '읽을 수 없는 주소예요', '첫 화면에서 다시 시작하세요.')
       if (req.headers.host === host.replace('127.0.0.1', 'localhost') && req.method === 'GET') return res.writeHead(302, { location: home + req.url }).end()
-      if (req.headers.host !== host) throw new Refuse(421, '이 주소로는 열 수 없어요', `${home} 으로 여세요.`)
+      if (req.headers.host !== host) throw new Refuse(421, '이 주소로는 열 수 없어요', `이 주소로 열어 주세요: ${home}`)
       const url = new URL(home + req.url)
 
       const file = url.pathname.match(/^\/public\/([a-z-]+\.(?:css|js|svg))$/)?.[1]
@@ -110,7 +110,7 @@ export async function start({ port = Number(process.env.PORT) || 4330, dir = pro
     } catch (error) {
       if (res.headersSent || res.destroyed) return
       if (!(error instanceof Refuse)) console.error(error)
-      await show(oops(error instanceof Refuse ? error : { code: 500, title: '잠시 문제가 생겼어요', say: '조금 뒤에 다시 해 보세요.' }))
+      await show(oops(error instanceof Refuse ? error : { code: 500, title: '서비스에 문제가 생겼어요', say: '조금 뒤에 다시 해 보세요.' }))
     }
   }
 
