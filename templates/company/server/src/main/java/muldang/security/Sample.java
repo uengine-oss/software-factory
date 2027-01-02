@@ -41,7 +41,8 @@ public class Sample implements SmartInitializingSingleton {
             JdbcTemplate sql = new JdbcTemplate(database);
             if (sql.queryForObject("select count(*) from members", Long.class) == 0) {
                 String password = PrivateFile.randomWords();
-                new ResourceDatabasePopulator(new ClassPathResource("db/sample.sql")).execute(database);
+                // 글자 방식을 적지 않으면 컴퓨터마다 다르게 읽는다(Java 17 의 윈도는 CP949)
+                new ResourceDatabasePopulator(false, false, "UTF-8", new ClassPathResource("db/sample.sql")).execute(database);
                 sql.update("update members set password_hash = ?", passwords.encode(password));
                 PrivateFile.write(file, password);
             }
