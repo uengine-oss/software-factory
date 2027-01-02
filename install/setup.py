@@ -8,6 +8,7 @@
     bash install/setup.sh role <이름>         대시보드에 보일 내 이름(기본: 이 컴퓨터를 쓰는 사람이 세 역할을 모두 맡음)
     bash install/setup.sh later [<번호>]      나중에 해도 되는 것 — 무엇이 좋아지고 어떻게 켜는지
     bash install/setup.sh ai-cto [on|off|status|stt]   (선택) AI CTO — 말이나 글로 묻고 영상 · 그림에 표시해 고칠 점을 남기는 화면
+    bash install/setup.sh company [on|open|stop|auto|link site|off]   (선택) 학습용 회사 — 이어진 제품 셋으로 홍보와 반응 읽기까지 배움
     … --json                                  상태를 JSON 으로
 
 꼭 필요한 단계만 「필수」다. 구글 · 음성 · 영상 · 운영 반영은 나중에 켜도 요청 → 구현 → 검수 → 병합이 모두 된다.
@@ -33,6 +34,7 @@ WINDOWS = os.name == "nt"
 SETUP = PYC + " install/setup.py" if WINDOWS else "bash install/setup.sh"
 COLLECTOR = os.path.join(ROOT, "change-board", "collector")
 PRACTICE = "practice"
+SAMPLE = "sample-"                       # 학습용 회사(company.py)의 약칭 첫머리
 PRACTICE_REQUEST = "hello.py 가 이름을 받아 「안녕하세요, <이름>님」이라고 인사하게 해 줘. 이름이 없으면 지금처럼 「안녕하세요」만."
 FRESH_SEC = 300
 
@@ -177,8 +179,8 @@ def practice_state():
 
 
 def st_own():
-    own = [r["short"] for r in real_repos(repos_or_none()) if r["short"] != PRACTICE]
-    remote = [r for r in real_repos(repos_or_none()) if r["repo"]]
+    own = [r for r in real_repos(repos_or_none()) if r["short"] != PRACTICE and not r["short"].startswith(SAMPLE)]
+    remote, own = [r for r in own if r["repo"]], [r["short"] for r in own]
     if remote and (not shutil.which("gh") or run([exe("gh"), "auth", "status"], timeout=20)[0]):
         return False, "등록: " + ", ".join(own) + " — GitHub 로그인이 필요함", {"who": "사람", "do": "gh 를 설치하고 터미널에서 gh auth login", "check": "gh auth status 에 로그인됨이 보여요."}
     return bool(own), "등록: " + ", ".join(own) if own else "연습용 저장소만 있음", {}
@@ -224,6 +226,8 @@ LATER = [
      "다음 요청의 카드에 가치 · 예상 시간이 보여요.", "score", "change-board/docs/CONTRACT.md 의 「예상 시간」 · 「비즈니스 가치」"),
     ("진행 훅", "Claude 가 작업하는 동안 진행 상황과 테스트 결과를 카드에 바로 보여 줘요.", PYC + " change-board/collector/progress_install.py --help 를 보고 켜요.", "구현 중 카드의 진행 막대가 움직여요.", None, "change-board/docs/CONTRACT.md"),
     ("회사 값 채우기", "영상 · 배포 스킬이 쓰는 회사 이름과 주소를 채워요. 비워 두면 그 스킬만 쓸 수 없어요.", "install/checklist.md 를 보고 필요한 항목만 채워요.", "bash install/doctor.sh --quick 의 「자리표시자」", None, "install/checklist.md"),
+    ("학습용 회사", "지어낸 회사의 제품 셋(회사 서버에 설치하는 기업용 · 온라인 서비스 · 웹사이트)을 받아, 만든 기능을 알리고 반응을 읽어 다음 할 일을 정하는 데까지 배워요. Node 20.19 이상이 필요하고, 기업용까지 만들려면 Java 17 이상(JDK)도 필요해요.",
+     "Claude 에게 「학습용 회사 켜 줘」 또는 %s company on → %s company open · 끄기는 %s company off" % (SETUP, SETUP, SETUP), SETUP + " company", "company", "templates/company/README.md"),
 ]
 
 
@@ -236,6 +240,8 @@ def later_on(kind):
     if kind == "aicto":
         import ai_cto
         return bool(ai_cto.running())
+    if kind == "company":
+        return any(r["short"].startswith(SAMPLE) for r in repos_or_none() or [])
     if kind == "voice":
         return bool(shutil.which("whisper"))
     if kind == "video":
@@ -271,6 +277,8 @@ def show(steps=None):
             print("\n  Claude 가 할 수 있는 단계를 한꺼번에: %s go" % SETUP)
     else:
         print("\n필수 설정이 모두 끝났어요. 이제 채팅이나 대시보드 「새 요청」으로 일을 맡기세요.")
+        if not later_on("company"):
+            print("\n이어서 해 볼 것: %s\n  %s\n  켜는 법  %s" % LATER[-1][:3])
     left = [x[0] for x in LATER if not later_on(x[4])]
     print("\n나중에 해도 되는 것 %d가지: %s\n  설명과 켜는 법: %s later" % (len(left), ", ".join(left), SETUP))
     return 0 if not nxt else 1
@@ -470,6 +478,9 @@ def main():
     if cmd in ("ai-cto", "ai_cto"):
         import ai_cto
         return ai_cto.main(sys.argv[sys.argv.index(cmd) + 1:])
+    if cmd == "company":
+        import company
+        return company.main(sys.argv[sys.argv.index(cmd) + 1:])
     print(__doc__)
     return 2
 
