@@ -9,7 +9,7 @@ import { open } from './helper.mjs'
 
 const skip = !CHROME && 'Chrome 을 찾지 못함(CHROME=<경로> 로 알려 주세요)'
 const TO = 'http://127.0.0.1:9' // 아무도 듣지 않는 곳 — 수집기가 꺼진 것과 같다
-/** 반응 모으기 도구의 대역. 불린 것을 적어 두고, 수집기에 보내 본다. */
+/** 방문 기록 수집 도구의 대역. 불린 것을 적어 두고, 수집기에 보내 본다. */
 const fake = (variant) => `const growth = { told: [], init() { return 'yes' }, forget() {},
   variant(name) { this.told.push(name); return '${variant}' },
   goal(name) { this.told.push(name); fetch('${TO}/collect', { method: 'POST', body: '[]' }).catch(() => {}) } }`

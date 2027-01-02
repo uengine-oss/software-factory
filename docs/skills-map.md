@@ -55,7 +55,7 @@ Claude Code는 `.claude/skills/<스킬>/SKILL.md`를 자동으로 찾습니다. 
 | `service-deploy` | 운영 반영 · 설정 · 운영 SQL · 새 서비스 추가 | 앱 CI → 배포 저장소(GitOps) → 게이트웨이 · 라우트 → 운영 SQL 파일을 작업 종류에 맞는 순서로 진행하고 운영 화면에서 확인합니다. 채팅 승인을 받습니다(운영 반영을 켰으면 change의 `deploy.json` → Accept가 승인). 우리 회사의 배포 방식에 맞게 고쳐 쓰는 **견본**입니다 | 운영 태그 · SQL 파일 | 배포 저장소 · 클러스터 · 게이트웨이 · DB 전부 |
 | `product-shorts-studio` | 「쇼츠 만들어」 「광고 콘티」 | 세로(9:16) 30~55초 광고: 실사 앞뒤 장면 + 모바일 모드로 찍은 실제 제품 화면 + 독백 나레이션 + 엔드 카드 → 유튜브(일부 공개) | 쇼츠 영상 | 광고 인물(가상의 사람) · 목소리 · 채널, 실사 장면을 만드는 유료 영상 생성 서비스(사전 승인) |
 | `video-cleanup` | 「영상 정리」 · 디스크가 찰 때 | 7일 넘게 바뀌지 않은 영상 원본을 구글 드라이브 「영상 원본/」으로 올리고, 크기 · MD5가 일치하는 것만 로컬에서 지웁니다. `pull`로 다시 받습니다 | 디스크 여유 공간 · 드라이브 사본 | 찾을 폴더(`scripts/config.example.json`을 `config.json`으로 복사해 채움), rclone 원격 |
-| `growth-loop` | 「학습용 회사 켜 줘」 「반응 읽어 줘」 · 감시 줄 「루프: …」 | 병합된 기능을 알릴 글 → 동의한 방문자의 반응 읽기 → 다음 요청의 초안 → 사람의 승인 → change → 병합 뒤 다시 재기. 셈과 기록은 도구가, 글과 초안은 Claude가, 정하는 것은 사람이 합니다 | 알릴 글의 change · 반응 보고서 · 승인된 다음 요청 · 결과 화면 | 먼저 학습용 회사로 익힙니다. 무엇을 재는지는 저장소의 `growth.plan.json` 이 정합니다 |
+| `growth-loop` | 「학습용 회사 켜 줘」 「홍보할 글의 초안을 써 줘」 「사용자 반응을 분석해 줘」 「개선안을 써 줘」 「개선 효과를 측정해 줘」라고 요청합니다. 예전 요청인 「반응 읽어 줘」 「다음에 뭘 만들까」도 그대로 통하며, 감시 메시지 「루프: …」에서도 이어서 작업할 수 있습니다 | 병합된 기능을 홍보하고, 기록 수집에 동의한 방문자의 반응을 분석해 개선안을 만든 뒤, 사람이 승인한 개선안만 change로 만들어 병합하고 개선 효과를 측정합니다. 계산과 기록은 도구가, 홍보 글과 개선안 작성은 Claude가 맡으며, 결정은 사람이 합니다 | 홍보 글의 change, 사용자 반응 분석 보고서, 승인된 개선안, 결과 화면을 만듭니다 | 먼저 학습용 회사에서 실습합니다. 측정할 항목은 저장소의 `growth.plan.json`에서 정합니다 |
 | `factory-start` | 「공장돌려」 · CS 판을 함께 쓸 때 | 수집기와 감시를 켜고, CS 판이면 빠진 설치 단계를 이어 합니다 | 돌고 있는 수집기 · 감시 | CS 판을 쓸 때만([CS 유지보수 연결](../change-board-cs/docs/CS.md)) |
 | `worktree-cleanup` | 「워크트리 정리」 | 병합이 끝났거나 커밋이 없는 작업 트리만 `--force` 없이 지웁니다. 버린 change의 작업 트리도 이 스킬로 정리합니다. `restore`로 되살립니다 | 디스크 여유 공간 | 저장소 목록(`scripts/config.example.json`을 `config.json`으로 복사해 채움) |
 
@@ -95,7 +95,7 @@ Claude Code는 `.claude/skills/<스킬>/SKILL.md`를 자동으로 찾습니다. 
 |---|---|---|
 | `openspec-*`(propose · explore · apply-change · sync-specs · archive-change · verify-change) | `software-factory` 3단계가 지켜볼 저장소마다 `openspec init --tools claude`(OpenSpec CLI, `npm install -g @fission-ai/openspec@1.3.1`)를 실행합니다. 버전 · 프로필에 따라 생성되는 스킬 수가 다릅니다 | 변경 제안 · 스펙 반영 · 보관 |
 | `e2e-tests` | 저장소마다 직접 씁니다. 시험 카탈로그와 증거 형식은 `feature-ship-studio/references/tests-and-regression.md`와 [튜토리얼 8장](tutorial/08-feature-bundle.md)에 있습니다 | 스펙 시나리오를 바탕으로 Playwright 시험을 짜고, 시험 카탈로그와 증거를 남깁니다 |
-| `site-product` · `site-blog` · `site-news` · `site-seo` | 학습용 회사를 켜면 웹사이트 저장소(`company/site`)에 함께 들어옵니다. 우리 회사 사이트에 쓰려면 복사해 주소와 규칙을 고칩니다 | 제품 소개 · 블로그 글 · 변경 소식을 근거와 함께 쓰고, 검색과 공유에 쓰이는 정보를 맞춥니다 |
+| `site-product` · `site-blog` · `site-news` · `site-seo` | 학습용 회사를 켜면 웹사이트 저장소(`company/site`)에 함께 들어옵니다. 우리 회사 사이트에 쓰려면 복사한 뒤 주소와 규칙을 고칩니다 | 제품 소개, 블로그 글, 변경 소식을 근거에 맞춰 작성합니다. 검색 결과와 공유 화면에 쓰이는 정보도 맞춥니다 |
 
 스펙 규칙은 `openspec/config.yaml`의 `context`에 적습니다. 원래 회사에서 정한 규칙의 요지는 다음과 같습니다. 모든 산출물은 한국어로 쓰되, `### Requirement:` · `#### Scenario:` 제목과 코드 식별자만 원문으로 씁니다.
 스펙 폴더 이름은 `<서비스>_<기능>`(소문자 kebab)으로 짓고, 스펙은 함수 이름 · 파일 경로 대신 관찰 가능한 입력 · 출력 · 상태 · 오류로 씁니다.
@@ -112,30 +112,32 @@ ADR을 OpenSpec 스키마로 고정하려면 템플릿의 `templates/openspec-sc
 
 설정은 작업 공간 `.env`의 `CHANGEBOARD_*`입니다(상태 · 설정 폴더, 등록 저장소 목록, 주기 실행 라벨, 회사 도메인, 대시보드 OAuth 클라이언트 ID). 자세한 표는 `change-board/README.md`에 있습니다.
 
-## 학습용 회사와 자기개선 루프 — 켰을 때만
+## 학습용 회사에서 그로스 해킹 실습하기(켰을 때만)
 
-기능을 병합한 뒤의 일(알리기 · 반응 읽기 · 다음 할 일 정하기)을 배우는 자리입니다. `bash install/setup.sh company on`으로 켜고 `off`로 끕니다.
+그로스 해킹은 제품을 만들고 홍보한 뒤 사용자의 반응을 숫자로 확인하고, 그 결과로 제품을 조금씩 고쳐 가입과 이용을 늘리는 방법입니다. 학습용 회사에서는 기능을 만든 뒤 홍보하고, 사용자 반응을 분석해 개선안을 적용하고, 개선 효과를 측정하는 과정을 배웁니다. `bash install/setup.sh company on`으로 켜고 `off`로 끕니다.
+
+아래 그림은 병합된 기능의 홍보 글을 작성하고 개선 효과를 측정하기까지의 순서를 보여 줍니다. 개선안을 구현하기 전에는 사람의 승인을 받습니다.
 
 ```mermaid
 flowchart LR
-  M[기능이 병합됨] --> N[알릴 글의 change<br/>company/site]
-  N --> V[방문자의 기록<br/>동의한 것만]
-  V --> R[반응 보고서<br/>growth.mjs]
-  R --> P[다음 요청의 초안<br/>loop.py]
+  M[기능이 병합됨] --> N[홍보 글의 change<br/>company/site]
+  N --> V[방문 기록 수집<br/>수집에 동의한 방문자만]
+  V --> R[사용자 반응 분석 보고서<br/>growth.mjs]
+  R --> P[개선안 작성<br/>loop.py]
   P --> H{{사람의 승인}}
-  H -->|승인| C[change · 구현 · 병합]
-  H -->|거절| E[장부에 이유를 남김]
-  C --> A[다시 재기<br/>loop.py compare]
+  H -->|승인| C[change 생성 · 구현 · 병합]
+  H -->|거절| E[진행 기록에 거절 이유를 남김]
+  C --> A[개선 효과 측정<br/>loop.py compare]
   C --> M
 ```
 
 | 무엇 | 위치 | 하는 일 |
 |---|---|---|
-| 제품 셋의 원본 | `templates/company/server` · `service` · `site` | 켜면 `company/` 아래에 저장소 셋으로 복사됩니다. 연습은 그 사본에서 합니다. 목록 · 명령 · 포트는 `company.json` |
-| 함께 쓰는 자료의 꼴 | `templates/company/contracts/` | 화분 목록 `plants.csv` · 새 버전 목록 · 측정 계획 · 방문 기록 · 보고서 · 초안의 꼴과 예시, 검사기 `check.py`. 바꿀 때는 여기를 먼저 고칩니다 |
-| 반응 모으기 | `change-board/growth/` | 화면에 붙이는 `web/growth.js`(동의 창 · 두 화면 나누기), 이 컴퓨터의 수집기, 연습용 기록, 판정과 보고서. 기록은 `.change-board/growth/` 에만 남습니다 |
-| 루프 | `change-board/loop/loop.py` | `due`(할 일) · `after-merge`(알릴 글) · `read`(반응) · `check` · `ask` · `accepted`(초안과 승인) · `compare`(다시 재기) · `page`(결과 화면). 모델을 부르지 않습니다 |
-| 켜고 끄기 | `install/company.py` | `on` · `open` · `stop` · `auto on·off`(글 자동 작성, 기본 꺼짐) · `link site` · `off` |
+| 제품 셋의 원본 | `templates/company/server` · `service` · `site` | 학습용 회사를 켜면 `company/` 아래에 저장소 셋으로 복사되며, 실습은 그 사본에서 합니다. 제품 목록·명령·포트는 `company.json`에 있습니다 |
+| 공통 자료 형식 | `templates/company/contracts/` | 화분 목록 `plants.csv`, 새 버전 목록, 측정 계획, 방문 기록, 보고서, 개선안의 형식과 예시, 형식을 검사하는 `check.py`가 있습니다. 자료 형식을 바꿀 때는 여기를 먼저 고칩니다 |
+| 방문 기록 수집 | `change-board/growth/` | 화면에 넣는 `web/growth.js`는 동의 창을 표시하고 방문자에게 두 화면을 나눠 보여 줍니다. 이 컴퓨터에서 실행하는 방문 기록 수집기, 연습용 기록, 판정과 보고서를 제공하며, 기록은 `.change-board/growth/`에만 남습니다 |
+| 그로스 해킹 실습 도구 | `change-board/loop/loop.py` | `due`는 할 일 확인, `after-merge`는 홍보 글 작성 준비, `read`는 사용자 반응 분석, `check` · `ask` · `accepted`는 개선안 검사·승인 요청·승인된 개선안 처리, `compare`는 개선 효과 측정, `page`는 결과 화면 생성에 씁니다. 모델을 호출하지 않습니다 |
+| 학습용 회사 실행과 설정 | `install/company.py` | `on` · `open` · `stop` · `auto on·off` · `link site` · `off`를 사용합니다. `auto on·off`는 홍보 글 자동 작성을 켜거나 끄며, 기본으로 꺼져 있습니다 |
 
 ## 도구 · 스크립트
 

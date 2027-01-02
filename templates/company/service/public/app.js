@@ -1,6 +1,6 @@
 // 화면을 조금 편하게 하는 스크립트. 이 파일이 없어도 모든 기능은 양식만으로 돈다.
 
-// ── 반응 모으기 ── 아는 것은 함수 넷의 이름뿐이다. 없거나 막혔거나 고장 나도 화면은 그대로 돈다.
+// ── 방문 기록 수집 ── 아는 것은 함수 넷의 이름뿐이다. 없거나 막혔거나 고장 나도 화면은 그대로 돈다.
 function ask(what, ...args) {
   try { return typeof growth === 'undefined' ? undefined : growth[what]?.(...args) } catch { return undefined }
 }

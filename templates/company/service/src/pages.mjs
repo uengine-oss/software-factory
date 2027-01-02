@@ -23,14 +23,14 @@ const nav = (me) => (me
   ? html`<a href="/board">당번표</a><form method="post" action="/logout"><button class="link">로그아웃</button></form>`
   : html`<a href="/#how">쓰는 법</a><a href="/login">로그인</a>`)
 
-/** 화면 하나. growth 는 반응 모으기에 알려 줄 것(growthTags), goals 는 방금 마친 목표. */
+/** 화면 하나. growth 는 방문 기록 수집에 알려 줄 것(growthTags), goals 는 방금 마친 목표. */
 export async function page(name, { me, goals = [], growth, ...data } = {}) {
   const [frame, body] = await Promise.all(['layout', name].map((n) => readFile(new URL(n + '.html', VIEWS), 'utf8')))
   const title = name === 'home' ? TITLES.home : `${TITLES[name]} · 물당번 함께`
   return fill(frame, { title, nav: nav(me), growth, goals: goals.join(' '), body: fill(body, data) }).code
 }
 
-/** 반응 모으기에 알려 줄 것. 모으는 곳이 없거나 재지 않는 화면이면 비워 두어 스크립트를 부르지도 않는다. */
+/** 방문 기록 수집에 알려 줄 것. 모으는 곳이 없거나 재지 않는 화면이면 비워 두어 스크립트를 부르지도 않는다. */
 export function growthTags(to, plan, name) {
   if (!to || !plan.pages.some((p) => p.id === name)) return ''
   const running = plan.experiments.filter((e) => e.state === 'running').map((e) => e.id).join(' ')

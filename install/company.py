@@ -424,7 +424,7 @@ def made_by_you(p):
 
 
 def visits():
-    """반응 모으기가 남긴 기록 → [(제품, real 또는 practice, 날수)]. 자리는 change-board/growth/store.mjs 가 정한다."""
+    """방문 기록 수집이 남긴 기록 → [(제품, real 또는 practice, 날수)]. 자리는 change-board/growth/store.mjs 가 정한다."""
     out = []
     for app in loop.company()["loop"]["measured"]:
         for source in ("real", "practice"):

@@ -1,4 +1,4 @@
-// 반응 모으기와 만나는 곳. 모으는 도구는 이 저장소의 것이 아니므로 부르는 약속만 본다.
+// 방문 기록 수집과 만나는 곳. 모으는 도구는 이 저장소의 것이 아니므로 부르는 약속만 본다.
 import assert from 'node:assert/strict'
 import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'

@@ -32,7 +32,7 @@ async function readForm(req) {
 }
 
 /**
- * 서버를 켠다. growthTo 는 반응 모으기 수집기의 주소이고, 비어 있으면 모으지 않고 동의도 묻지 않는다.
+ * 서버를 켠다. growthTo 는 방문 기록 수집 수집기의 주소이고, 비어 있으면 모으지 않고 동의도 묻지 않는다.
  * 127.0.0.1 에서만 듣는다. 다른 컴퓨터에 열려면 먼저 README 「밖에 열기 전에」를 읽는다.
  */
 export async function start({ port = Number(process.env.PORT) || 4330, dir = process.env.DATA_DIR || join(ROOT, 'data'), growthTo = process.env.GROWTH_TO ?? '', clock = () => new Date() } = {}) {

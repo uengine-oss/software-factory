@@ -1,6 +1,6 @@
 """학습용 회사 켜기 · 끄기(company.py) — 임시 폴더에 설치 폴더를 흉내 내 명령 그대로 부른다. 지금 쓰는 보드 · git 설정은 건드리지 않는다.
 
-제품 셋과 반응 모으기 도구는 작은 대역이다. 진짜 제품의 시험은 templates/company/<제품> 에 있다.
+제품 셋과 방문 기록 수집 도구는 작은 대역이다. 진짜 제품의 시험은 templates/company/<제품> 에 있다.
 """
 import contextlib
 import io
@@ -58,7 +58,7 @@ class CompanyTests(unittest.TestCase):
                 write(self.ws / "templates/company" / product / name, text)
         write(self.ws / "change-board/growth/growth.mjs", SERVER)
         for name in ("growth.js", "growth.css"):
-            write(self.ws / "change-board/growth/web" / name, "/* 반응 모으기 */\n")
+            write(self.ws / "change-board/growth/web" / name, "/* 방문 기록 수집 */\n")
         self.tool("javac", "echo javac 99.0.1", "@echo javac 99.0.1")
         self.tool("unzip", "exit 0", "@exit /b 0")
         self.tool("openspec", 'case "$4" in *"$(cat "$0.broken" 2>/dev/null || echo none)"*) exit 1;; esac; mkdir -p "$4/openspec"', '@mkdir "%~4\\openspec"')

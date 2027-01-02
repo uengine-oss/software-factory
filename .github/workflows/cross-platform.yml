@@ -97,7 +97,7 @@ jobs:
         run: |
           python templates/company/contracts/check.py
           python templates/company/contracts/test_check.py
-      - name: 반응 모으기
+      - name: 방문 기록 수집
         run: node --test change-board/growth/tests/*.test.mjs
       - name: 루프
         run: python -m unittest discover -s change-board/loop/tests
