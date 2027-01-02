@@ -33,7 +33,7 @@ await new Promise((ok) => gather.listen(0, '127.0.0.1', ok))
 const service = await start({ port, dir: join(room, 'data'), growthTo: `http://127.0.0.1:${gather.address().port}` })
 const screens = await readScreens(plan(), origin)
 
-const reportOf = (source, entries) => buildReport({ plan: plan(), source, entries, dropped: { unknownName: 0, tooMany: 0 }, oldest: null, full: true })
+const reportOf = (source, entries, its = plan()) => buildReport({ plan: its, source, entries, dropped: { unknownName: 0, tooMany: 0 }, oldest: null, full: true })
 function page(name, report, more = {}) {
   const steps = ['기능 만들기', '홍보', '사용자 반응 분석', '개선안 승인', '개선 효과 측정'].map((n) => ({ name: n, state: 'wait', text: '아직 없어요' }))
   const file = join(room, name + '.html')
@@ -41,7 +41,8 @@ function page(name, report, more = {}) {
   return pathToFileURL(file).href
 }
 const { days } = makePractice({ plan: plan(), people: 2400, seed: 7, from: '2026-12-19', days: 14 })
-const practice = reportOf('practice', [...days].flatMap(([day, rows]) => rows.map((row) => ({ day, row }))))
+const entriesOf = ({ days }) => [...days].flatMap(([day, rows]) => rows.map((row) => ({ day, row })))
+const practice = reportOf('practice', entriesOf({ days }))
 
 async function run(name) {
   const browser = await playwright[name].launch(), errors = [], asked = []
@@ -99,6 +100,7 @@ async function run(name) {
     assert.ok(await p.evaluate(() => { const edge = document.querySelector('#what .sheet').getBoundingClientRect().left; return [...document.querySelectorAll('#what .mark b')].every((b) => b.getBoundingClientRect().left >= edge) }), `${width}: 번호가 잘리지 않는다`)
     if (shots) await p.screenshot({ path: join(shots, `result-${width}-${scheme}.png`), fullPage: true })
     await pick(p, '가입 화면'); await fits(p, `가입 화면 ${width}`)
+    assert.match(await p.locator('#what').innerText(), /기존 화면\(A\)을 본 사람의 기록만/)
     assert.equal(await p.locator('#what .ranks li', { hasText: '다음' }).count(), 0) // B 에만 있는 단추는 A 의 그림에 없다
     if (shots) await p.locator('#what').screenshot({ path: join(shots, `signup-${width}-${scheme}.png`) })
     await pick(p, '첫 화면'); await pick(p, '내려 봤나')
@@ -115,6 +117,22 @@ async function run(name) {
     await p.context().close()
   }
   console.log('  맞음 연습용 2,400명 — 1280 · 390 · 밝은 · 어두운 화면')
+
+  // ── 시험을 끝낸 뒤 ── 기록이 모자란 채 끝낸 것과, 결론을 내고 끝낸 것
+  const ended = plan(); ended.experiments[0].state = 'stopped'
+  const early = entriesOf(makePractice({ plan: plan(), people: 300, seed: 7, from: '2026-12-19', days: 14 }))
+  for (const width of [1280, 390]) for (const [title, entries] of [['ended-early', early], ['ended', entriesOf({ days })]]) {
+    const p = await result(page(title, reportOf('practice', entries, ended)), { viewport: { width, height: 900 } }), test = p.locator('#test')
+    await pick(p, '가입 화면'); await fits(p, `${title} ${width}`)
+    assert.match(await p.locator('#what').innerText(), /비교 시험이 끝난 화면이라서/); assert.doesNotMatch(await p.locator('#what').innerText(), /기록만 표시했어요/)
+    assert.match(await test.innerText(), /지금은 끝났어요/)
+    assert.doesNotMatch(await p.locator('.glance').innerText(), /새 화면|더 모인 뒤/) // 끝낸 시험을 다시 정하라고 하지 않는다
+    if (title === 'ended') assert.match(await test.innerText(), /100명당 약 \d+명 더/)
+    else { assert.match(await test.innerText(), /결론을 내지 않고 끝낸 시험[\s\S]*판단 기준에 못 미쳐요/); assert.doesNotMatch(await test.innerText(), /아직 모름|더 필요|모이면|%/) }
+    if (shots) { await test.screenshot({ path: join(shots, `${title}-${width}.png`) }); await p.locator('#what').screenshot({ path: join(shots, `${title}-signup-${width}.png`) }) }
+    await p.context().close()
+  }
+  console.log('  맞음 끝낸 시험 — 끝났다는 것과 결론을 내지 않은 이유, 나누지 않은 누른 자리')
 
   // ── 3. 기록이 없거나 다른 도구가 낸 보고서 ──
   const few = JSON.parse(readFileSync(join(CONTRACTS, 'examples/growth-report-few.json'), 'utf8')), example = JSON.parse(readFileSync(join(CONTRACTS, 'examples/growth-report.json'), 'utf8'))

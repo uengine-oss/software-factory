@@ -56,12 +56,13 @@ export function journeyOf(plan, entries) {
 
 /**
  * 누른 자리를 「누른 것 안의 어디인지」로 바꾼다 — 창 너비가 달라도 지금 화면의 그것 위에 정확히 겹친다.
- * 두 안을 견주는 화면은 새 화면(B)을 본 사람을 빼고, 지금 화면(A)의 것만 센다.
+ * 시험이 진행 중인 화면은 새 화면(B)을 본 사람을 빼고 기존 화면(A)의 것만 센다. 끝낸 시험은 어느 쪽이 지금 화면인지 알 수 없으므로 나누지 않는다.
  * → Map('home desktop' → { visitors, reached, places: [{ on, visitors, clicks, at: [[가로 %, 세로 %, 번]] }] })
  *   이름 없는 곳(on: 'other')의 at 은 지도와 같은 [가로 칸, 세로 칸, 번]
  */
 export function spotsOf(plan, entries) {
-  const sawB = new Set(entries.filter((e) => known(plan, e) && e.row.type === 'exposure' && e.row.variant === 'B').map(({ row }) => `${row.page} ${row.visitor}`))
+  const running = new Set(plan.experiments.filter((e) => e.state === 'running').map((e) => e.id))
+  const sawB = new Set(entries.filter((e) => known(plan, e) && e.row.type === 'exposure' && e.row.variant === 'B' && running.has(e.row.experiment)).map(({ row }) => `${row.page} ${row.visitor}`))
   const maps = new Map(), boxes = new Map()
   for (const entry of entries) {
     const page = known(plan, entry), { row } = entry

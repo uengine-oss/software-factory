@@ -329,7 +329,8 @@ def settle(r):
         if decided:
             d = decided[0]["data"]
             then = report(d["report"]) or {"experiments": [], "findings": []}
-            e.update(next((x for x in then["experiments"] if x["id"] == ref), {}))
+            old = next((x for x in then["experiments"] if x["id"] == ref), {})
+            e.update({k: v for k, v in old.items() if k != "state"})        # 결과는 그때의 것, 진행 중인지 끝냈는지는 지금의 것
             for f in found:
                 old = next((x for x in then["findings"] if x["kind"] == "experiment" and x["ref"] == ref), {"text": "처음 확정한 시험 결과예요."})
                 f.update({k: v for k, v in old.items() if k != "id"}, verdict=d["verdict"], numbers=d["numbers"], need=None)
@@ -535,7 +536,7 @@ def compare(pid, since=None):
     print("%s · %s" % (p["title"], VERDICT_KO[d["verdict"]]))
     print("  방문자 중 목표 행동을 마친 사람: 개선 전 %d명 중 %d명 · 개선 후 %d명 중 %d명(%s)" % (d["before"]["seen"], d["before"]["done"], d["after"]["seen"], d["after"]["done"], SOURCE_KO[p["source"]]))
     if d["verdict"] == "unknown":
-        print("  " + ("개선 효과를 판단하려면 방문 기록 %d명분과 관찰 기간 %d일이 더 필요해요." % (d["need"]["perVariant"], d["need"]["days"]) if d["need"] else "개선 전 방문 기록이 부족해서 더 기다려도 개선 효과를 비교할 수 없어요."))
+        print("  " + ("개선 효과를 판단하려면 방문 기록 %d명분과 관찰 기간 %d일이 더 필요해요." % (d["need"]["perVariant"], d["need"]["days"]) if d["need"] else "판단에 필요한 기록이 모이기 전에 시험을 끝내서 개선 효과를 알 수 없어요." if d["how"] == "experiment" else "개선 전 방문 기록이 부족해서 더 기다려도 개선 효과를 비교할 수 없어요."))
     if d["how"] == "before-after":
         print("  서로 다른 시기를 비교한 결과예요. 제품 개선 외에 계절이나 홍보의 영향으로 결과가 달라졌을 수도 있어요.")
 
@@ -593,7 +594,7 @@ def steps(r, mine):
         out.append(("홍보", "done", " · ".join(x for k in shown for x in posts(k)) + " 게시했어요"))
     else:
         out.append(("홍보", "done", "홍보하지 않기로 했어요") if promo else ("홍보", "wait", "홍보 글을 쓸 차례예요" if merged else "아직 홍보할 기능이 없어요"))
-    short = any(f["verdict"] == "unknown" for f in r["findings"] if f["kind"] == "experiment")
+    short = any(f["verdict"] == "unknown" and f["need"] for f in r["findings"] if f["kind"] == "experiment")
     out.append(("사용자 반응 분석", "wait" if short or not r["visitors"] else "done", "분석한 기록: %d일 · %s명" % (r["period"]["days"], format(r["visitors"], ","))))
     n = {s: sum(p["state"] == s for p in mine) for s in ("asked", "accepted", "draft")}
     out.append(("개선안 승인", "you", "승인 요청 %d건" % n["asked"]) if n["asked"] else ("개선안 승인", "done", "승인 %d건" % n["accepted"]) if n["accepted"]

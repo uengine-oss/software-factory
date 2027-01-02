@@ -81,6 +81,15 @@ test('정한 수의 99%까지는 아직 모름이고, 비율과 이긴 쪽이 �
   assert.equal(report(lopsided(575, 7)).findings[0].verdict, 'higher')
 })
 
+test('판단하기 전에 끝낸 시험은 더 필요하다고 하지 않고, 결론을 내지 않은 이유를 말한다', () => {
+  const stopped = plan(); stopped.experiments[0].state = 'stopped'
+  const f = report(lopsided(300, 5), { plan: stopped }).findings[0]
+  assert.deepEqual([f.verdict, f.need], ['unknown', null])
+  assert.match(f.text, /끝낸 시험.*300명.*300명.*5일치.*575명 이상, 7일 이상.*결론을 내지 않았어요/)
+  assert.ok(!/%|아직 모름|필요/.test(f.text), f.text)
+  assert.equal(report(lopsided(575, 7), { plan: stopped }).findings[0].verdict, 'higher') // 끝내기 전에 모두 채웠으면 결론을 낸다
+})
+
 test('두 안을 본 사람이 반반에서 크게 벗어나면 판정하지 않는다', () => {
   const r = report(lopsided(900, 10).filter(({ row: x }) => Number(x.visitor.slice(-12)) % 3 || Number(x.visitor.slice(-12)) < 900))
   assert.equal(r.findings[0].verdict, 'broken-split')

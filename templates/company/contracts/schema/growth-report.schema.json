@@ -39,7 +39,7 @@
           },
           "text": {"type": "string", "maxLength": 300},
           "numbers": {"type": "object", "additionalProperties": {"type": "number"}},
-          "need": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/need"}], "description": "아직 모름일 때 더 필요한 것"},
+          "need": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/need"}], "description": "아직 모름일 때 더 필요한 것. 판단하기 전에 끝낸 시험이면 더 모이지 않으므로 null"},
           "caution": {"type": "array", "maxItems": 5, "items": {"type": "string", "maxLength": 200}}
         }
       }

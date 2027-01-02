@@ -62,6 +62,13 @@ test('누른 자리 — 시험하는 화면은 새 화면(B)을 본 사람을 �
   for (const key of ['signup desktop', 'signup phone']) assert.ok(!all.get(key).places.some((p) => p.on === 'signup-next'), key) // 「다음」은 B 에만 있다
 })
 
+test('누른 자리 — 시험을 끝낸 화면은 A 와 B 를 본 사람을 나누지 않는다', () => {
+  const press = (n, target) => row('click', n, { page: 'signup', cell: '0,0', target }), stopped = plan()
+  stopped.experiments[0].state = 'stopped'
+  const s = spotsOf(stopped, on(saw(1, 'A'), press(1, 'signup-submit'), saw(2, 'B'), press(2, 'signup-next'), press(3, 'signup-next'))).get('signup desktop')
+  assert.deepEqual([s.visitors, s.places.map((p) => [p.on, p.visitors])], [3, [['signup-next', 2], ['signup-submit', 1]]])
+})
+
 test('그림에 쓸 것에는 방문자 번호가 없고, 에이전트가 읽는 보고서에는 그림에 쓸 것이 없다', () => {
   const { entries } = practice(), text = JSON.stringify(full(entries))
   for (const id of new Set(entries.slice(0, 500).map((e) => e.row.visitor))) assert.ok(!text.includes(id))

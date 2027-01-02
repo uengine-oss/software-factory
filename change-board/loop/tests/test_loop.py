@@ -275,6 +275,28 @@ class ReadTests(Case):
         self.assertEqual((last["findings"][0]["verdict"], last["experiments"][0]["variants"][1]["seen"]), ("higher", 606))
         self.assertEqual(len({x["ref"] for x in self.ledger("reported")}), 2)     # 같은 분에 읽어도 앞의 보고서를 덮지 않는다
 
+    def test_an_ended_experiment_keeps_its_result_but_is_shown_as_ended(self):
+        r = example("growth-report")
+        self.report(r)
+        self.loop("read", "--source", "practice")
+        r["experiments"][0]["state"] = "stopped"
+        self.report(r)
+        self.loop("read", "--source", "practice")
+        last = self.get(".change-board/loop/reports/%s.json" % self.ledger("reported")[-1]["ref"])
+        self.assertEqual((last["experiments"][0]["state"], last["findings"][0]["verdict"]), ("stopped", "higher"))
+
+    def test_an_experiment_ended_too_early_does_not_wait_for_more(self):
+        r = example("growth-report-few")
+        for state, need, want in (("running", r["findings"][0]["need"], "wait"), ("stopped", None, "done")):
+            r["experiments"][0]["state"], r["findings"][0]["need"] = state, need
+            self.report(r)
+            self.loop("read", "--app", "service")
+            self.loop("page")
+            with open(self.at(".change-board/loop/result.html"), encoding="utf-8") as f:
+                d = json.loads(f.read().split('id="data">')[1].split("</script>")[0])
+            self.assertEqual(d["steps"][2]["state"], want)
+        self.assertEqual(self.ledger("decided"), [])
+
     def test_changed_promise_is_not_read(self):
         r = example("growth-report")
         self.report(r)
@@ -471,6 +493,17 @@ class CompareTests(AfterReading):
         self.report(r)
         self.assertIn("목표 행동을 마친 비율이 더 높아요", self.loop("compare", pid))
         self.assertEqual(self.ledger("compared")[0]["data"]["how"], "experiment")
+
+    def test_an_experiment_ended_too_early_says_why_there_is_no_answer(self):
+        pid = self.agree("explore")
+        self.merged(self.KEY)
+        r = example("growth-report")
+        r["experiments"][0].update(id="home-roster-try", page="home", state="stopped")
+        f = r["findings"][0]
+        f.update(ref="home-roster-try", verdict="unknown", need=None, numbers={k: f["numbers"][k] for k in ("aSeen", "aDone", "bSeen", "bDone", "perVariant")})
+        self.report(r)
+        self.assertIn("시험을 끝내서 개선 효과를 알 수 없어요", self.loop("compare", pid))
+        self.assertNotIn("효과를 측정할", self.loop("due"))                               # 더 기다릴 것이 없으므로 다시 알리지 않는다
 
     def test_posts_of_one_channel_are_added_up(self):
         pid = self.agree("promotion", key="sample-site/two-posts")

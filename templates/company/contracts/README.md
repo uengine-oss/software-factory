@@ -109,7 +109,7 @@ node change-board/growth/growth.mjs wipe --app service --source practice        
 
 | 판정 | 뜻 | 근거로 쓸 수 있는 곳 |
 |---|---|---|
-| `unknown` | 아직 모름 — 정한 사람 수나 날수가 모자람. 비율도 보이지 않음 | 더 모으자는 말에만 |
+| `unknown` | 아직 모름 — 정한 사람 수나 날수가 모자람. 비율도 보이지 않음. 판단하기 전에 끝낸 시험(`state` 가 `stopped`)이면 `need` 가 비고 결론 없이 남음 | 더 모으자는 말에만 |
 | `broken-split` | 두 안을 본 사람 수가 반반에서 너무 벗어남 | 기록이 빠진 곳을 찾자는 말에만 |
 | `higher` | B 가 나음 | 적용(`apply`)과 더 알아보기(`explore`) |
 | `lower` · `no-clear-difference` | A 가 나음 · 차이를 확인하지 못함 | 더 알아보기에만 |

@@ -77,15 +77,15 @@ function experimentOf(plan, e, { people, days }) {
 }
 function experimentFinding(plan, e) {
   const [a, b] = ['A', 'B'].map((id) => e.variants.find((v) => v.id === id)), goal = plan.goals.find((g) => g.id === e.goal).label
-  const { verdict, numbers, need } = judge(a, b, { perVariant: e.perVariant, minDays: e.minDays, days: e.days })
+  const { verdict, numbers, need } = judge(a, b, { perVariant: e.perVariant, minDays: e.minDays, days: e.days }), stopped = e.state === 'stopped'
   const text = {
-    unknown: () => `아직 모름. A를 본 사람은 ${num(a.seen)}명, B를 본 사람은 ${num(b.seen)}명이에요. 화면마다 ${num(e.perVariant)}명 이상, ${e.minDays}일 이상의 기록이 필요해요.`,
+    unknown: () => stopped ? `판단하기 전에 끝낸 시험이에요. A를 본 사람은 ${num(a.seen)}명, B를 본 사람은 ${num(b.seen)}명이고 기록은 ${e.days}일치예요. 화면마다 ${num(e.perVariant)}명 이상, ${e.minDays}일 이상이라는 기준에 못 미쳐서 결론을 내지 않았어요.` : `아직 모름. A를 본 사람은 ${num(a.seen)}명, B를 본 사람은 ${num(b.seen)}명이에요. 화면마다 ${num(e.perVariant)}명 이상, ${e.minDays}일 이상의 기록이 필요해요.`,
     'broken-split': () => `A를 본 사람은 ${num(a.seen)}명, B를 본 사람은 ${num(b.seen)}명으로, 절반씩 나뉘지 않고 한쪽으로 너무 치우쳤어요. 빠진 기록이 없는지 먼저 확인해야 해요.`,
     higher: () => `「${goal}」 단계까지 간 비율은 「${b.label}」 화면에서 더 높았어요. A ${pct(numbers.aRate)}, B ${pct(numbers.bRate)}예요.`,
     lower: () => `「${goal}」 단계까지 간 비율은 「${a.label}」 화면에서 더 높았어요. A ${pct(numbers.aRate)}, B ${pct(numbers.bRate)}예요.`,
     'no-clear-difference': () => `두 화면에서 「${goal}」 단계까지 간 비율의 차이를 확인하지 못했어요. A ${pct(numbers.aRate)}, B ${pct(numbers.bRate)}예요.`,
   }[verdict]()
-  return { kind: 'experiment', ref: e.id, verdict, text, numbers, need, caution: ['동의한 사람만 셌어요.'] }
+  return { kind: 'experiment', ref: e.id, verdict, text, numbers, need: stopped ? null : need, caution: ['동의한 사람만 셌어요.'] } // 끝낸 시험에는 기록이 더 모이지 않는다
 }
 
 // ── 화면과 지도 ─────────────────────────────────────────
