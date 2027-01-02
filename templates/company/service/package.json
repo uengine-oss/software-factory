@@ -1,6 +1,6 @@
 {
   "name": "muldangbeon-service",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "private": true,
   "description": "물당번 함께 — 화분마다 물 줄 날과 당번을 나누는 작은 온라인 서비스(배우기 위한 예제)",
   "type": "module",
