@@ -35,7 +35,7 @@ const screens = await readScreens(plan(), origin)
 
 const reportOf = (source, entries) => buildReport({ plan: plan(), source, entries, dropped: { unknownName: 0, tooMany: 0 }, oldest: null, full: true })
 function page(name, report, more = {}) {
-  const steps = ['기능 만들기', '홍보', '사용자 반응 모으기', '개선할 점 정하기', '개선 효과 측정'].map((n) => ({ name: n, state: 'wait', text: '아직 없어요' }))
+  const steps = ['기능 만들기', '홍보', '사용자 반응 분석', '개선안 승인', '개선 효과 측정'].map((n) => ({ name: n, state: 'wait', text: '아직 없어요' }))
   const file = join(room, name + '.html')
   writeFileSync(file, PAGE.replace('/*LOOP_DATA*/', () => JSON.stringify({ title: '물당번 함께 · 사용자 반응 분석 결과', made: '2027-01-02 10:00', report, screens, steps, proposals: [], compare: [], decided: {}, ...more }).replaceAll('<', '\\u003c')))
   return pathToFileURL(file).href
@@ -109,7 +109,7 @@ async function run(name) {
     })
     assert.ok(Math.abs(listed - drawn) < 5, `내려 본 비율: 목록 ${listed} 그림 ${drawn}`)
     if (shots) await p.locator('#what').screenshot({ path: join(shots, `scroll-${width}-${scheme}.png`) })
-    await pick(p, '당번표'); assert.match(await p.locator('#what').innerText(), /이 화면의 그림이 없어요/)
+    await pick(p, '당번표'); assert.match(await p.locator('#what').innerText(), /그림으로 보여 드리지 못해요/)
     await p.locator('.worst button').click(); await p.waitForTimeout(300)
     assert.equal(await p.locator('#what .tabs [aria-pressed=true]').first().innerText(), '가입 화면')
     await p.context().close()

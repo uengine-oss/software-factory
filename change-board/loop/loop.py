@@ -47,7 +47,7 @@ GROWTH = os.path.join(BOARD, "growth", "growth.mjs")
 PRACTICE_HEAD = "(연습용 기록을 근거로 한 요청)"
 SOURCE_KO = {"real": "실제 기록", "practice": "연습용 기록"}
 DECIDED = ("higher", "lower", "no-clear-difference")     # 한 번 정하면 바꾸지 않는 판정
-VERDICT_KO = {"unknown": "아직 모름", "higher": "목표 행동을 마친 사람이 더 많아요", "lower": "목표 행동을 마친 사람이 더 적어요",
+VERDICT_KO = {"unknown": "아직 모름", "higher": "목표 행동을 마친 비율이 더 높아요", "lower": "목표 행동을 마친 비율이 더 낮아요",
               "no-clear-difference": "차이를 확인하지 못했어요", "broken-split": "두 화면을 본 사람 수가 한쪽으로 치우쳐 결과를 판단하지 않았어요"}
 # 지금 할 일의 이름 → 감시 줄에 쓰는 문장(몇 건 · 무엇). 이름은 growth-loop 스킬의 「감시 줄」 표와 같다.
 DUE = {"홍보할 기능": "아직 홍보하지 않은 기능이 %d건 있어요(%s)",
@@ -585,22 +585,22 @@ def steps(r, mine):
     cycle = max([x["cycle"] for x in rows if x["ref"] == r["id"]] or [1])
     merged = [x["ref"] for x in rows if x["cycle"] == cycle and x["kind"] == "merged"]
     promo = {x["ref"]: x["kind"] for x in rows if x["cycle"] == cycle and x["kind"].startswith("promo-")}       # 뒤의 줄이 지금 상태
-    out = [("기능 만들기", "done", (now.get(merged[-1]) or {}).get("title") or merged[-1]) if merged else ("기능 만들기", "wait", "아직 없어요")]
+    out = [("기능 만들기", "done", (now.get(merged[-1]) or {}).get("title") or merged[-1]) if merged else ("기능 만들기", "wait", "아직 만든 기능이 없어요")]
     shown, drafted = [k for k, v in promo.items() if v == "promo-published"], [k for k, v in promo.items() if v == "promo-drafted"]
     if drafted:
-        out.append(("홍보", "you", "게시할지 정할 글 %d건" % len(drafted)))
+        out.append(("홍보", "you", "게시 여부를 정할 홍보 글 %d건" % len(drafted)))
     elif shown:
-        out.append(("홍보", "done", " · ".join(x for k in shown for x in posts(k)) + " 게시"))
+        out.append(("홍보", "done", " · ".join(x for k in shown for x in posts(k)) + " 게시했어요"))
     else:
-        out.append(("홍보", "done", "홍보하지 않기로 함") if promo else ("홍보", "wait", "글을 쓸 차례예요" if merged else "아직 없어요"))
+        out.append(("홍보", "done", "홍보하지 않기로 했어요") if promo else ("홍보", "wait", "홍보 글을 쓸 차례예요" if merged else "아직 홍보할 기능이 없어요"))
     short = any(f["verdict"] == "unknown" for f in r["findings"] if f["kind"] == "experiment")
-    out.append(("사용자 반응 모으기", "wait" if short or not r["visitors"] else "done", "%d일 · %s명" % (r["period"]["days"], format(r["visitors"], ","))))
+    out.append(("사용자 반응 분석", "wait" if short or not r["visitors"] else "done", "분석한 기록: %d일 · %s명" % (r["period"]["days"], format(r["visitors"], ","))))
     n = {s: sum(p["state"] == s for p in mine) for s in ("asked", "accepted", "draft")}
-    out.append(("개선할 점 정하기", "you", "승인 요청 %d건" % n["asked"]) if n["asked"] else ("개선할 점 정하기", "done", "승인 %d건" % n["accepted"]) if n["accepted"]
-               else ("개선할 점 정하기", "wait", "쓰는 중인 개선안 %d건" % n["draft"] if n["draft"] else "아직 없어요"))
+    out.append(("개선안 승인", "you", "승인 요청 %d건" % n["asked"]) if n["asked"] else ("개선안 승인", "done", "승인 %d건" % n["accepted"]) if n["accepted"]
+               else ("개선안 승인", "wait", "작성 중인 개선안 %d건" % n["draft"] if n["draft"] else "아직 개선안이 없어요"))
     c = [x["data"] for x in rows if x["kind"] == "compared" and x["source"] == r["source"]][-1:]
-    out.append(("개선 효과 측정", "wait", "아직 없어요") if not c else ("개선 효과 측정", "done", "측정했어요") if c[0]["verdict"] != "unknown"
-               else ("개선 효과 측정", "wait", "기록이 더 필요해요" if c[0]["need"] else "비교할 수 없어요"))
+    out.append(("개선 효과 측정", "wait", "아직 효과를 측정하지 않았어요") if not c else ("개선 효과 측정", "done", "측정했어요") if c[0]["verdict"] != "unknown"
+               else ("개선 효과 측정", "wait", "기록이 더 필요해요" if c[0]["need"] else "기록이 부족해 비교할 수 없어요"))
     return [dict(zip(("name", "state", "text"), x)) for x in out]
 
 
@@ -609,7 +609,7 @@ def posts(ref):
     site = folder(project(id=company()["loop"]["site"]))
     d = load_json(os.path.join(site, "promo", ref.partition("/promo-")[2] + ".json"), {}) or {}
     kinds = [x["kind"] for x in d.get("items") or []]
-    return ["%s %d편" % (ko, kinds.count(k)) for k, ko in (("news", "소식"), ("blog", "글"), ("product", "소개"), ("shorts-script", "쇼츠 대본")) if k in kinds] or ["글 1건"]
+    return ["%s %d편" % (ko, kinds.count(k)) for k, ko in (("news", "변경 소식"), ("blog", "블로그 글"), ("product", "제품 소개"), ("shorts-script", "쇼츠 대본")) if k in kinds] or ["홍보 글 1건"]
 
 
 def screens(r):

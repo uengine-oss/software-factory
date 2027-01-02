@@ -79,11 +79,11 @@ function experimentFinding(plan, e) {
   const [a, b] = ['A', 'B'].map((id) => e.variants.find((v) => v.id === id)), goal = plan.goals.find((g) => g.id === e.goal).label
   const { verdict, numbers, need } = judge(a, b, { perVariant: e.perVariant, minDays: e.minDays, days: e.days })
   const text = {
-    unknown: () => `아직 모름. 두 화면을 본 사람이 ${num(a.seen)}명과 ${num(b.seen)}명이에요. 한 화면에 ${num(e.perVariant)}명과 ${e.minDays}일이 필요해요.`,
-    'broken-split': () => `두 화면을 본 사람이 ${num(a.seen)}명과 ${num(b.seen)}명으로, 반반에서 너무 벗어났어요. 기록이 빠진 곳을 먼저 찾아야 해요.`,
-    higher: () => `「${goal}」 비율은 「${b.label}」 쪽이 더 높았어요. ${pct(numbers.aRate)} → ${pct(numbers.bRate)}.`,
-    lower: () => `「${goal}」 비율은 「${a.label}」 쪽이 더 높았어요. ${pct(numbers.aRate)} → ${pct(numbers.bRate)}.`,
-    'no-clear-difference': () => `「${goal}」 비율의 차이를 확인하지 못했어요. ${pct(numbers.aRate)} → ${pct(numbers.bRate)}.`,
+    unknown: () => `아직 모름. A를 본 사람은 ${num(a.seen)}명, B를 본 사람은 ${num(b.seen)}명이에요. 화면마다 ${num(e.perVariant)}명 이상, ${e.minDays}일 이상의 기록이 필요해요.`,
+    'broken-split': () => `A를 본 사람은 ${num(a.seen)}명, B를 본 사람은 ${num(b.seen)}명으로, 절반씩 나뉘지 않고 한쪽으로 너무 치우쳤어요. 빠진 기록이 없는지 먼저 확인해야 해요.`,
+    higher: () => `「${goal}」 단계까지 간 비율은 「${b.label}」 화면에서 더 높았어요. A ${pct(numbers.aRate)}, B ${pct(numbers.bRate)}예요.`,
+    lower: () => `「${goal}」 단계까지 간 비율은 「${a.label}」 화면에서 더 높았어요. A ${pct(numbers.aRate)}, B ${pct(numbers.bRate)}예요.`,
+    'no-clear-difference': () => `두 화면에서 「${goal}」 단계까지 간 비율의 차이를 확인하지 못했어요. A ${pct(numbers.aRate)}, B ${pct(numbers.bRate)}예요.`,
   }[verdict]()
   return { kind: 'experiment', ref: e.id, verdict, text, numbers, need, caution: ['동의한 사람만 셌어요.'] }
 }
@@ -111,7 +111,7 @@ function attention(page) {
   const out = [], seen = (ref, text, numbers, caution) => out.push({ kind: 'attention', ref: `${page.id}:${ref}`, verdict: 'seen', text, numbers, need: null, caution: [caution] })
   if (page.visitors >= ENOUGH) {
     for (const e of page.elements.filter((x) => !x.clickable && x.visitors >= page.visitors * OFTEN)) {
-      seen(e.id, `「${page.label}」의 「${e.label}」 자리를 ${num(page.visitors)}명 가운데 ${num(e.visitors)}명이 눌렀어요. 눌러도 아무 일이 없는 자리예요.`,
+      seen(e.id, `「${page.label}」에서 「${e.label}」 자리를 ${num(page.visitors)}명 가운데 ${num(e.visitors)}명이 눌렀어요. 눌러도 반응이 없는 곳이에요.`,
         { visitors: page.visitors, clicked: e.visitors, clicks: e.clicks }, '무엇을 기대하고 눌렀는지는 알 수 없어요.')
     }
   }
@@ -120,8 +120,8 @@ function attention(page) {
     for (const e of page.elements.filter((x) => map.boxes[x.id])) {
       const reached = map.reached[Math.min(9, Math.floor(Math.max(0, map.boxes[e.id][1]) / map.rows * 10))]
       if (reached < map.visitors * RARELY) {
-        seen(e.id, `「${page.label}」에서 「${e.label}」 자리까지 내려간 사람은 ${map.width === 'phone' ? '휴대폰' : '넓은 화면'}으로 본 ${num(map.visitors)}명 가운데 ${num(reached)}명이에요.`,
-          { visitors: map.visitors, reached }, '내려가지 않은 이유는 알 수 없어요.')
+        seen(e.id, `「${page.label}」에서 「${e.label}」 자리까지 내려 본 사람은 ${map.width === 'phone' ? '휴대폰으로' : '컴퓨터로'} 본 ${num(map.visitors)}명 가운데 ${num(reached)}명이에요.`,
+          { visitors: map.visitors, reached }, '그 위치까지 내려 보지 않은 이유는 알 수 없어요.')
       }
     }
   }
@@ -142,7 +142,7 @@ function steps(plan, n) {
       const both = [...from.who].filter((id) => to.who.has(id)).length
       return {
         kind: 'funnel', ref: `${from.id}>${to.id}`, verdict: 'seen', numbers: { from: from.who.size, to: both }, need: null, caution: [],
-        text: `${object(from.label)} 본 ${num(from.who.size)}명 가운데 ${num(both)}명이 ${to.step === 'goal' ? `「${to.label}」까지 갔어요.` : `${object(to.label)} 봤어요.`}`,
+        text: `${object(from.label)} 본 ${num(from.who.size)}명 가운데 ${num(both)}명이 ${to.step === 'goal' ? `「${to.label}」 단계까지 갔어요.` : `${object(to.label)} 봤어요.`}`,
       }
     }),
   }
@@ -161,9 +161,9 @@ function channels(plan, people) {
     channels: other.visitors ? [...sorted, other] : sorted,
     findings: rest.map((c) => ({
       kind: 'channel', ref: c.id + (c.post === null ? '' : '.' + c.post), verdict: 'seen', need: null,
-      text: `${name(c)} ${num(c.visitors)}명 가운데 ${num(c.done)}명이 「${goal}」까지 갔어요. ${name(top)} 사람은 ${num(top.visitors)}명 가운데 ${num(top.done)}명이에요.`,
+      text: `${name(c)} ${num(c.visitors)}명 가운데 ${num(c.done)}명이 「${goal}」 단계까지 갔어요. ${name(top)} 사람은 ${num(top.visitors)}명 가운데 ${num(top.done)}명이에요.`,
       numbers: { visitors: c.visitors, done: c.done, otherVisitors: top.visitors, otherDone: top.done },
-      caution: ['온 사람이 원래 달랐을 수 있어요. 이곳이 좋아서 늘었다고 말할 수 없어요.'],
+      caution: ['들어온 곳마다 찾아온 사람이 원래 달랐을 수 있어요. 이곳에 홍보해서 늘었다고 단정할 수 없어요.'],
     })),
   }
 }

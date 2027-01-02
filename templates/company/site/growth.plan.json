@@ -3,12 +3,12 @@
   "app": "site",
   "retentionDays": 30,
   "primaryGoal": "to-service",
-  "goals": [{"id": "to-service", "label": "서비스로 넘어감"}, {"id": "to-download", "label": "설치 묶음을 내려받음"}],
+  "goals": [{"id": "to-service", "label": "서비스로 이동"}, {"id": "to-download", "label": "설치 묶음 다운로드"}],
   "pages": [
     {
       "id": "home", "path": "/", "label": "홈페이지 첫 화면",
       "elements": [
-        {"id": "home-pick", "label": "두 제품 견주기", "clickable": false},
+        {"id": "home-pick", "label": "두 제품 비교", "clickable": false},
         {"id": "home-service", "label": "함께 시작하기", "clickable": true},
         {"id": "home-server", "label": "설치 묶음 받기", "clickable": true},
         {"id": "home-posts", "label": "새로 쓴 글", "clickable": true}

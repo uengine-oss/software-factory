@@ -3,7 +3,7 @@
   "app": "service",
   "retentionDays": 30,
   "primaryGoal": "signup-done",
-  "goals": [{"id": "signup-done", "label": "가입을 마침"}, {"id": "first-plant", "label": "첫 화분을 적음"}],
+  "goals": [{"id": "signup-done", "label": "가입 완료"}, {"id": "first-plant", "label": "첫 화분 등록"}],
   "pages": [
     {
       "id": "home",
@@ -12,7 +12,7 @@
       "elements": [
         {"id": "home-start", "label": "무료로 시작하기", "clickable": true},
         {"id": "home-import", "label": "파일에서 가져오기", "clickable": true},
-        {"id": "home-roster", "label": "보기로 보여 준 당번표", "clickable": false},
+        {"id": "home-roster", "label": "당번표 예시", "clickable": false},
         {"id": "home-steps", "label": "아래쪽 사용 방법", "clickable": false},
         {"id": "home-start-end", "label": "아래쪽 모둠 만들기", "clickable": true}
       ]
@@ -38,7 +38,7 @@
       "label": "가입을 두 단계로 나누기",
       "page": "signup",
       "goal": "signup-done",
-      "variants": [{"id": "A", "label": "한 화면에 모두"}, {"id": "B", "label": "두 단계로 나눔"}],
+      "variants": [{"id": "A", "label": "한 화면에서 가입"}, {"id": "B", "label": "두 단계로 가입"}],
       "expected": {"baseline": 0.2, "lift": 0.07},
       "minDays": 7,
       "state": "running",

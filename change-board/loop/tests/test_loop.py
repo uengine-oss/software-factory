@@ -413,7 +413,7 @@ class ProposalTests(AfterReading):
             html = f.read()
         self.assertNotIn("alert(1)</script>", html)
         d = json.loads(html.split('id="data">')[1].split("</script>")[0])
-        self.assertEqual((d["report"]["source"], [s["name"] for s in d["steps"]]), ("practice", ["기능 만들기", "홍보", "사용자 반응 모으기", "개선할 점 정하기", "개선 효과 측정"]))
+        self.assertEqual((d["report"]["source"], [s["name"] for s in d["steps"]]), ("practice", ["기능 만들기", "홍보", "사용자 반응 분석", "개선안 승인", "개선 효과 측정"]))
         self.assertEqual(d["steps"][3]["text"], "승인 요청 1건")
         self.assertEqual(d["decided"], {r["ref"]: r["at"][:10] for r in self.ledger("decided")})      # 언제 정한 결과인지 함께 보인다
         self.assertEqual(len(d["decided"]), 1)
@@ -453,7 +453,7 @@ class CompareTests(AfterReading):
         self.assertIn("제품 개선 외에", said)
         self.assertNotIn("효과를 측정할 개선안", self.loop("due", "--line"))                  # 필요한 날수가 지나야 다시 알린다
         self.after(1210, 330)
-        self.assertIn("목표 행동을 마친 사람이 더 많아요", self.loop("compare", pid))
+        self.assertIn("목표 행동을 마친 비율이 더 높아요", self.loop("compare", pid))
         self.after(1210, 100)
         self.assertIn("이미 판단했어요", self.loop("compare", pid, ok=False))
         rows = self.ledger("compared")
@@ -469,7 +469,7 @@ class CompareTests(AfterReading):
         r["experiments"][0].update(id="home-roster-try", page="home")
         r["findings"][0].update(ref="home-roster-try")
         self.report(r)
-        self.assertIn("목표 행동을 마친 사람이 더 많아요", self.loop("compare", pid))
+        self.assertIn("목표 행동을 마친 비율이 더 높아요", self.loop("compare", pid))
         self.assertEqual(self.ledger("compared")[0]["data"]["how"], "experiment")
 
     def test_posts_of_one_channel_are_added_up(self):
@@ -529,7 +529,7 @@ class WithTheRealTool(Case):
         self.put("company/service/growth.plan.json", stopped)
         self.growth("wipe", "--app", "service", "--source", "practice")
         self.growth("practice", "--app", "service", "--people", "4000", "--a", "0.32", "--seed", "8")
-        self.assertIn("목표 행동을 마친 사람이 더 많아요", self.loop("compare", pid))
+        self.assertIn("목표 행동을 마친 비율이 더 높아요", self.loop("compare", pid))
         self.loop("page")
 
     def test_the_product_screen_is_read_once_and_kept(self):
