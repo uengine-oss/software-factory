@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{door :: page('첫 관리자 정하기', ~{::main})}">
+<main>
+  <p class="soft">설정 번호는 서버의 <code>setup-code.txt</code> 에 있습니다. 위치는 서버를 켠 기록(로그)에 나옵니다.</p>
+  <form class="tall" th:action="@{/setup}" method="post" autocomplete="off">
+    <label>설정 번호<input name="code" required autofocus placeholder="ABCD-EFGH-JKMN"></label>
+    <label>아이디<input name="loginId" required pattern="[a-z0-9._\-]{3,40}" autocapitalize="none" aria-describedby="id-help"><small id="id-help">영문 소문자 · 숫자 · . _ - 로 3~40자</small></label>
+    <label>이름<input name="name" required maxlength="40"></label>
+    <label>암호<input name="password" type="password" required minlength="10" autocomplete="new-password" aria-describedby="pw-help"><small id="pw-help">10자 이상</small></label>
+    <label>암호 한 번 더<input name="again" type="password" required minlength="10" autocomplete="new-password"></label>
+    <button class="go">관리자 만들기</button>
+  </form>
+</main>
+</html>

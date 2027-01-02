@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('승인', 'approvals', ~{::main})}">
+<main id="main">
+  <p class="soft">승인하면 「마지막으로 한 날」이 바뀌고 다음 날짜가 정해집니다.</p>
+  <div class="sheet">
+    <table th:unless="${works.empty}">
+      <thead><tr><th>작업</th><th>화분</th><th>할 일</th><th>담당자</th><th>완료한 날</th><th>적은 말</th><th>승인</th></tr></thead>
+      <tbody>
+      <tr th:each="w : ${works}">
+        <td data-label="작업"><a th:href="@{/work/{id}(id=${w.id})}" th:text="${w.id}">1</a></td>
+        <td data-label="화분"><a th:href="@{/work/{id}(id=${w.id})}" th:text="${w.plant}">화분</a>
+          <small th:text="${w.building} + ' ' + ${w.floor} + ' · ' + ${w.department}">어디</small></td>
+        <td data-label="할 일" th:text="${w.kind.title()}">물 주기</td>
+        <td data-label="담당자" th:text="${w.worker}">이름</td>
+        <td data-label="완료한 날"><span th:text="${w.doneOn}">날</span><small class="late" th:if="${w.doneOn.isAfter(w.dueOn)}">기한보다 늦음</small></td>
+        <td data-label="적은 말" th:text="${#strings.isEmpty(w.note)} ? '없음' : ${w.note}">말</td>
+        <td data-label="승인">
+          <th:block th:unless="${w.workerId == me.id}">
+            <div class="inline">
+              <form th:action="@{/work/{id}/approve(id=${w.id})}" method="post"><button class="go" th:aria-label="'작업 ' + ${w.id} + ' 승인'">승인</button></form>
+              <a class="button" th:href="@{/work/{id}(id=${w.id})}" th:aria-label="'작업 ' + ${w.id} + ' 되돌리기'">되돌리기</a>
+            </div>
+          </th:block>
+          <span class="soft" th:if="${w.workerId == me.id}">내가 보고함</span>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+    <p class="none" th:if="${works.empty}">승인을 기다리는 작업이 없습니다.</p>
+  </div>
+  <nav th:replace="~{parts :: pages(${works})}"></nav>
+</main>
+</html>

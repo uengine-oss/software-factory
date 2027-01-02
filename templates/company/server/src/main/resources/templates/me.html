@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('내 정보', 'me', ~{::main})}">
+<main id="main">
+  <p><a class="button" th:href="@{/me/password}">암호 바꾸기</a></p>
+  <section>
+    <div class="head"><h2>API 열쇠</h2><a th:href="@{/api/docs}">API 설명서</a></div>
+    <p class="soft">다른 사내 프로그램이 물당번을 부를 때 씁니다. 나와 권한이 같고 90일 동안 쓸 수 있습니다.</p>
+    <p class="say done" th:if="${newKey}">지금 한 번만 보입니다. 안전한 곳에 옮겨 적으세요.<br><code th:text="${newKey}">열쇠</code></p>
+    <div class="sheet">
+      <table th:unless="${#lists.isEmpty(tokens)}">
+        <thead><tr><th>쓰는 곳</th><th>만든 날</th><th>끝나는 날</th><th>지우기</th></tr></thead>
+        <tbody>
+        <tr th:each="t : ${tokens}">
+          <td data-label="쓰는 곳" th:text="${t.name}">이름</td>
+          <td data-label="만든 날" th:text="${t.createdOn}">날</td>
+          <td data-label="끝나는 날" th:text="${t.expiresOn}" th:classappend="${t.expiresOn.isBefore(today)} ? 'late'">날</td>
+          <td data-label="지우기"><form th:action="@{/me/tokens/{id}/delete(id=${t.id})}" method="post"><button th:aria-label="${t.name} + ' 열쇠 지우기'">지우기</button></form></td>
+        </tr>
+        </tbody>
+      </table>
+      <p class="none" th:if="${#lists.isEmpty(tokens)}">만든 열쇠가 없습니다.</p>
+    </div>
+    <form class="inline" th:action="@{/me/tokens}" method="post"><input name="name" required maxlength="40" placeholder="쓰는 곳" aria-label="열쇠를 쓰는 곳"><button class="go">열쇠 만들기</button></form>
+  </section>
+</main>
+</html>

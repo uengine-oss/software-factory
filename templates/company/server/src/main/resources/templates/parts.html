@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<body>
+<footer class="foot" th:fragment="foot">
+  <span>두잎상회와 물당번은 배우기 위해 지어낸 회사와 제품입니다.</span>
+  <span th:text="'판 ' + ${version}">판</span>
+</footer>
+
+<span class="state" th:fragment="state(status)" th:classappend="${status.name()}" th:text="${status.title()}">상태</span>
+
+<nav class="pages" aria-label="쪽" th:fragment="pages(found)" th:if="${found.totalPages > 1}">
+  <a th:if="${found.hasPrevious()}" th:href="${here.page(found.number)}">이전</a>
+  <span th:text="${found.number + 1} + ' / ' + ${found.totalPages}">1 / 1</span>
+  <a th:if="${found.hasNext()}" th:href="${here.page(found.number + 2)}">다음</a>
+</nav>
+
+<!-- 관리자만 부서를 고른다. 다른 사람은 늘 자기 부서다 -->
+<label th:fragment="department(chosen)" th:if="${me.admin}">부서
+  <select name="department">
+    <option value="">모든 부서</option>
+    <option th:each="d : ${departments}" th:value="${d.id}" th:text="${d.name}" th:selected="${d.id == chosen}"></option>
+  </select>
+</label>
+
+<!-- 작업 목록 -->
+<div class="sheet" th:fragment="works(works)">
+  <table th:unless="${works.isEmpty()}">
+    <thead><tr><th>작업</th><th>화분</th><th>할 일</th><th>담당자</th><th>기한</th><th>상태</th></tr></thead>
+    <tbody>
+    <tr th:each="w : ${works}">
+      <td data-label="작업"><a th:href="@{/work/{id}(id=${w.id})}" th:text="${w.id}">1</a></td>
+      <td data-label="화분"><a th:href="@{/work/{id}(id=${w.id})}" th:text="${w.plant}">화분</a>
+        <small th:text="${w.building} + ' ' + ${w.floor} + ' · ' + ${w.department}">어디</small></td>
+      <td data-label="할 일" th:text="${w.kind.title()}">물 주기</td>
+      <td data-label="담당자" th:text="${w.worker}">이름</td>
+      <td data-label="기한"><span th:text="${w.dueOn}" th:classappend="${w.late(today)} ? 'late'">날</span><small class="late" th:if="${w.late(today)}">기한 지남</small></td>
+      <td data-label="상태"><span th:replace="~{parts :: state(${w.status})}"></span></td>
+    </tr>
+    </tbody>
+  </table>
+  <p class="none" th:if="${works.isEmpty()}">해당하는 작업이 없습니다.</p>
+</div>
+
+<!-- 기간별 현황의 한 줄 -->
+<table><tr>
+<th:block th:fragment="report(l)">
+    <td data-label="부서" th:text="${l.department}">부서</td>
+    <td class="n" data-label="작업" th:text="${l.all}">0</td>
+    <td class="n" data-label="승인" th:text="${l.approved}">0</td>
+    <td class="n" data-label="승인 대기" th:text="${l.waiting}">0</td>
+    <td class="n" data-label="기한 지남" th:text="${l.late}" th:classappend="${l.late > 0} ? 'late'">0</td>
+    <td class="n" data-label="기한 안에 끝냄" th:text="${l.onTime} + '건 (' + ${l.onTimeRate} + '%)'">0%</td>
+  </th:block>
+</tr></table>
+</body>
+</html>

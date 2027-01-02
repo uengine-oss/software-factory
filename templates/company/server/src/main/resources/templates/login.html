@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{door :: page('로그인', ~{::main})}">
+<main>
+  <p class="say problem" role="alert" th:if="${param.wrong}">아이디나 암호가 맞지 않습니다. 여러 번 틀리면 15분 동안 들어올 수 없습니다.</p>
+  <p class="say done" role="status" th:if="${param.ended}">권한이나 암호가 바뀌어 로그인이 끝났습니다. 다시 로그인해 주세요.</p>
+  <p class="say done" role="status" th:if="${param.changed}">암호를 바꿨습니다. 새 암호로 로그인해 주세요.</p>
+  <p class="say done" role="status" th:if="${param.bye}">로그아웃했습니다.</p>
+  <form class="tall" th:action="@{/login}" method="post">
+    <label>아이디<input name="username" autocomplete="username" autocapitalize="none" required autofocus></label>
+    <label>암호<input name="password" type="password" autocomplete="current-password" required></label>
+    <button class="go">로그인</button>
+  </form>
+  <section class="sample" th:if="${sample != null and sample.password() != null}">
+    <h2>본보기 계정</h2>
+    <p>암호는 모두 <code th:text="${sample.password()}">ABCD</code> 입니다.</p>
+    <dl>
+      <div><dt><code>admin</code></dt><dd>관리자</dd></div>
+      <div><dt><code>manager</code></dt><dd>총무팀 관리 책임자</dd></div>
+      <div><dt><code>worker</code></dt><dd>총무팀 담당자</dd></div>
+      <div><dt><code>manager2</code></dt><dd>시설팀 관리 책임자</dd></div>
+    </dl>
+    <p class="soft">배울 때만 보입니다. 설치한 서버에는 본보기 계정이 없습니다.</p>
+  </section>
+</main>
+</html>
