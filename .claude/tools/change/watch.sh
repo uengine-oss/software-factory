@@ -190,13 +190,16 @@ trap 'kill $(jobs -p) 2>/dev/null; rm -f "$STATE/.watch-pid"' EXIT INT TERM
   done
 ) &
 (
-  said=""; p=""                                 # 켠 뒤 처음 한 번은 남은 것을 모두 알리고, 그 뒤로는 달라졌을 때만
+  said=""; p=""; left=0                         # 켠 뒤 처음 한 번은 남은 것을 모두 알리고, 그 뒤로는 달라졌을 때만
   trap '[ -n "$p" ] && kill "$p" 2>/dev/null; exit 0' INT TERM
-  while kill -0 $$ 2>/dev/null; do
-    line="$(loop_due)"
-    [ -n "$line" ] && [ "$line" != "$said" ] && printf '%s\n' "$line"
-    said="$line"
-    sleep "${LOOP_DUE_EVERY:-600}" &
+  while kill -0 $$ 2>/dev/null; do              # 30초씩 나누어 쉰다 — 감시가 강제로 꺼지면 이것도 곧 끝나게
+    if [ "$left" -le 0 ]; then
+      line="$(loop_due)"
+      [ -n "$line" ] && [ "$line" != "$said" ] && printf '%s\n' "$line"
+      said="$line"; left="${LOOP_DUE_EVERY:-600}"
+    fi
+    nap=$(( left < 30 ? left : 30 )); left=$(( left - nap ))
+    sleep "$nap" &
     p=$!; wait "$p"
   done
 ) &
