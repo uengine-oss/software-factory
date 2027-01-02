@@ -47,7 +47,7 @@ code { font:.9em/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; overf
 .doc pre { margin:16px 0; padding:14px 16px; overflow-x:auto; border-radius:10px; background:var(--ink); color:#eef6f1 } .doc pre code { overflow-wrap:normal }
 .doc div[class*=language-] > button, .doc div[class*=language-] > .lang { display:none }
 .download { margin:16px 0; padding:8px 22px; border-radius:16px; background:#edf4e6 }
-.files { list-style:none; padding:0 } .files .go { margin-right:10px } .files span { color:var(--soft); overflow-wrap:anywhere } .files details { margin-top:6px; font-size:15px }
+.files { list-style:none; padding:0 } .files li { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; margin-bottom:20px } .files span { color:var(--soft); overflow-wrap:anywhere } .files details { flex:0 0 100%; min-width:0; font-size:15px }
 .closed { color:var(--soft) }
 .top nav a[aria-current] { font-weight:700; text-decoration:underline; text-decoration-color:var(--leaf); text-decoration-thickness:3px }
 .foot { width:min(1032px,calc(100% - 48px)); margin-inline:auto; padding-block:20px 36px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 24px; color:var(--soft); font-size:15px } .foot p { margin:0 }
