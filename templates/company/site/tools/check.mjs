@@ -76,7 +76,7 @@ function promoProblems(root, draft, bodies) {
   const all = plain(texts.join('\n'))
   for (const { text, from } of list(draft.claims)) {
     if (!text || !all.includes(plain(text).trim())) out.push(`claims: 글에 없는 말 「${text}」 — 글에 쓴 그대로 적는다`)
-    if (REPORT.test(from ?? '')) { if (from.includes('-practice:')) out.push(`claims: 연습용 기록(${from})은 알리는 글의 근거로 쓸 수 없음`) }
+    if (REPORT.test(from ?? '')) { if (from.includes('-practice:')) out.push(`claims: 연습용 기록(${from})은 홍보 글의 근거로 쓸 수 없음`) }
     else if (!EVIDENCE.test(from ?? '')) out.push(`claims: 근거가 없거나 파일 경로가 아님 「${text}」`)
   }
   return out

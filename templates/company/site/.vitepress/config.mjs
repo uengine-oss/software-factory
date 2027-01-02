@@ -9,7 +9,7 @@ const site = json('../data/site.json')
 //   SITE_BASE    사이트가 놓이는 경로. GitHub Pages 의 프로젝트 사이트면 /<저장소 이름>/
 //   SITE_URL     사이트의 온전한 주소. 공유 정보와 사이트 지도에 쓴다
 //   SERVICE_URL  「물당번 함께」의 주소. 빈 글자를 넣으면 시작 단추 대신 아직 열지 않았다고 알린다
-//   GROWTH_TO    반응 모으기 도구의 주소. 비어 있으면 모으지 않고 동의도 묻지 않는다(게시할 때는 늘 비운다)
+//   GROWTH_TO    방문 기록 수집 도구의 주소. 비어 있으면 모으지 않고 동의도 묻지 않는다(게시할 때는 늘 비운다)
 const base = process.env.SITE_BASE || '/'
 const home = (process.env.SITE_URL || 'http://127.0.0.1:4340' + base).replace(/\/*$/, '/')
 const service = process.env.SERVICE_URL ?? site.service
@@ -46,7 +46,7 @@ const growthHead = (file) => to ? [
 export default defineConfig({
   lang: 'ko-KR',
   title: site.company,
-  description: '화분이 마르지 않게, 물 줄 날과 당번을 챙기는 작은 도구를 만들어요.',
+  description: '여럿이 화분을 돌볼 수 있도록 물 줄 날과 당번을 챙기는 작은 도구를 만들어요.',
   base,
   cleanUrls: true,
   appearance: false,

@@ -1,7 +1,7 @@
 {
   "v": "promo-draft/1",
   "of": "sample-service/two-step-signup",
-  "title": "가입 화면 두 가지를 견주기 시작했어요",
+  "title": "가입 화면을 나누면 가입을 마치기 쉬울까요?",
   "madeAt": "2026-12-19T10:00:00+09:00",
   "items": [{"kind": "blog", "path": "blog/two-step-signup.md", "url": "/blog/two-step-signup"}],
   "claims": [

@@ -9,7 +9,7 @@ const reached = () => window.growth?.goal('to-service')
 </script>
 
 <template>
-  <a v-if="product === 'server'" class="go" :class="{ plain }" :href="withBase('/products/server') + '#download'" :data-growth="name">설치 묶음 받기</a>
-  <a v-else-if="theme.service" class="go" :class="{ plain }" :href="`${theme.service}/?from=${from}`" :data-growth="name" @click="reached">함께 시작하기</a>
+  <a v-if="product === 'server'" class="go" :class="{ plain }" :href="withBase('/products/server') + '#download'" :data-growth="name">설치 묶음 내려받기</a>
+  <a v-else-if="theme.service" class="go" :class="{ plain }" :href="`${theme.service}/?from=${from}`" :data-growth="name" @click="reached">무료로 시작하기</a>
   <span v-else class="closed">「물당번 함께」는 아직 인터넷에 열지 않았어요.</span>
 </template>
