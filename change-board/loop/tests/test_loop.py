@@ -347,7 +347,7 @@ class ProposalTests(AfterReading):
         self.assertNotIn("alert(1)</script>", html)
         d = json.loads(html.split('id="data">')[1].split("</script>")[0])
         self.assertEqual((d["report"]["source"], [s["name"] for s in d["steps"]]), ("practice", ["병합", "알리기", "반응 모으기", "다음 할 일", "다시 재기"]))
-        self.assertEqual(d["steps"][3]["text"], "정할 것 1건")
+        self.assertEqual(d["steps"][3]["text"], "승인 요청 1건")
         self.assertEqual(d["decided"], {r["ref"]: r["at"][:10] for r in self.ledger("decided")})      # 언제 정한 결과인지 함께 보인다
         self.assertEqual(len(d["decided"]), 1)
         self.assertIn("742명", d["proposals"][0]["facts"][0])

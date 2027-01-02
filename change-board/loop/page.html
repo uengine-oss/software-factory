@@ -36,7 +36,7 @@ table { width:100%; border-collapse:collapse; margin-top:10px; font-variant-nume
 details { margin-top:12px } summary { cursor:pointer; color:var(--ink-2) }
 .limits { margin:8px 0 0; padding-left:18px; color:var(--ink-2) }
 @media (max-width:760px) {
-  .wrap { padding:16px 12px 40px } section { padding:16px 14px } .verdict,.map,.draft { grid-template-columns:minmax(0,1fr) } .map { gap:16px }
+  .wrap { padding:16px 12px 40px } .big small { display:block; line-height:1.5 } section { padding:16px 14px } .verdict,.map,.draft { grid-template-columns:minmax(0,1fr) } .map { gap:16px }
   .steps { grid-template-columns:1fr } .steps li { display:flex; justify-content:space-between; gap:12px; padding:9px 14px } .steps li:first-child { border-radius:12px 12px 0 0 } .steps li:last-child { border-radius:0 0 12px 12px } .steps span { text-align:right }
 }
 </style>
@@ -56,11 +56,11 @@ const num = (n) => n.toLocaleString('ko-KR')
 const pct = (x) => (x * 100).toFixed(1) + '%'
 const VERDICT = {
   higher: '새 화면(B)에서 더 많이 마쳤어요', lower: '지금 화면(A)에서 더 많이 마쳤어요', 'no-clear-difference': '두 화면의 차이를 확인하지 못했어요',
-  unknown: '아직 모름', 'broken-split': '나뉜 수가 이상해서 읽지 않았어요',
+  unknown: '아직 모름', 'broken-split': '인원수가 치우쳐 결과를 내지 않았어요',
 }
 // 시험이 아니라 바꾸기 앞뒤를 견준 것에는 A · B 가 없다
 const AFTER = { ...VERDICT, higher: '바꾼 뒤 더 많이 마쳤어요', lower: '바꾼 뒤 더 적게 마쳤어요', 'no-clear-difference': '앞뒤의 차이를 확인하지 못했어요' }
-const need = (n, each = '한 화면에 ') => [n.perVariant ? `${each}${num(n.perVariant)}명` : '', n.days ? `${n.days}일` : ''].filter(Boolean).join(', ') + '이 더 필요해요.'
+const need = (n, each = '화면마다 ') => [n.perVariant ? `${each}${num(n.perVariant)}명` : '', n.days ? `${n.days}일` : ''].filter(Boolean).join(', ') + '이 더 필요해요.'
 
 // 정하기 전에는 비율을 보이지 않고 얼마나 모였는지만 보인다. 미리 이긴 쪽을 고르지 않게.
 function chart(f, e) {
@@ -81,7 +81,7 @@ function experiments() {
       el('div', {}, [
         el('h2', {}, `${e.label}: ${VERDICT[f.verdict]}`),
         known ? el('p', { class: 'big' }, [`${n.diff >= 0 ? '+' : ''}${(n.diff * 100).toFixed(1)}%p `, el('small', {}, `실제 차이는 ${(n.low * 100).toFixed(1)}~${(n.high * 100).toFixed(1)}%p 사이로 보여요`)]) : null,
-        el('p', { class: 'soft', style: 'margin-top:8px' }, f.need ? need(f.need) + ' 그때까지는 어느 쪽이 나은지 말하지 않아요.' : known ? `시작하기 전에 정한 ${num(n.perVariant)}명과 ${e.minDays}일을 두 화면 모두 채운 뒤 ${D.decided?.[f.ref] ? D.decided[f.ref] + '에 ' : ''}한 번만 정했어요.` : '두 화면을 본 사람 수가 반반에서 너무 벗어났어요. 기록이 빠진 곳을 먼저 찾아야 해요.'),
+        el('p', { class: 'soft', style: 'margin-top:8px' }, f.need ? need(f.need) + ' 그때까지는 어느 쪽이 앞서 보여도 결과를 판단하지 않아요.' : known ? `시작하기 전에 정한 ${num(n.perVariant)}명과 ${e.minDays}일을 두 화면 모두 채운 뒤 ${D.decided?.[f.ref] ? D.decided[f.ref] + '에 ' : ''}한 번만 결과를 판단했어요.` : '두 화면을 본 사람 수가 반반에서 너무 벗어났어요. 기록이 빠진 곳을 먼저 찾아야 해요.'),
       ]),
       chart(f, e),
     ]))
@@ -91,10 +91,10 @@ function experiments() {
 function maps() {
   const page = R.pages.find((p) => p.maps.length)
   if (!page) return null
-  const m = page.maps[0], show = el('div'), readout = el('p', { class: 'read soft small' }, '칸을 가리키면 값이 보여요.')
+  const m = page.maps[0], show = el('div'), readout = el('p', { class: 'read soft small' }, '색칠된 네모에 마우스를 올리면 횟수나 사람 수가 보여요.')
   const name = Object.fromEntries(page.elements.map((e) => [e.id, e.label]))
   const half = Math.max(8, ...Object.values(m.boxes).flatMap((b) => [-b[0], b[0] + b[2]]), ...[...m.moves, ...m.clicks].flatMap((c) => [-c[0], c[0] + 1]))
-  const TABS = [['moves', '마우스가 움직인 자리', '번'], ['clicks', '누른 자리', '번'], ['reached', '어디까지 보았나', '명']]
+  const TABS = [['moves', '마우스가 움직인 자리', '번'], ['clicks', '누른 자리', '번'], ['reached', '아래로 내려 본 정도', '명']]
   // 이름끼리 겹치지 않게 — 상자 안, 위, 아래 가운데 비어 있는 첫 자리에 놓는다
   const labels = () => {
     const size = matchMedia('(max-width:760px)').matches ? 1.25 : .82, taken = []
@@ -112,7 +112,7 @@ function maps() {
     const max = Math.max(1, ...cells.map((c) => c[2]))
     const svg = sv('svg', { viewBox: `${-half} 0 ${half * 2} ${m.rows}`, role: 'img', 'aria-label': `${page.label} — ${TABS.find((t) => t[0] === kind)[1]}` }, [
       ...Object.values(m.boxes).map((b) => sv('rect', { class: 'box', x: b[0], y: b[1], width: b[2], height: b[3], rx: .2 })),
-      ...cells.map(([c, r, v, w, h]) => { const q = sv('rect', { x: c, y: r, width: w, height: h, fill: `rgba(var(--heat),${(kind === 'reached' ? .55 * v / max : .12 + .78 * Math.sqrt(v / max)).toFixed(3)})` }); q.addEventListener('pointerenter', () => { readout.textContent = kind === 'reached' ? `이 높이까지 본 사람 ${num(v)}명 (${pct(v / m.visitors)})` : `이 칸 ${num(v)}${unit}` }); return q }),
+      ...cells.map(([c, r, v, w, h]) => { const q = sv('rect', { x: c, y: r, width: w, height: h, fill: `rgba(var(--heat),${(kind === 'reached' ? .55 * v / max : .12 + .78 * Math.sqrt(v / max)).toFixed(3)})` }); q.addEventListener('pointerenter', () => { readout.textContent = kind === 'reached' ? `여기까지 내려 본 사람 ${num(v)}명 (${pct(v / m.visitors)})` : `이 칸 ${num(v)}${unit}` }); return q }),
       ...labels(),
     ])
     show.replaceChildren(el('div', { class: 'sheet' }, svg))
@@ -122,21 +122,21 @@ function maps() {
   const top = [...page.elements].sort((a, b) => b.visitors - a.visitors), most = Math.max(1, top[0]?.visitors)
   draw('clicks')
   return el('section', {}, [
-    el('h2', {}, `${page.label}에서 무엇을 보고 눌렀나`),
+    el('h2', {}, `${page.label}에서 어디를 보고 눌렀나요?`),
     el('p', { class: 'soft' }, `${m.width === 'phone' ? '휴대폰으로' : '넓은 화면으로'} 본 ${num(m.visitors)}명의 기록이에요. 왜 눌렀는지는 이 기록으로 알 수 없어요.`), bar,
     el('div', { class: 'map' }, [el('div', {}, [show, readout]), el('div', {}, [el('h3', {}, ['누른 사람 수 ', el('small', { class: 'soft' }, '모든 화면을 합해')]), el('ul', { class: 'bars' }, top.map((e) => el('li', {}, [
       el('div', {}, [el('span', {}, [e.label, ' ', e.clickable ? null : el('em', {}, '눌러도 반응 없음')]), el('b', {}, `${num(e.visitors)}명`)]), e.visitors ? el('i', { style: `width:${(e.visitors / most * 100).toFixed(1)}%` }) : null])))])]),
   ])
 }
 
-const STATE = { draft: '초안', asked: '답을 기다려요', accepted: '받아들임', declined: '하지 않음' }
+const STATE = { draft: '초안', asked: '답을 기다려요', accepted: '승인', declined: '거절' }
 function drafts() {
-  if (!D.proposals.length) return el('section', {}, [el('h2', {}, '다음에 할 일의 초안'), el('p', { class: 'soft' }, '아직 없어요. 읽은 결과로 말할 수 있는 것이 생기면 여기에 나와요.')])
+  if (!D.proposals.length) return el('section', {}, [el('h2', {}, '다음에 할 일의 초안'), el('p', { class: 'soft' }, '아직 다음 할 일을 제안할 근거가 없어요. 기록이 더 모이면 다시 확인해 주세요.')])
   return el('section', {}, [
     el('h2', {}, '다음에 할 일의 초안'),
-    el('p', { class: 'soft' }, '받아들이기 전에는 아무 일도 시작하지 않아요. 대시보드의 「승인 요청」에서 정해 주세요.'),
+    el('p', { class: 'soft' }, '승인하기 전에는 아무 일도 시작하지 않아요. 대시보드의 「승인 요청」에서 승인하거나 거절해 주세요.'),
     el('div', { class: 'drafts' }, D.proposals.map((p) => el('article', { class: 'draft' }, [
-      el('div', {}, [el('span', { class: 'kind' }, `${p.kind === 'promotion' ? '홍보 전략' : p.basis === 'apply' ? '적용하기' : '더 알아보기'} · ${STATE[p.state]}${p.ask ? ' ' + p.ask : ''}`), el('h3', {}, p.title), el('p', {}, p.why)]),
+      el('div', {}, [el('span', { class: 'kind' }, `${p.kind === 'promotion' ? '홍보 전략' : p.basis === 'apply' ? '나은 쪽 적용' : '더 알아보기'} · ${STATE[p.state]}${p.ask ? ' ' + p.ask : ''}`), el('h3', {}, p.title), el('p', {}, p.why)]),
       el('dl', {}, [el('dt', {}, '근거'), ...p.facts.map((text) => el('dd', {}, text)), el('dt', {}, '아직 모르는 것'), ...p.unknowns.map((u) => el('dd', {}, u))]),
     ]))),
   ])
@@ -145,10 +145,10 @@ function drafts() {
 function again() {
   if (!D.compare.length) return null
   return el('section', {}, [el('h2', {}, '앞서 바꾼 것을 다시 재기'), el('div', { class: 'scroll' }, el('table', {}, [
-    el('thead', {}, el('tr', {}, ['바꾼 것', '전', '후', '결과'].map((t) => el('th', { scope: 'col' }, t)))),
+    el('thead', {}, el('tr', {}, ['바꾼 것', '바꾸기 전', '바꾼 뒤', '결과'].map((t) => el('th', { scope: 'col' }, t)))),
     el('tbody', {}, D.compare.map((c) => el('tr', {}, [
       el('th', { scope: 'row' }, c.title), el('td', {}, `${pct(c.before.done / (c.before.seen || 1))} (${num(c.before.seen)}명)`), el('td', {}, c.verdict === 'unknown' ? `${num(c.after.seen)}명 모임` : `${pct(c.after.done / (c.after.seen || 1))} (${num(c.after.seen)}명)`),
-      el('td', {}, [el('b', {}, (c.how === 'before-after' ? AFTER : VERDICT)[c.verdict]), c.need ? el('div', { class: 'soft small' }, need(c.need, '바꾼 화면을 본 사람 ')) : c.verdict === 'unknown' ? el('div', { class: 'soft small' }, '바꾸기 전의 기록이 적어서 견줄 수 없어요.') : null, c.how === 'before-after' ? el('div', { class: 'soft small' }, '앞뒤를 견준 것이라 다른 이유로 달라졌을 수도 있어요.') : null])])))])),
+      el('td', {}, [el('b', {}, (c.how === 'before-after' ? AFTER : VERDICT)[c.verdict]), c.need ? el('div', { class: 'soft small' }, need(c.need, '바꾼 화면을 본 사람 ')) : c.verdict === 'unknown' ? el('div', { class: 'soft small' }, '바꾸기 전의 기록이 적어서 더 기다려도 비교할 수 없어요.') : null, c.how === 'before-after' ? el('div', { class: 'soft small' }, '서로 다른 시기의 결과를 비교해서 계절이나 홍보 같은 다른 이유로 달라졌을 수도 있어요.') : null])])))])),
   ])
 }
 
@@ -159,7 +159,7 @@ const s = R, lines = [
   s.source === 'practice' ? '연습용 기록은 프로그램이 만들었어요. 제품이 실제로 좋아졌다는 증거가 아니에요.' : null,
 ].filter(Boolean)
 document.getElementById('root').append(...[
-  el('div', { class: 'head' }, [el('h1', {}, D.title), el('p', { class: 'soft small' }, `${s.period.from} ~ ${s.period.to} · ${num(s.visitors)}명 · ${D.made}에 만듦`)]),
+  el('div', { class: 'head' }, [el('h1', {}, D.title), el('p', { class: 'soft small' }, `${s.period.from} ~ ${s.period.to} · ${num(s.visitors)}명 · ${D.made}에 만들었어요`)]),
   s.source === 'practice' ? el('p', { class: 'practice' }, '연습용 기록이에요. 실제 방문자의 기록이 아니에요.') : null,
   el('ol', { class: 'steps' }, D.steps.map((x) => el('li', { 'data-state': x.state }, [el('b', {}, x.name), el('span', {}, x.text)]))),
   ...experiments(), maps(), drafts(), again(),

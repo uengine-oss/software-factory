@@ -47,8 +47,8 @@ PRACTICE_HEAD = "(연습용 기록을 근거로 한 요청)"
 SOURCE_KO = {"real": "실제 기록", "practice": "연습용 기록"}
 DECIDED = ("higher", "lower", "no-clear-difference")     # 한 번 정하면 바꾸지 않는 판정
 VERDICT_KO = {"unknown": "아직 모름", "higher": "더 많이 마쳤어요", "lower": "더 적게 마쳤어요",
-              "no-clear-difference": "차이를 확인하지 못했어요", "broken-split": "나뉜 수가 이상해서 읽지 않았어요"}
-STATE_KO = {"draft": "쓰는 중", "asked": "답을 기다림", "accepted": "받아들임", "declined": "하지 않음"}
+              "no-clear-difference": "차이를 확인하지 못했어요", "broken-split": "인원수가 치우쳐 결과를 내지 않았어요"}
+STATE_KO = {"draft": "쓰는 중", "asked": "답을 기다림", "accepted": "승인", "declined": "거절"}
 LIFT, MIN_DAYS = 0.07, 7                                 # 시험 없이 견줄 때 알아보려는 차이 · 최소 날수
 STALE_HOURS = 1                                          # 쓰기 시작하고 이만큼 지나도 글이 올라오지 않으면 다시 알림
 
@@ -514,9 +514,9 @@ def compare(pid, since=None):
     print("%s — %s" % (p["title"], VERDICT_KO[d["verdict"]]))
     print("  전 %d명 가운데 %d명 · 후 %d명 가운데 %d명(%s)" % (d["before"]["seen"], d["before"]["done"], d["after"]["seen"], d["after"]["done"], SOURCE_KO[p["source"]]))
     if d["verdict"] == "unknown":
-        print("  " + ("%d명, %d일이 더 필요해요." % (d["need"]["perVariant"], d["need"]["days"]) if d["need"] else "바꾸기 전의 기록이 적어서 견줄 수 없어요."))
+        print("  " + ("%d명, %d일이 더 필요해요." % (d["need"]["perVariant"], d["need"]["days"]) if d["need"] else "바꾸기 전의 기록이 적어서 더 기다려도 비교할 수 없어요."))
     if d["how"] == "before-after":
-        print("  앞뒤를 견준 것이라 다른 이유로 달라졌을 수도 있어요.")
+        print("  서로 다른 시기의 결과를 비교해서 계절이나 홍보 같은 다른 이유로 달라졌을 수도 있어요.")
 
 
 def day_after(at):
@@ -575,11 +575,11 @@ def steps(r, mine):
     short = any(f["verdict"] == "unknown" for f in r["findings"] if f["kind"] == "experiment")
     out.append(("반응 모으기", "wait" if short or not r["visitors"] else "done", "%d일 · %s명" % (r["period"]["days"], format(r["visitors"], ","))))
     n = {s: sum(p["state"] == s for p in mine) for s in ("asked", "accepted", "draft")}
-    out.append(("다음 할 일", "you", "정할 것 %d건" % n["asked"]) if n["asked"] else ("다음 할 일", "done", "받아들임 %d건" % n["accepted"]) if n["accepted"]
-               else ("다음 할 일", "wait", "쓰는 중 %d건" % n["draft"] if n["draft"] else "아직 없어요"))
+    out.append(("다음 할 일", "you", "승인 요청 %d건" % n["asked"]) if n["asked"] else ("다음 할 일", "done", "승인 %d건" % n["accepted"]) if n["accepted"]
+               else ("다음 할 일", "wait", "초안 %d건" % n["draft"] if n["draft"] else "아직 없어요"))
     c = [x["data"] for x in rows if x["kind"] == "compared" and x["source"] == r["source"]][-1:]
     out.append(("다시 재기", "wait", "아직 없어요") if not c else ("다시 재기", "done", "다시 쟀어요") if c[0]["verdict"] != "unknown"
-               else ("다시 재기", "wait", "기록이 더 필요해요" if c[0]["need"] else "견줄 수 없어요"))
+               else ("다시 재기", "wait", "기록이 더 필요해요" if c[0]["need"] else "비교할 수 없어요"))
     return [dict(zip(("name", "state", "text"), x)) for x in out]
 
 
