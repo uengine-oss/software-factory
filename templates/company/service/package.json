@@ -4,6 +4,6 @@
   "private": true,
   "description": "물당번 함께 — 화분마다 물 줄 날과 당번을 나누는 작은 온라인 서비스(배우기 위한 예제)",
   "type": "module",
-  "engines": { "node": ">=20" },
-  "scripts": { "start": "node server.mjs", "test": "node --test" }
+  "engines": { "node": ">=20.19" },
+  "scripts": { "start": "node server.mjs", "test": "node --test", "test:screen": "node --test tests/screen.mjs" }
 }

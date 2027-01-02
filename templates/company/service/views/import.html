@@ -1,0 +1,10 @@
+<section class="sheet">
+  <h1>수첩에서 가져오기</h1>
+  <p>물당번 수첩에서 내보낸 plants.csv 를 골라 주세요. 한 줄이라도 틀리면 아무것도 가져오지 않아요.</p>
+  <form class="form" method="post" action="/import" enctype="multipart/form-data">
+    {{error}}
+    <label>화분 목록 파일<input name="file" type="file" accept=".csv,text/csv" required></label>
+    <button class="go">가져오기</button>
+  </form>
+  <p><a href="/board">당번표로 돌아가기</a></p>
+</section>

@@ -1,0 +1,4 @@
+# 모둠 · 화분 · 로그인 자료. 이 컴퓨터에만 둔다
+/data/
+node_modules/
+.DS_Store
