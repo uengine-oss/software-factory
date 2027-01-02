@@ -106,7 +106,7 @@ bash install/setup.sh later    # 나중에 켜도 되는 것과 켜는 법
 |---|---|
 | 물당번 기업용: Spring Boot로 만든 제품으로, 회사 서버에 설치해 부서와 역할, 작업 지시와 승인, 감사 기록, REST API를 제공한다 | 설치 묶음 만들기, 리눅스 서버에 설치하기, 버전 올리기와 되돌리기 |
 | 물당번 함께: Node.js로 만든 온라인 서비스로, 가입해서 바로 쓴다 | 방문자에게 두 화면을 나눠 보여 주고 어느 쪽이 나은지 측정하기 |
-| 두잎상회 홈페이지: VitePress로 만든 웹사이트로, 제품 소개·블로그·변경 소식·튜토리얼을 제공한다 | 만든 기능을 사실대로 홍보하기 |
+| 두잎상회 홈페이지: VitePress로 만든 웹사이트로, 제품 소개 · 블로그 · 변경 소식 · 튜토리얼을 제공한다 | 만든 기능을 사실대로 홍보하기 |
 
 ```bash
 bash install/setup.sh company          # 지금 상태와 더 필요한 것
@@ -148,7 +148,7 @@ Node 20.19 이상이 필요하다. 기업용 제품까지 만들려면 JDK 17 �
 | change 도구 | `.claude/tools/change/` | `new-change.sh`(change · 작업 트리 · 브랜치 만들기), `review-request.sh`(검수 요청), `watch.sh`(감시), `check.sh`(놓친 일 보기), `spec-check.sh`(스펙이 요청에 맞는지), `attach.py`(첨부 올리기), `transcribe.py`(음성 받아쓰기) |
 | 소프트웨어 공장 | `change-board/` | (선택) `tools/code-graph/`(코드 · 스펙 그래프), 수집기 `collector/`(1분마다 등록 저장소의 change를 모으고, 대시보드에서 누른 동작을 처리), 대시보드 `dashboard/`(이 컴퓨터에서는 `collector/dashboard.py`, 구글을 연결하면 시트를 읽는 정적 페이지), 약속 `docs/CONTRACT.md` |
 | 학습용 회사 | `templates/company/` | (선택) 제품 셋의 원본과 공통 자료 형식이 있다. `install/company.py`(`setup.sh company`)로 켜고 끈다. 자세한 내용은 [README](templates/company/README.md)에 있다 |
-| 방문 기록 수집 · 그로스 해킹 실습 도구 | `change-board/growth/` · `change-board/loop/` | (선택) 동의한 방문자의 기록을 이 컴퓨터에 모아 보고서를 만들고, 홍보 글 작성·개선안 작성·개선 효과 측정을 이어서 진행하는 데 쓴다. 자세한 내용은 [README](change-board/growth/README.md)에 있다 |
+| 방문 기록 수집 · 그로스 해킹 실습 도구 | `change-board/growth/` · `change-board/loop/` | (선택) 동의한 방문자의 기록을 이 컴퓨터에 모아 보고서를 만들고, 홍보 글 작성 · 개선안 작성 · 개선 효과 측정을 이어서 진행하는 데 쓴다. 자세한 내용은 [README](change-board/growth/README.md)에 있다 |
 | AI CTO | `change-board/voice/` | (선택) 묻고 답하는 화면과 판서. 켜기 · 끄기는 `install/ai_cto.py`, 설정과 구조는 [README](change-board/voice/README.md) |
 | 도구 | `.claude/tools/` | `reclock.sh`(긴 시험 · 녹화를 한 번에 하나씩 실행), `prodcheck.sh`(운영 반영 확인), `run_prod_sql.py`(운영 SQL — 승인 후에만 실행), `check_mermaid.mjs`(Mermaid 그림 확인), `load-env.sh`, `video/`(녹화 · 편집 · 나레이션 · 업로드) |
 | 일하는 방식 | [docs/how-we-work.md](docs/how-we-work.md) | 요청에서 change · 검수 · Accept · 병합까지의 흐름, 역할, 승인, 사람만 하는 일 |

@@ -54,7 +54,7 @@
 | `check_mermaid.mjs` | ADR · 문서의 Mermaid 그림을 확인할 때 | Mermaid 11로 실제로 그려 오류를 보고한다 |
 | `load-env.sh` | 회차를 시작할 때(SessionStart 훅이 부름) | `.env`의 설정값(비밀값 제외)을 그 회차의 Bash 명령에 넘긴다 |
 | `install/setup.sh company` | 학습용 회사를 켜고 끌 때 | `on`은 저장소 셋을 `company/`에 만들고 대시보드에 등록한다. `open`은 제품 실행, `stop`은 실행 중지, `off`는 대시보드에서 등록을 빼는 데 쓴다 |
-| `change-board/growth/growth.mjs` · `change-board/loop/loop.py` | 학습용 회사의 방문 기록을 수집하고 사용자 반응을 분석할 때 | 방문 기록 수집기와 연습용 기록을 제공하고, 사용자 반응 분석 보고서 작성·홍보할 기능 확인·개선안 검사와 승인 요청·개선 효과 측정·결과 화면 생성을 수행한다. 모델을 호출하지 않는다 |
+| `change-board/growth/growth.mjs` · `change-board/loop/loop.py` | 학습용 회사의 방문 기록을 수집하고 사용자 반응을 분석할 때 | 방문 기록 수집기와 연습용 기록을 제공하고, 사용자 반응 분석 보고서 작성 · 홍보할 기능 확인 · 개선안 검사와 승인 요청 · 개선 효과 측정 · 결과 화면 생성을 수행한다. 모델을 호출하지 않는다 |
 | `install/doctor.sh` | 설치 전후 · 문제가 생겼을 때 | 준비물 · .env · 자리표시자 · 메모리 · 훅 · change 도구 · 보드 설정 · 저장소 · 수집기 · 대시보드를 점검한다(아무것도 바꾸지 않음). [실패] · [사람]이 남으면 종료 코드 1 |
 
 소프트웨어 공장 자체(수집기 `change-board/collector/` · 대시보드 `change-board/dashboard/`)는 `docs/skills-map.md`의 「소프트웨어 공장」 절에 있다.

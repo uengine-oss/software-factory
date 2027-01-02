@@ -56,7 +56,7 @@ public class FirstSetup {
         if (isNeeded()) {
             code = PrivateFile.randomWords();
             PrivateFile.write(file, code);
-            log.warn("첫 관리자를 만들어 주세요. 브라우저에서 물당번 기업용을 열고 설정 번호를 입력해 주세요. 설정 번호는 {} 파일에 있습니다.", file.toAbsolutePath().normalize());
+            log.warn("첫 관리자를 등록해 주세요. 브라우저에서 물당번 기업용을 열고 설정 번호를 입력해 주세요. 설정 번호는 {} 파일에 있습니다.", file.toAbsolutePath().normalize());
         }
     }
 

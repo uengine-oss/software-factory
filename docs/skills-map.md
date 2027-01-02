@@ -133,10 +133,10 @@ flowchart LR
 
 | 무엇 | 위치 | 하는 일 |
 |---|---|---|
-| 제품 셋의 원본 | `templates/company/server` · `service` · `site` | 학습용 회사를 켜면 `company/` 아래에 저장소 셋으로 복사되며, 실습은 그 사본에서 합니다. 제품 목록·명령·포트는 `company.json`에 있습니다 |
+| 제품 셋의 원본 | `templates/company/server` · `service` · `site` | 학습용 회사를 켜면 `company/` 아래에 저장소 셋으로 복사되며, 실습은 그 사본에서 합니다. 제품 목록 · 명령 · 포트는 `company.json`에 있습니다 |
 | 공통 자료 형식 | `templates/company/contracts/` | 화분 목록 `plants.csv`, 새 버전 목록, 측정 계획, 방문 기록, 보고서, 개선안의 형식과 예시, 형식을 검사하는 `check.py`가 있습니다. 자료 형식을 바꿀 때는 여기를 먼저 고칩니다 |
 | 방문 기록 수집 | `change-board/growth/` | 화면에 넣는 `web/growth.js`는 동의 창을 표시하고 방문자에게 두 화면을 나눠 보여 줍니다. 이 컴퓨터에서 실행하는 방문 기록 수집기, 연습용 기록, 판정과 보고서를 제공하며, 기록은 `.change-board/growth/`에만 남습니다 |
-| 그로스 해킹 실습 도구 | `change-board/loop/loop.py` | `due`는 할 일 확인, `after-merge`는 홍보 글 작성 준비, `read`는 사용자 반응 분석, `check` · `ask` · `accepted`는 개선안 검사·승인 요청·승인된 개선안 처리, `compare`는 개선 효과 측정, `page`는 결과 화면 생성에 씁니다. 모델을 호출하지 않습니다 |
+| 그로스 해킹 실습 도구 | `change-board/loop/loop.py` | `due`는 할 일 확인, `after-merge`는 홍보 글 작성 준비, `read`는 사용자 반응 분석, `check` · `ask` · `accepted`는 개선안 검사 · 승인 요청 · 승인된 개선안 처리, `compare`는 개선 효과 측정, `page`는 결과 화면 생성에 씁니다. 모델을 호출하지 않습니다 |
 | 학습용 회사 실행과 설정 | `install/company.py` | `on` · `open` · `stop` · `auto on·off` · `link site` · `off`를 사용합니다. `auto on·off`는 홍보 글 자동 작성을 켜거나 끄며, 기본으로 꺼져 있습니다 |
 
 ## 도구 · 스크립트
