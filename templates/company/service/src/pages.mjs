@@ -39,7 +39,7 @@ export function growthTags(to, plan, name) {
 <script src="/public/growth.js" defer></script>`
 }
 
-const STATE = { done: '줬어요', today: '오늘', next: '예정' }
+const STATE = { done: '물 줬어요', today: '오늘', next: '예정' }
 
 export function roster({ days, today, people, plants }, caption = '이번 주 당번표') {
   const color = (name) => `p${people.includes(name) ? (people.indexOf(name) % 6) + 1 : 0}`

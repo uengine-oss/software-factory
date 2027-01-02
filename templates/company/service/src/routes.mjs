@@ -16,8 +16,8 @@ const name = (form, key) => word(form, key).normalize('NFC').trim().replace(/\s+
 const shortName = (what, v) => (v && [...v].length <= 20 && !/\p{C}/u.test(v) ? '' : `${what} 1~20자로 적어 주세요.`)
 const passwordProblem = (v) => (v.length >= 8 && v.length <= 200 ? '' : '비밀번호는 8자 이상으로 적어 주세요.')
 const error = (say) => say && html`<p class="error" role="alert">${say}</p>`
-const notFound = { view: 'message', code: 404, data: { title: '찾는 화면이 없어요', say: '주소를 다시 보거나 첫 화면으로 가세요.' } }
-const badInvite = { view: 'message', code: 404, data: { title: '초대 주소가 맞지 않아요', say: '주소가 바뀌었을 수 있어요. 모둠 사람에게 새 초대 글을 달라고 하세요.' } }
+const notFound = { view: 'message', code: 404, data: { title: '찾는 화면이 없어요', say: '주소를 다시 확인하거나 첫 화면으로 가 주세요.' } }
+const badInvite = { view: 'message', code: 404, data: { title: '초대 주소가 맞지 않아요', say: '초대 주소가 바뀌었을 수 있어요. 모둠에 있는 사람에게 새 초대 주소를 요청해 주세요.' } }
 
 const newMember = async (nick, password) => ({ name: nick, password: await hashPassword(password), rest: [] })
 /**
@@ -27,7 +27,7 @@ const newMember = async (nick, password) => ({ name: nick, password: await hashP
 function addPlants(group, plants) {
   const names = new Set(group.plants.map((p) => p.name))
   const fresh = plants.filter((p) => !names.has(p.name))
-  if (group.plants.length + fresh.length > MAX_PLANTS) return { problem: `화분은 ${MAX_PLANTS}개까지 적을 수 있어요. 지금 ${group.plants.length}개가 있어 더하지 않았어요.` }
+  if (group.plants.length + fresh.length > MAX_PLANTS) return { problem: `화분은 ${MAX_PLANTS}개까지 등록할 수 있어요. 현재 ${group.plants.length}개가 있고, 새 화분까지 합치면 한도를 넘어요. 새 화분은 등록하지 않았어요.` }
   for (const plant of fresh) group.plants.push({ id: randomUUID(), ...plant, turn: group.plants.length % group.members.length, log: [] })
   const first = !group.planted && fresh.length > 0 // 이 모둠의 첫 화분
   if (first) group.planted = true
@@ -68,7 +68,7 @@ export const visitors = {
     const member = await newMember(nick, word(form, 'password'))
     // 비밀번호를 셈하는 사이에 달라졌을 수 있으므로 넣을 때 다시 본다.
     const { at, problem } = store.editGroup(group.id, (g) => {
-      if (g.invite !== invite) return { problem: '초대 주소가 바뀌었어요. 모둠 사람에게 새 주소를 달라고 하세요.' }
+      if (g.invite !== invite) return { problem: '초대 주소가 바뀌었어요. 모둠에 있는 사람에게 새 초대 주소를 요청해 주세요.' }
       if (g.members.length >= MAX_MEMBERS) return { problem: `한 모둠에는 ${MAX_MEMBERS}명까지 들어갈 수 있어요. 이미 다 찼으니 초대한 사람에게 알려 주세요.` }
       if (g.members.some((m) => m.name.toLowerCase() === nick.toLowerCase())) return { problem: '이 모둠에 같은 별명이 있어요. 다른 별명을 적어 주세요.' }
       return { at: g.members.push(member) - 1 }
@@ -101,32 +101,32 @@ export const members = {
   'POST /water': ({ form, me, today, edit }) => {
     const { done, plant } = edit((g) => water(g, { plantId: word(form, 'plant'), seen: word(form, 'seen'), by: me.at, today }))
     if (!plant) return notFound
-    return { to: '/board', say: done ? `「${plant.name}」 화분에 물을 줬다고 적었어요.` : `「${plant.name}」 화분에 물을 줬다고 이미 적혀 있어요.` }
+    return { to: '/board', say: done ? `「${plant.name}」 화분에 물을 준 것으로 기록했어요.` : `「${plant.name}」 화분에는 이미 물을 준 기록이 있어요.` }
   },
 
   'POST /plants': ({ form, today, edit }) => {
     const { plant, problem } = readPlant(name(form, 'name'), word(form, 'every').trim(), word(form, 'last'))
     if (problem) return { to: '/board', say: problem }
-    if (plant.last > today) return { to: '/board', say: '마지막으로 물 준 날이 오늘보다 뒤라 화분을 더하지 않았어요. 날짜를 확인해 주세요.' }
+    if (plant.last > today) return { to: '/board', say: '마지막으로 물 준 날이 미래 날짜라 화분을 등록하지 않았어요. 오늘이나 그 이전 날짜를 적어 주세요.' }
     const done = edit((g) => addPlants(g, [plant]))
-    return { to: '/board', goals: done.goals, say: done.problem ?? (done.added ? `「${plant.name}」 화분을 적었어요.` : '같은 이름의 화분이 있어 더하지 않았어요. 다른 이름을 적어 주세요.') }
+    return { to: '/board', goals: done.goals, say: done.problem ?? (done.added ? `「${plant.name}」 화분을 등록했어요.` : '같은 이름의 화분이 있어 등록하지 않았어요. 다른 이름을 적어 주세요.') }
   },
   'POST /plants/remove': ({ form, edit }) => {
     const gone = edit((g) => {
       const at = g.plants.findIndex((p) => p.id === word(form, 'plant'))
       return at < 0 ? undefined : g.plants.splice(at, 1)[0]
     })
-    return gone ? { to: '/board', say: `「${gone.name}」 화분을 뺐어요.` } : notFound
+    return gone ? { to: '/board', say: `「${gone.name}」 화분을 목록에서 삭제했어요.` } : notFound
   },
 
   'POST /rest': ({ form, me, edit }) => {
     const rest = [...new Set(form.getAll('rest'))].filter((d) => /^[0-6]$/.test(d)).map(Number).sort()
     edit((g) => { g.members[me.at].rest = rest })
-    return { to: '/board', say: '쉬는 날을 바꿨어요.' }
+    return { to: '/board', say: '쉬는 요일을 저장했어요.' }
   },
   'POST /invite': ({ edit }) => {
     edit((g) => { g.invite = newToken() })
-    return { to: '/board', say: '초대 글을 새로 만들었어요. 앞의 주소는 이제 열리지 않아요.' }
+    return { to: '/board', say: '초대 주소를 바꿨어요. 이전 초대 주소는 이제 열리지 않아요.' }
   },
 
   'POST /import': async ({ form, edit }) => {
@@ -136,11 +136,11 @@ export const members = {
     if (done.problem) problems.push(done.problem)
     if (problems.length) {
       const more = problems.length - 5
-      return { view: 'import', code: 422, data: { error: html`<div class="error" role="alert"><p>화분을 하나도 가져오지 못했어요. 아래에서 이유를 확인해 주세요.</p><ul>${problems.slice(0, 5).map((p) => html`<li>${p}</li>`)}${more > 0 && html`<li>그 밖에 ${more}개 행</li>`}</ul></div>` } }
+      return { view: 'import', code: 422, data: { error: html`<div class="error" role="alert"><p>화분을 하나도 가져오지 못했어요. 아래에서 이유를 확인해 주세요.</p><ul>${problems.slice(0, 5).map((p) => html`<li>${p}</li>`)}${more > 0 && html`<li>이 밖에도 고쳐야 할 행이 ${more}개 있어요.</li>`}</ul></div>` } }
     }
     // 이름이 같은 화분은 다시 가져온 것으로 보고 그대로 둔다.
     const kept = plants.length - done.added
-    return { to: '/board', goals: done.goals, say: `화분 ${done.added}개를 가져왔어요.${kept ? ` 이름이 같은 ${kept}개는 더하지 않았어요.` : ''}` }
+    return { to: '/board', goals: done.goals, say: `화분 ${done.added}개를 가져왔어요.${kept ? ` 같은 이름으로 등록된 화분 ${kept}개는 가져오지 않았어요.` : ''}` }
   },
   'GET /plants.csv': ({ me }) => ({ csv: writeCsv(me.group.plants) }),
 }

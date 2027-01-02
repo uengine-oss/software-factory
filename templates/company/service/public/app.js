@@ -43,6 +43,6 @@ for (const button of document.querySelectorAll('[data-copy]')) {
   button.hidden = false
   button.addEventListener('click', async () => {
     box.select()
-    try { await navigator.clipboard.writeText(box.value); button.textContent = '복사했어요' } catch { button.textContent = '선택된 글을 직접 복사하세요' }
+    try { await navigator.clipboard.writeText(box.value); button.textContent = '초대 글을 복사했어요' } catch { button.textContent = '선택된 초대 글을 직접 복사해 주세요' }
   })
 }

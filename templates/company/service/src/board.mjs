@@ -9,18 +9,18 @@ function todayList(group, me, today) {
   const due = dueToday(group, today)
   if (!due.length) return html`<p class="quiet">오늘은 물 줄 화분이 없어요.</p>`
   return html`<ul class="today-list">${due.map(({ plant, who, late }) => html`<li>
-  <div><strong>${plant.name}</strong><span>${!plant.last ? '물 준 날을 몰라요' : late ? `${late}일 지났어요` : '오늘이에요'}</span></div>
+  <div><strong>${plant.name}</strong><span>${!plant.last ? '마지막으로 물 준 날을 입력하지 않았어요' : late ? `물 줄 날이 ${late}일 지났어요` : '오늘 물 줄 날이에요'}</span></div>
   ${tag(group, who)}
   <form method="post" action="/water"><input type="hidden" name="plant" value="${plant.id}"><input type="hidden" name="seen" value="${plant.last}"><button class="${who === me ? 'go' : 'plain'}" aria-label="${plant.name} 물 줬어요">물 줬어요</button></form>
 </li>`)}</ul>`
 }
 
 const plantList = (group, today) => html`<ul class="rows">${group.plants.map((p) => html`<li>
-  <div><strong>${p.name}</strong><span>${p.every}일마다 · 다음 ${dueDay(p, today)}</span></div>
-  <details><summary>빼기</summary><form method="post" action="/plants/remove"><input type="hidden" name="plant" value="${p.id}"><button class="plain" aria-label="${p.name} 빼기">정말 빼기</button></form></details>
+  <div><strong>${p.name}</strong><span>${p.every}일마다 물 주기 · 다음 물 줄 날: ${dueDay(p, today)}</span></div>
+  <details><summary>화분 삭제</summary><form method="post" action="/plants/remove"><input type="hidden" name="plant" value="${p.id}"><button class="plain" aria-label="${p.name} 삭제하기">삭제하기</button></form></details>
 </li>`)}</ul>`
 
-const memberList = (group) => html`<ul class="rows">${group.members.map((m, i) => html`<li>${tag(group, i)}<span>${m.rest.length ? `쉬는 날: ${m.rest.map((d) => WEEK[d]).join(' · ')}` : '쉬는 날 없음'}</span></li>`)}</ul>`
+const memberList = (group) => html`<ul class="rows">${group.members.map((m, i) => html`<li>${tag(group, i)}<span>${m.rest.length ? `쉬는 요일: ${m.rest.map((d) => WEEK[d]).join(' · ')}` : '쉬는 요일 없음'}</span></li>`)}</ul>`
 
 const restBoxes = (member) => WEEK.map((day, i) => html`<label><input type="checkbox" name="rest" value="${i}"${member.rest.includes(i) && html` checked`}>${day}</label>`)
 
@@ -28,10 +28,10 @@ const restBoxes = (member) => WEEK.map((day, i) => html`<label><input type="chec
 export const boardParts = (group, me, today, home) => ({
   group: group.name,
   today,
-  due: group.plants.length ? todayList(group, me, today) : html`<p class="quiet">아직 화분이 없어요. 첫 화분을 적거나 <a href="/import">파일에서 가져오세요</a>.</p>`,
+  due: group.plants.length ? todayList(group, me, today) : html`<p class="quiet">아직 등록한 화분이 없어요. 화분을 직접 등록하거나 <a href="/import">파일에서 가져오기</a>를 눌러 주세요.</p>`,
   week: group.plants.length > 0 && html`<figure class="board">${roster({ ...weekBoard(group, today), people: people(group) })}</figure>`,
-  plants: group.plants.length > 0 && html`<details class="fold"><summary>적어 둔 화분 ${group.plants.length}개</summary>${plantList(group, today)}<p><a href="/plants.csv">plants.csv 내려받기</a></p></details>`,
+  plants: group.plants.length > 0 && html`<details class="fold"><summary>등록한 화분 ${group.plants.length}개</summary>${plantList(group, today)}<p><a href="/plants.csv">plants.csv 내려받기</a></p></details>`,
   members: memberList(group),
   rest: restBoxes(group.members[me]),
-  invite: `「${group.name}」의 물 당번을 함께 나눠요.\n이 주소를 열어 별명과 비밀번호만 정하면 돼요.\n${home}/join?invite=${group.invite}`,
+  invite: `「${group.name}」에서 화분에 물 줄 당번을 함께 맡아요.\n이 주소를 열고 별명과 비밀번호만 정하면 모둠에 들어갈 수 있어요.\n${home}/join?invite=${group.invite}`,
 })

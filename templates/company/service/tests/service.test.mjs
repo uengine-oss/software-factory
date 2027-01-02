@@ -30,7 +30,7 @@ test('가입에서 틀리면 적은 것은 남기고 비밀번호는 돌려주�
   assert.match((await visitor().signup('우리 집')).text, /이미 있는 모둠 이름/)
 })
 
-test('초대 글로 들어와 당번을 나누고 쉬는 날을 정한다', async (t) => {
+test('초대 글로 들어와 당번을 나누고 쉬는 요일을 정한다', async (t) => {
   const { visitor } = await open(t)
   const [a, b] = [visitor(), visitor()]
   await a.signup('우리 집')
@@ -42,7 +42,7 @@ test('초대 글로 들어와 당번을 나누고 쉬는 날을 정한다', asyn
   assert.match(await a.board(), /tag p1">가람<\/b>\s*<form/)
   await a.post('/rest', [['rest', '2'], ['rest', '2'], ['rest', '9'], ['rest', 'x']]) // 수요일
   const board = await b.board()
-  assert.match(board, /쉬는 날: 수</)
+  assert.match(board, /쉬는 요일: 수</)
   assert.match(board, /tag p2">나래<\/b>\s*<form/)
 })
 
@@ -82,19 +82,19 @@ test('날이 지나면 밀린 날수가 보인다', async (t) => {
   assert.match(await me.board(), /3일 지났어요/)
 })
 
-test('화분을 적고 뺀다. 같은 이름 · 앞날 · 틀린 값은 적지 않는다', async (t) => {
+test('화분을 등록하고 삭제한다. 같은 이름 · 앞날 · 틀린 값은 등록하지 않는다', async (t) => {
   const me = (await open(t)).visitor()
   await me.signup('우리 집')
   const add = async (name, every, last) => { await me.post('/plants', { name, every, last }); return me.board() }
-  assert.match(await add('허브', '2', ''), /「허브」 화분을 적었어요/)
+  assert.match(await add('허브', '2', ''), /「허브」 화분을 등록했어요/)
   assert.match(await add('허브', '2', ''), /같은 이름의 화분/)
-  assert.match(await add('고무나무', '2', '2027-01-07'), /오늘보다 뒤라/)
+  assert.match(await add('고무나무', '2', '2027-01-07'), /미래 날짜라/)
   assert.match(await add('=1+1', '2', ''), /시작할 수 없어요/)
   assert.match(await add('고무나무', '0', ''), /1~365/)
   const board = await me.board()
-  assert.match(board, /적어 둔 화분 1개/)
+  assert.match(board, /등록한 화분 1개/)
   await me.post('/plants/remove', { plant: waterForm(board, '허브').plant })
-  assert.match(await me.board(), /아직 화분이 없어요/)
+  assert.match(await me.board(), /아직 등록한 화분이 없어요/)
 })
 
 const HEAD = 'name,every_days,last_watered\n'
@@ -108,7 +108,7 @@ test('화분 목록 파일을 가져오고, 내려받으면 같은 파일이다'
   assert.equal(saved.text, csv)
   assert.match(saved.headers['content-disposition'], /attachment; filename="plants\.csv"/)
   await me.upload('/import', csv + '고무나무,3,\n')
-  assert.match(await me.board(), /화분 1개를 가져왔어요\. 이름이 같은 3개는/)
+  assert.match(await me.board(), /화분 1개를 가져왔어요\. 같은 이름으로 등록된 화분 3개는/)
   await me.upload('/import', HEAD + '선인장,30,\n선인장,20,\n') // 파일 안에서는 같은 이름이 둘일 수 있다
   assert.match((await me.get('/plants.csv')).text, /선인장,30,\n선인장,20,\n$/)
 })
