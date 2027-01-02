@@ -99,7 +99,7 @@ test('화분을 적고 뺀다. 같은 이름 · 앞날 · 틀린 값은 적지 �
 
 const HEAD = 'name,every_days,last_watered\n'
 
-test('수첩의 파일을 가져오고, 내려받으면 같은 파일이다', async (t) => {
+test('화분 목록 파일을 가져오고, 내려받으면 같은 파일이다', async (t) => {
   const me = (await open(t)).visitor()
   await me.signup('우리 집')
   const csv = HEAD + '창가 몬스테라,7,2026-12-29\n"허브, 책상 위",2,2026-12-31\n입구 산세베리아,21,\n'
@@ -109,7 +109,7 @@ test('수첩의 파일을 가져오고, 내려받으면 같은 파일이다', as
   assert.match(saved.headers['content-disposition'], /attachment; filename="plants\.csv"/)
   await me.upload('/import', csv + '고무나무,3,\n')
   assert.match(await me.board(), /화분 1개를 가져왔어요\. 이름이 같은 3개는/)
-  await me.upload('/import', HEAD + '선인장,30,\n선인장,20,\n') // 수첩에서는 같은 이름을 둘 적을 수 있다
+  await me.upload('/import', HEAD + '선인장,30,\n선인장,20,\n') // 파일 안에서는 같은 이름이 둘일 수 있다
   assert.match((await me.get('/plants.csv')).text, /선인장,30,\n선인장,20,\n$/)
 })
 

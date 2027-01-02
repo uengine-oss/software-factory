@@ -138,7 +138,7 @@ export const members = {
       const more = problems.length - 5
       return { view: 'import', code: 422, data: { error: html`<div class="error" role="alert"><p>가져오지 않았어요.</p><ul>${problems.slice(0, 5).map((p) => html`<li>${p}</li>`)}${more > 0 && html`<li>그 밖에 ${more}줄</li>`}</ul></div>` } }
     }
-    // 이름이 같은 화분은 수첩에서 다시 가져온 것으로 보고 그대로 둔다.
+    // 이름이 같은 화분은 다시 가져온 것으로 보고 그대로 둔다.
     const kept = plants.length - done.added
     return { to: '/board', goals: done.goals, say: `화분 ${done.added}개를 가져왔어요.${kept ? ` 이름이 같은 ${kept}개는 더하지 않았어요.` : ''}` }
   },

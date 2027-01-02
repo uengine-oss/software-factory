@@ -28,7 +28,7 @@ const restBoxes = (member) => WEEK.map((day, i) => html`<label><input type="chec
 export const boardParts = (group, me, today, home) => ({
   group: group.name,
   today,
-  due: group.plants.length ? todayList(group, me, today) : html`<p class="quiet">아직 화분이 없어요. 첫 화분을 적거나 <a href="/import">수첩에서 가져오세요</a>.</p>`,
+  due: group.plants.length ? todayList(group, me, today) : html`<p class="quiet">아직 화분이 없어요. 첫 화분을 적거나 <a href="/import">파일에서 가져오세요</a>.</p>`,
   week: group.plants.length > 0 && html`<figure class="board">${roster({ ...weekBoard(group, today), people: people(group) })}</figure>`,
   plants: group.plants.length > 0 && html`<details class="fold"><summary>적어 둔 화분 ${group.plants.length}개</summary>${plantList(group, today)}<p><a href="/plants.csv">plants.csv 내려받기</a></p></details>`,
   members: memberList(group),

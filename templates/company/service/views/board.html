@@ -10,7 +10,7 @@
         <label>화분 이름<input name="name" required maxlength="40" placeholder="예: 창가 몬스테라"></label>
         <label>며칠마다 줄까요?<input name="every" type="number" inputmode="numeric" min="1" max="365" value="7" required></label>
         <label>마지막으로 물 준 날<small>몰라도 돼요</small><input name="last" type="date" max="{{today}}"></label>
-        <div class="acts"><button class="go" data-growth="board-add">화분 적기</button><a class="second" href="/import">수첩에서 가져오기</a></div>
+        <div class="acts"><button class="go" data-growth="board-add">화분 적기</button><a class="second" href="/import">파일에서 가져오기</a></div>
       </form>
       {{plants}}
     </section>

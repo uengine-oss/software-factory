@@ -11,7 +11,7 @@
       "label": "첫 화면",
       "elements": [
         {"id": "home-start", "label": "무료로 시작하기", "clickable": true},
-        {"id": "home-import", "label": "수첩에서 가져오기", "clickable": true},
+        {"id": "home-import", "label": "파일에서 가져오기", "clickable": true},
         {"id": "home-roster", "label": "보기로 보여 준 당번표", "clickable": false},
         {"id": "home-steps", "label": "쓰는 차례", "clickable": false},
         {"id": "home-start-end", "label": "아래쪽 시작하기", "clickable": true}
@@ -30,7 +30,7 @@
     {"id": "site-product", "label": "제품 소개"},
     {"id": "site-blog", "label": "블로그"},
     {"id": "site-news", "label": "변경 소식"},
-    {"id": "desktop", "label": "물당번 수첩"}
+    {"id": "server", "label": "물당번 기업용"}
   ],
   "experiments": [
     {

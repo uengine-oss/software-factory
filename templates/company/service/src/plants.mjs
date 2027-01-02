@@ -1,4 +1,4 @@
-// 화분의 규칙과 plants.csv. 수첩과 주고받는 파일이라 규칙을 혼자 바꾸면 안 된다(README 「plants.csv」).
+// 화분의 규칙과 plants.csv. 「물당번 기업용」과 주고받는 파일이라 규칙을 혼자 바꾸면 안 된다(README 「plants.csv」).
 import { isDay } from './rota.mjs'
 
 export const MAX_PLANTS = 200

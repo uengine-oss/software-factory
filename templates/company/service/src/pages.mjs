@@ -17,7 +17,7 @@ export const html = (parts, ...values) => new Html(parts.map((part, i) => part +
 // 한 번만 훑는다. 끼워 넣은 글에 {{…}} 가 들어 있어도 다시 바꾸지 않는다.
 const fill = (view, data) => new Html(view.replace(/\{\{(\w+)\}\}/g, (_, name) => put(data[name])))
 
-const TITLES = { home: '물당번 함께', signup: '모둠 만들기', join: '모둠에 들어가기', login: '로그인', board: '당번표', import: '수첩에서 가져오기', 'import-guest': '수첩에서 가져오기', message: '알림' }
+const TITLES = { home: '물당번 함께', signup: '모둠 만들기', join: '모둠에 들어가기', login: '로그인', board: '당번표', import: '파일에서 가져오기', 'import-guest': '파일에서 가져오기', message: '알림' }
 
 const nav = (me) => (me
   ? html`<a href="/board">당번표</a><form method="post" action="/logout"><button class="link">나가기</button></form>`
