@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, body)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · 물당번 기업용'">물당번 기업용</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/static/mark.svg}">
+  <link rel="stylesheet" th:href="@{/static/app.css}">
+</head>
+<body class="door">
+<div class="card">
+  <p class="brand"><img th:src="@{/static/mark.svg}" alt="" width="28" height="28"><b>물당번</b> 기업용</p>
+  <h1 th:text="${title}">제목</h1>
+  <p class="say done" role="status" th:if="${done}" th:text="${done}"></p>
+  <p class="say problem" role="alert" th:if="${problem}" th:text="${problem}"></p>
+  <main th:replace="${body}"></main>
+</div>
+<footer th:replace="~{parts :: foot}"></footer>
+</body>
+</html>

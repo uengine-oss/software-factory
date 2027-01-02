@@ -1,0 +1,11 @@
+<section class="sheet">
+  <h1>「{{group}}」에 들어가기</h1>
+  <p>모둠에서 쓸 별명과 비밀번호를 정해 주세요.</p>
+  <form class="form" method="post" action="/join">
+    {{error}}
+    <input type="hidden" name="invite" value="{{invite}}">
+    <label>별명<input name="nick" value="{{nick}}" required maxlength="20" autocomplete="username"></label>
+    <label>비밀번호<small>8자 이상</small><input name="password" type="password" required minlength="8" maxlength="200" autocomplete="new-password"></label>
+    <button class="go">들어가기</button>
+  </form>
+</section>

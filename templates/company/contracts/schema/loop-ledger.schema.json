@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "loop-ledger/1 — 루프에서 있었던 일 한 줄",
+  "description": "<상태 폴더>/loop/ledger.jsonl. 덧붙이기만 한다. 한 바퀴(cycle)는 이 줄을 모아 그린다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "at", "cycle", "kind", "ref", "source", "data"],
+  "properties": {
+    "v": {"const": "loop-ledger/1"},
+    "at": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T"},
+    "cycle": {"type": "integer", "minimum": 1},
+    "kind": {
+      "enum": ["merged", "promo-drafted", "promo-published", "promo-declined", "started", "reported", "decided", "proposed", "accepted", "declined", "compared"]
+    },
+    "ref": {"type": "string", "maxLength": 120, "description": "change key · 보고서 번호 · 개선안 번호 · 시험 이름"},
+    "source": {"oneOf": [{"type": "null"}, {"enum": ["real", "practice"]}]},
+    "data": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/started"}, {"$ref": "#/$defs/decided"}, {"$ref": "#/$defs/compared"}]}
+  },
+  "$defs": {
+    "verdict": {"enum": ["unknown", "broken-split", "higher", "lower", "no-clear-difference"]},
+    "numbers": {"type": "object", "additionalProperties": {"type": "number"}},
+    "started": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["goal", "perVariant", "minDays", "startedOn"],
+      "properties": {
+        "goal": {"type": "string"},
+        "perVariant": {"type": "integer", "minimum": 1},
+        "minDays": {"type": "integer", "minimum": 7},
+        "startedOn": {"type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"}
+      },
+      "description": "시험을 처음 읽을 때 적어 둔 약속. 뒤에 growth.plan.json 이 이와 달라지면 도구는 그 시험을 읽지 않고 새 이름으로 시작하라고 알린다"
+    },
+    "decided": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["report", "verdict", "numbers"],
+      "properties": {"report": {"type": "string"}, "verdict": {"$ref": "#/$defs/verdict"}, "numbers": {"$ref": "#/$defs/numbers"}},
+      "description": "시험 하나를 정한 줄은 하나뿐이다. 그 뒤에는 이 결과를 보인다"
+    },
+    "compared": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["proposal", "how", "before", "after", "verdict", "numbers", "need"],
+      "properties": {
+        "proposal": {"type": "string", "pattern": "^P-"},
+        "how": {"enum": ["experiment", "before-after"]},
+        "before": {"$ref": "#/$defs/measured"},
+        "after": {"$ref": "#/$defs/measured"},
+        "verdict": {"$ref": "#/$defs/verdict"},
+        "numbers": {"$ref": "#/$defs/numbers"},
+        "need": {
+          "oneOf": [
+            {"type": "null"},
+            {"type": "object", "required": ["perVariant", "days"], "properties": {"perVariant": {"type": "integer"}, "days": {"type": "integer"}}}
+          ]
+        }
+      }
+    },
+    "measured": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["report", "seen", "done"],
+      "properties": {"report": {"type": "string"}, "seen": {"type": "integer", "minimum": 0}, "done": {"type": "integer", "minimum": 0}}
+    }
+  }
+}

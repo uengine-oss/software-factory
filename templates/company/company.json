@@ -1,0 +1,55 @@
+{
+  "v": "company/1",
+  "name": "두잎상회",
+  "product": "물당번",
+  "notice": "두잎상회와 물당번은 배우기 위해 지어낸 회사와 제품이에요.",
+  "projects": [
+    {
+      "id": "server",
+      "short": "sample-server",
+      "dir": "server",
+      "title": "물당번 기업용",
+      "kind": "설치형 제품(Java · Spring Boot)",
+      "promote": true,
+      "needs": [{"tool": "java", "min": "17"}],
+      "test": ["mvnw", "-q", "test"],
+      "start": ["mvnw", "-q", "spring-boot:run"],
+      "release": ["java", "tools/Release.java"],
+      "port": 4320
+    },
+    {
+      "id": "service",
+      "short": "sample-service",
+      "dir": "service",
+      "title": "물당번 함께",
+      "kind": "온라인 서비스(Node.js)",
+      "promote": true,
+      "needs": [{"tool": "node", "min": "20.19"}],
+      "test": ["npm", "test"],
+      "start": ["node", "server.mjs"],
+      "port": 4330,
+      "copies": [
+        {"from": "change-board/growth/web/growth.js", "to": "public/growth.js"},
+        {"from": "change-board/growth/web/growth.css", "to": "public/growth.css"}
+      ]
+    },
+    {
+      "id": "site",
+      "short": "sample-site",
+      "dir": "site",
+      "title": "두잎상회 홈페이지",
+      "kind": "웹사이트(Vue 3)",
+      "promote": false,
+      "needs": [{"tool": "node", "min": "20.19"}],
+      "prepare": ["npm", "ci"],
+      "test": ["npm", "test"],
+      "start": ["npm", "run", "preview"],
+      "port": 4340,
+      "copies": [
+        {"from": "change-board/growth/web/growth.js", "to": "public/growth.js"},
+        {"from": "change-board/growth/web/growth.css", "to": "public/growth.css"}
+      ]
+    }
+  ],
+  "loop": {"measured": ["service", "site"], "plan": "growth.plan.json", "site": "site"}
+}

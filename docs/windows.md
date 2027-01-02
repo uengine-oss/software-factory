@@ -72,16 +72,32 @@ claude "소프트웨어 공장 설치해 줘"
 | 감시(`watch.sh` — Claude Code 의 Monitor 도구) | **안 됨**(Monitor 도구는 Git Bash 가 있어야 켜진다) | 됨 | 됨 |
 | 세션 시작 훅(`load-env.sh` — `.env` 설정값을 명령에 넘김) | **안 됨**(훅이 PowerShell 로 돈다) | 됨 | 됨 |
 | 코드 · 스펙 그래프(선택 — `install.ps1 -WithCodeGraph` · `change-board\tools\code-graph\install.py`) | 됨(가상 환경은 `%LOCALAPPDATA%\change-board\code-graph`, 한 시간마다 갱신은 작업 스케줄러) | 됨 | 됨 |
-| 버림 change 의 작업 트리 자동 정리 | **안 됨** — 쓰는 중인 프로세스를 볼 수 없어 안전하게 지우지 않는다(「지우지 못함(프로세스를 확인하지 못함)」) | 안 됨(같은 까닭) | 됨(`/proc`) |
+| 학습용 회사(선택 — `python install\setup.py company on`) | 제품 셋 · 방문 기록 수집 · 결과 화면은 됨. 요청을 change 로 만들려면 Git Bash 가 필요 | 됨 | 됨 |
+| 버림 change 의 작업 트리 자동 정리 | **안 됨** — 쓰는 중인 프로세스를 볼 수 없어 안전하게 지우지 않는다(「지우지 못함(프로세스를 확인하지 못함)」) | 안 됨(같은 이유) | 됨(`/proc`) |
 | 영상 도구(Playwright · ffmpeg) · 받아쓰기(whisper) | 이 판에서 확인하지 않음 | 확인하지 않음 | 리눅스와 같음 |
-| AI CTO(선택 — `install/ai_cto.py on`) | **안 됨** — 아직 Windows에서는 쓸 수 없다(켜려고 하면 그렇게 알려 준다) | 안 됨(같은 까닭) | 리눅스와 같음(자동 시험만 통과, 화면은 사람이 확인하지 않음) |
+| AI CTO(선택 — `install/ai_cto.py on`) | **안 됨** — 아직 Windows에서는 쓸 수 없다(켜려고 하면 그렇게 알려 준다) | 안 됨(같은 이유) | 리눅스와 같음(자동 시험만 통과, 화면은 사람이 확인하지 않음) |
 | 조사 스킬의 셸 스크립트(tech-spike 등) | 안 됨 | 됨 | 됨 |
 
 그래서 PowerShell 로 시작했더라도 **Git for Windows 는 꼭 설치한다**(`winget install Git.Git` — git 과 Git Bash 가 함께 온다). Claude Code 는 Git Bash 를 찾으면 Bash 도구로 쓰고, 못 찾으면 `settings.json` 의 `env.CLAUDE_CODE_GIT_BASH_PATH` 로 알려 준다.
 
+### Windows에서 학습용 회사 실행하기
+
+다음 명령으로 학습용 회사의 저장소 셋을 만들고 제품을 실행한다. 실행한 제품에 접속할 주소도 확인할 수 있다.
+
+```powershell
+python install\setup.py company on        # 저장소 셋을 company\ 에 만들고 대시보드에 등록
+python install\setup.py company open      # 켜고 주소를 알림
+python install\setup.py company off       # 멈추고 대시보드에서 뺌
+```
+
+- Node 20.19 이상이 필요하다. `winget install OpenJS.NodeJS.LTS`로 설치할 수 있다. 기업용 제품까지 만들려면 JDK 17 이상도 필요하며, `winget install EclipseAdoptium.Temurin.21.JDK`로 설치할 수 있다. 설치한 뒤에는 명령을 입력할 창을 새로 연다.
+- 기업용 저장소에서 명령을 직접 실행할 때는 `./mvnw` 대신 `mvnw.cmd`를 쓴다. 예를 들어 시험을 실행하는 명령은 `.\mvnw.cmd test`다.
+- 설치 묶음을 Windows 서버에서 실행할 때는 `bin\muldang.ps1`을 쓴다. 묶음 안의 설치 안내는 리눅스 서버를 기준으로 작성되어 있다.
+- GitHub Actions에서 학습용 회사를 켜고 끄는 동작과 세 제품의 시험을 Windows에서 실행하도록 설정해 두었다. 다만 2027-01-02 현재 한 번도 실행되지 않았다. 사람이 Windows에서 직접 켜 본 적도 없다.
+
 ## 자주 막히는 곳
 
-| 보이는 것 | 까닭 | 할 일 |
+| 보이는 것 | 이유 | 할 일 |
 |---|---|---|
 | `$'\r': command not found` · `pipefail\r` | `.gitattributes` 가 없던 옛 판을 `core.autocrlf=true` 로 받아 `.sh` 가 CRLF | `git rm -r --cached -q . ; git reset --hard`(바꾼 파일은 먼저 커밋) |
 | 메모리 씨앗이 `-c-Users-…` 폴더에 | 옛 install.sh 가 Git Bash 경로로 이름을 계산함. Claude Code 는 `C--Users-…` | 새 판 `install.ps1` 또는 `install.sh` 를 다시. 옛 폴더는 지워도 됨 |

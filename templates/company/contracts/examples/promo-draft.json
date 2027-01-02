@@ -1,0 +1,14 @@
+{
+  "v": "promo-draft/1",
+  "of": "sample-service/rest-days",
+  "title": "쉬는 날은 당번을 건너뛰어요",
+  "madeAt": "2026-12-28T14:10:00+09:00",
+  "items": [
+    {"kind": "news", "path": "news/service-0-3-0.md", "url": "/news/service-0-3-0"},
+    {"kind": "product", "path": "products/service.md", "url": "/products/service"},
+    {"kind": "blog", "path": "blog/rest-days.md", "url": "/blog/rest-days"}
+  ],
+  "claims": [{"text": "당번마다 쉬는 요일을 정하면 다음 사람에게 넘어가요.", "from": "openspec/changes/archive/2026-12-28-rest-days/specs/turns/spec.md"}],
+  "preview": "/news/service-0-3-0",
+  "siteChange": "sample-site/promo-rest-days"
+}

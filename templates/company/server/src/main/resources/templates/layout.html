@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, menu, body)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' · 물당번 기업용'">물당번 기업용</title>
+  <link rel="icon" type="image/svg+xml" th:href="@{/static/mark.svg}">
+  <link rel="stylesheet" th:href="@{/static/app.css}">
+</head>
+<body th:with="boss=${me.role.name() != 'WORKER'}">
+<a class="skip" href="#main">본문으로</a>
+<aside class="side">
+  <a class="brand" th:href="@{/}"><img th:src="@{/static/mark.svg}" alt="" width="24" height="24"><b>물당번</b> 기업용</a>
+  <nav aria-label="메뉴">
+    <a th:href="@{/}" th:aria-current="${menu == 'home'} ? 'page'">현황판</a>
+    <a th:href="@{/work}" th:aria-current="${menu == 'work'} ? 'page'" th:text="${boss} ? '작업 지시' : '내 작업'">작업 지시</a>
+    <a th:if="${boss}" th:href="@{/approvals}" th:aria-current="${menu == 'approvals'} ? 'page'">승인 대기<span class="count" th:if="${waiting > 0}" th:text="${waiting}">0</span></a>
+    <a th:href="@{/plants}" th:aria-current="${menu == 'plants'} ? 'page'">화분</a>
+    <a th:if="${boss}" th:href="@{/report}" th:aria-current="${menu == 'report'} ? 'page'">기간별 현황</a>
+    <th:block th:if="${me.admin}">
+      <a class="first" th:href="@{/org}" th:aria-current="${menu == 'org'} ? 'page'">건물 · 부서</a>
+      <a th:href="@{/people}" th:aria-current="${menu == 'people'} ? 'page'">사용자</a>
+      <a th:href="@{/audit}" th:aria-current="${menu == 'audit'} ? 'page'">감사 기록</a>
+    </th:block>
+  </nav>
+</aside>
+<div class="body">
+  <header class="top">
+    <h1 th:text="${title}">제목</h1>
+    <div class="who">
+      <a th:href="@{/me}"><b th:text="${me.name}">이름</b> <span th:text="${me.role.title()}">역할</span></a>
+      <form th:action="@{/logout}" method="post"><button class="plain">로그아웃</button></form>
+    </div>
+  </header>
+  <p class="say done" role="status" th:if="${done}" th:text="${done}"></p>
+  <p class="say problem" role="alert" th:if="${problem}" th:text="${problem}"></p>
+  <main id="main" th:replace="${body}"></main>
+  <footer th:replace="~{parts :: foot}"></footer>
+</div>
+</body>
+</html>

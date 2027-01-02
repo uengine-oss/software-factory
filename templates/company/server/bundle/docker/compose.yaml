@@ -1,0 +1,38 @@
+# 물당번 기업용과 PostgreSQL 을 함께 켠다. DB_PASSWORD 는 꼭 정해야 한다(INSTALL.md).
+name: muldang
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: muldang
+      POSTGRES_USER: muldang
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 를 정해 주세요}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: [CMD, pg_isready, -U, muldang, -h, 127.0.0.1]
+      interval: 5s
+      retries: 20
+  server:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        JAVA_IMAGE: ${JAVA_IMAGE:-eclipse-temurin:21-jre}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: ${TZ:-Asia/Seoul}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/muldang
+      SPRING_DATASOURCE_USERNAME: muldang
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD 를 정해 주세요}
+    ports:
+      - 127.0.0.1:${PORT:-4320}:4320
+    volumes:
+      - data:/data
+volumes:
+  db:
+  data:

@@ -1,0 +1,26 @@
+# /etc/systemd/system/ 에 복사합니다. 차례는 INSTALL.md 에 있습니다.
+[Unit]
+Description=Muldang server
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=muldang
+Group=muldang
+Environment=MULDANG_CONFIG=/etc/muldang/application.properties
+Environment=MULDANG_DATA=/var/lib/muldang
+#Environment=JAVA_HOME=/usr/lib/jvm/java-21
+ExecStart=/opt/muldang/current/bin/muldang.sh run
+# 자바는 멈추라는 신호를 받고 끝나면 143 을 돌려준다
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+StateDirectory=muldang
+StateDirectoryMode=0750
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

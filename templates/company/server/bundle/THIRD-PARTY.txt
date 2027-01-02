@@ -1,0 +1,33 @@
+물당번 기업용의 lib/muldang-server.jar 에 들어 있는 다른 사람의 라이브러리와 라이선스
+
+버전까지 보려면 저장소에서 ./mvnw dependency:tree -Dscope=runtime 을 부르세요.
+라이선스 전문은 각 라이브러리의 jar 안(META-INF)과 아래 주소에 있습니다.
+라이브러리를 더하거나 빼면 이 파일도 고칩니다.
+
+Apache License 2.0 - https://www.apache.org/licenses/LICENSE-2.0
+  Spring Boot, Spring Framework, Spring Data, Spring Security
+  Apache Tomcat, Apache Commons Lang, Apache Commons Logging, Apache Log4j API
+  Hibernate ORM, Hibernate Models, Hibernate Validator, JBoss Logging
+  Flyway, HikariCP, Micrometer, Byte Buddy, ClassMate
+  Jackson, SnakeYAML, SnakeYAML Engine
+  Thymeleaf, AttoParser, Unbescape
+  springdoc-openapi, Swagger Core, Swagger UI
+  Jakarta Validation API, Jakarta Inject API, JSpecify
+
+MIT License - https://opensource.org/license/mit
+  SLF4J, WebJars Locator Lite, Checker Framework Qualifiers
+
+BSD 2-Clause License - https://opensource.org/license/bsd-2-clause
+  PostgreSQL JDBC Driver, HdrHistogram(또는 CC0 1.0)
+
+BSD 3-Clause License - https://opensource.org/license/bsd-3-clause
+  ANTLR 4 Runtime
+
+Eclipse Public License 2.0 - https://www.eclipse.org/legal/epl-2.0/
+  AspectJ Weaver
+  Logback(또는 LGPL 2.1)
+  Jakarta Annotations API, Jakarta Transactions API(또는 GPL 2.0 과 Classpath 예외)
+  Jakarta Persistence API(또는 Eclipse Distribution License 1.0)
+
+Eclipse Distribution License 1.0 - https://www.eclipse.org/org/documents/edl-v10.php
+  Jakarta Activation API, Angus Activation, Jakarta XML Binding API, JAXB, iStack Commons

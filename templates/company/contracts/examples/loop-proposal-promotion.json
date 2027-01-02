@@ -1,0 +1,19 @@
+{
+  "v": "loop-proposal/1",
+  "id": "P-0102-03",
+  "kind": "promotion",
+  "basis": "explore",
+  "source": "practice",
+  "madeAt": "2027-01-02T09:02:32+09:00",
+  "repo": "sample-site",
+  "title": "쓰는 모습을 보여 주는 블로그 글 두 편 더 쓰기",
+  "request": "(연습용 기록을 근거로 한 요청) 물당번 함께를 쓰는 모습을 보여 주는 홍보 글 초안 두 편을 블로그에 써 줘. 한 편은 사무실 화분, 한 편은 가족 화분 이야기로 하고 글 끝에 물당번 함께로 가는 단추를 넣어 줘.",
+  "why": "블로그 3번 글을 보고 온 사람 가운데 가입을 마친 사람이 있었어요. 홍보 글이 가입에 도움이 되는지는 두 편을 더 게시한 뒤 효과를 측정해 확인해요.",
+  "evidence": [{"report": "g-20270102T0900-service-practice", "finding": "F4", "numbers": {"visitors": 241, "done": 41}}],
+  "unknowns": ["글을 읽는 사람이 원래 가입할 마음이 컸는지 몰라요."],
+  "measure": {"goal": "signup-done", "how": "before-after", "experiment": null, "before": {"report": "g-20270102T0900-service-practice", "seen": 241, "done": 41}},
+  "promotion": {"audience": "사무실이나 집에서 화분을 여럿이 돌보는 사람", "message": "누가 물을 줄지 정해 두면 화분이 마르지 않아요.", "items": ["blog"], "channels": ["site-blog"]},
+  "state": "draft",
+  "ask": null,
+  "change": null
+}

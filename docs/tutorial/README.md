@@ -24,6 +24,7 @@
 | 12 | [메모리 · 훅 · 도구](12-memory-hooks-tools.md) | 메모리 씨앗 · `MEMORY.md` · SessionStart 훅 · `.claude/tools/change` · `reclock.sh` |
 | 13 | [점검표 · 문제 해결](13-checklist-troubleshooting.md) | doctor 등급 읽기, 첫 주 점검표, 막혔을 때 보는 표 |
 | 14 | [AI CTO](14-ai-cto.md) | (선택) 말이나 글로 묻기 · 데모 영상과 그림, 붙인 화면 위에 표시해 재작업으로 보내기 · 바깥으로 나가는 것과 비용 |
+| 15 | [두잎상회에서 그로스 해킹 실습하기](15-company-loop.md) | (선택) 지어낸 회사의 제품 셋으로 기능 개발 → 홍보 → 사용자 반응 분석 → 개선안 적용 → 개선 효과 측정까지 실습 |
 
 ## 읽는 법
 

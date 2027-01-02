@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page('감사 기록', 'audit', ~{::main})}">
+<main id="main">
+  <form class="filter" th:action="@{/audit}" method="get">
+    <label>시작일<input type="date" name="from" required th:value="${from}"></label>
+    <label>종료일<input type="date" name="to" required th:value="${to}"></label>
+    <label>검색어<input type="search" name="q" th:value="${q}" maxlength="60"></label>
+    <button>조회하기</button>
+    <span class="total" th:text="${entries.totalElements} + '건'">0건</span>
+  </form>
+  <div class="sheet">
+    <table th:unless="${entries.empty}">
+      <thead><tr><th>날짜 · 시각</th><th>사용자</th><th>한 일</th><th>대상</th><th>상세 내용</th></tr></thead>
+      <tbody>
+      <tr th:each="e : ${entries}">
+        <td data-label="날짜 · 시각" th:text="${here.time(e.at)}">때</td>
+        <td data-label="사용자" th:text="${e.actorName}">이름</td>
+        <td data-label="한 일" th:text="${e.action}">일</td>
+        <td data-label="대상" th:text="${e.target}">어디</td>
+        <td data-label="상세 내용" th:text="${e.detail}">말</td>
+      </tr>
+      </tbody>
+    </table>
+    <p class="none" th:if="${entries.empty}">조건에 맞는 기록이 없습니다. 기간이나 검색어를 바꿔 조회해 주세요.</p>
+  </div>
+  <nav th:replace="~{parts :: pages(${entries})}"></nav>
+</main>
+</html>

@@ -1,0 +1,11 @@
+<section class="sheet">
+  <h1>로그인</h1>
+  <form class="form" method="post" action="/login">
+    {{error}}
+    <label>모둠 이름<input name="group" value="{{group}}" required maxlength="20" autocomplete="organization"></label>
+    <label>별명<input name="nick" value="{{nick}}" required maxlength="20" autocomplete="username"></label>
+    <label>비밀번호<input name="password" type="password" required maxlength="200" autocomplete="current-password"></label>
+    <button class="go">로그인</button>
+  </form>
+  <p>처음이라면 <a href="/signup">모둠 만들기</a>를 눌러 주세요.</p>
+</section>

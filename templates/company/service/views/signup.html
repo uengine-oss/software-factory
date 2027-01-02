@@ -1,0 +1,19 @@
+<section class="sheet">
+  <h1>모둠 만들기</h1>
+  <p>메일 주소는 받지 않아요. 비밀번호를 잊으면 되찾을 수 없으니 적어 두세요.</p>
+  <form class="form" method="post" action="/signup" data-signup="{{step}}">
+    {{error}}
+    <fieldset>
+      <legend class="sr">모둠</legend>
+      <label>모둠 이름<input name="group" value="{{group}}" required maxlength="20" autocomplete="organization" placeholder="예: 우리 집, 3층 사무실"></label>
+      <button type="button" class="go" data-growth="signup-next" hidden>다음</button>
+    </fieldset>
+    <fieldset>
+      <legend class="sr">나</legend>
+      <label>별명<input name="nick" value="{{nick}}" required maxlength="20" autocomplete="username"></label>
+      <label>비밀번호<small>8자 이상</small><input name="password" type="password" required minlength="8" maxlength="200" autocomplete="new-password"></label>
+      <div class="acts"><button class="go" data-growth="signup-submit">모둠 만들기</button><button type="button" class="link" data-back hidden>이전</button></div>
+    </fieldset>
+  </form>
+  <p>초대를 받았다면 받은 주소를 열어 주세요. 이미 쓰고 있다면 <a href="/login">로그인</a>하세요.</p>
+</section>

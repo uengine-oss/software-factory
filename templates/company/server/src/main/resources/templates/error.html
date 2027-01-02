@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>물당번 기업용</title>
+  <link rel="stylesheet" th:href="@{/static/app.css}">
+</head>
+<body class="door">
+<div class="card" th:switch="${status}">
+  <th:block th:case="404"><h1>페이지를 찾을 수 없습니다</h1><p>해당 주소에 페이지가 없거나 접근할 수 없습니다. 주소를 확인해 주세요.</p></th:block>
+  <th:block th:case="403"><h1>저장되지 않았습니다</h1><p>화면을 연 뒤 시간이 오래 지나 저장되지 않았을 수 있습니다. 화면을 새로 열고 다시 저장해 주세요.</p></th:block>
+  <th:block th:case="*"><h1>문제가 생겼습니다</h1><p>잠시 뒤에 다시 시도해 주세요. 문제가 계속되면 관리자에게 알려 주세요.</p></th:block>
+  <p><a th:href="@{/}">현황판으로 이동</a></p>
+</div>
+</body>
+</html>

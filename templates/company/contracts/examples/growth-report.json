@@ -1,0 +1,126 @@
+{
+  "v": "growth-report/1",
+  "id": "g-20270102T0900-service-practice",
+  "madeAt": "2027-01-02T09:00:12+09:00",
+  "tool": {"id": "growth", "version": "1"},
+  "source": "practice",
+  "app": "service",
+  "period": {"from": "2026-12-19", "to": "2027-01-01", "days": 14},
+  "scope": "consented",
+  "primaryGoal": "signup-done",
+  "visitors": 2431,
+  "findings": [
+    {
+      "id": "F1",
+      "kind": "experiment",
+      "ref": "signup-steps",
+      "verdict": "higher",
+      "text": "「가입 완료」 단계까지 간 비율은 「두 단계로 가입」 화면에서 더 높았어요. A 20.4%, B 27.1%예요.",
+      "numbers": {"aSeen": 598, "aDone": 122, "bSeen": 606, "bDone": 164, "perVariant": 575, "aRate": 0.204, "bRate": 0.2706, "diff": 0.0666, "low": 0.0187, "high": 0.1145},
+      "need": null,
+      "caution": ["동의한 사람만 셌어요."]
+    },
+    {
+      "id": "F2",
+      "kind": "attention",
+      "ref": "home:home-roster",
+      "verdict": "seen",
+      "text": "「첫 화면」에서 「당번표 예시」 자리를 2,380명 가운데 742명이 눌렀어요. 눌러도 반응이 없는 곳이에요.",
+      "numbers": {"visitors": 2380, "clicked": 742, "clicks": 1311},
+      "need": null,
+      "caution": ["무엇을 기대하고 눌렀는지는 알 수 없어요."]
+    },
+    {
+      "id": "F3",
+      "kind": "funnel",
+      "ref": "home>signup",
+      "verdict": "seen",
+      "text": "「첫 화면」을 본 2,380명 가운데 1,207명이 「가입 화면」을 봤어요.",
+      "numbers": {"from": 2380, "to": 1207},
+      "need": null,
+      "caution": []
+    },
+    {
+      "id": "F4",
+      "kind": "channel",
+      "ref": "site-blog.3",
+      "verdict": "seen",
+      "text": "「블로그」 3번 글에서 온 241명 가운데 41명이 「가입 완료」 단계까지 갔어요. 「홈페이지 첫 화면」에서 온 사람은 1,106명 가운데 128명이에요.",
+      "numbers": {"visitors": 241, "done": 41, "otherVisitors": 1106, "otherDone": 128},
+      "need": null,
+      "caution": ["들어온 곳마다 찾아온 사람이 원래 달랐을 수 있어요. 이곳에 홍보해서 늘었다고 단정할 수 없어요."]
+    }
+  ],
+  "experiments": [
+    {
+      "id": "signup-steps",
+      "label": "가입을 두 단계로 나누기",
+      "page": "signup",
+      "goal": "signup-done",
+      "state": "running",
+      "startedOn": "2026-12-19",
+      "days": 14,
+      "minDays": 7,
+      "perVariant": 575,
+      "variants": [{"id": "A", "label": "한 화면에서 가입", "seen": 598, "done": 122}, {"id": "B", "label": "두 단계로 가입", "seen": 606, "done": 164}],
+      "excluded": {"sawBoth": 2, "goalBeforeSeen": 1}
+    }
+  ],
+  "funnel": [
+    {"step": "page", "id": "home", "label": "첫 화면", "visitors": 2380},
+    {"step": "page", "id": "signup", "label": "가입 화면", "visitors": 1207},
+    {"step": "goal", "id": "signup-done", "label": "가입 완료", "visitors": 287},
+    {"step": "goal", "id": "first-plant", "label": "첫 화분 등록", "visitors": 231}
+  ],
+  "channels": [
+    {"id": "site-home", "label": "홈페이지 첫 화면", "post": null, "visitors": 1106, "done": 128},
+    {"id": "site-product", "label": "제품 소개", "post": null, "visitors": 402, "done": 52},
+    {"id": "site-blog", "label": "블로그", "post": 3, "visitors": 241, "done": 41},
+    {"id": "server", "label": "물당번 기업용", "post": null, "visitors": 96, "done": 19},
+    {"id": "other", "label": "그 밖", "post": null, "visitors": 586, "done": 47}
+  ],
+  "pages": [
+    {
+      "id": "home",
+      "label": "첫 화면",
+      "visitors": 2380,
+      "elements": [
+        {"id": "home-start", "label": "무료로 시작하기", "clickable": true, "visitors": 1142, "clicks": 1204, "moves": 15075},
+        {"id": "home-roster", "label": "당번표 예시", "clickable": false, "visitors": 742, "clicks": 1311, "moves": 169368},
+        {"id": "home-import", "label": "파일에서 가져오기", "clickable": true, "visitors": 171, "clicks": 188, "moves": 2987},
+        {"id": "home-start-end", "label": "아래쪽 모둠 만들기", "clickable": true, "visitors": 133, "clicks": 141, "moves": 2959},
+        {"id": "home-steps", "label": "아래쪽 사용 방법", "clickable": false, "visitors": 38, "clicks": 41, "moves": 37693}
+      ],
+      "maps": [
+        {
+          "width": "desktop",
+          "cellPx": 40,
+          "rows": 26,
+          "visitors": 1932,
+          "moves": [[-12, 10, 4287], [-13, 10, 4286], [-11, 10, 3253], [-14, 10, 3249], [5, 7, 3052]],
+          "clicks": [[-12, 10, 382], [-13, 10, 381], [-11, 10, 177], [-14, 10, 167], [-10, 10, 77]],
+          "reached": [1932, 1932, 1932, 1911, 1874, 1502, 1138, 902, 781, 688],
+          "boxes": {
+            "home-start": [-14, 10, 4, 1],
+            "home-import": [-10, 10, 3, 1],
+            "home-roster": [-3, 3, 17, 9],
+            "home-steps": [-15, 14, 30, 9],
+            "home-start-end": [-14, 20, 3, 1]
+          }
+        }
+      ]
+    },
+    {
+      "id": "signup",
+      "label": "가입 화면",
+      "visitors": 1207,
+      "elements": [
+        {"id": "signup-next", "label": "다음", "clickable": true, "visitors": 391, "clicks": 402, "moves": 9120},
+        {"id": "signup-submit", "label": "모둠 만들기", "clickable": true, "visitors": 318, "clicks": 344, "moves": 7405}
+      ],
+      "maps": []
+    }
+  ],
+  "dropped": {"unknownName": 3, "tooMany": 0},
+  "retention": {"days": 30, "oldest": "2026-12-19"}
+}

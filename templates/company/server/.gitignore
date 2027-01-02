@@ -1,0 +1,6 @@
+# 시험과 묶기에서 나오는 것, 연습하며 쌓인 자료. 새 판(dist/)도 git 에 넣지 않는다
+/target/
+/dist/
+/data/
+/config/application.properties
+.DS_Store

@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "growth-event/1 — 방문자가 한 일 하나",
+  "description": "브라우저가 POST /collect 로 보내는 배열의 한 칸이자, 기록 파일(<상태 폴더>/growth/<app>/<real|practice>/<날짜>.jsonl)의 한 줄. 동의한 방문자의 것만 남는다. 글이 들어갈 자리가 없다: 정해진 이름과 숫자뿐이다. 주소 · 메일 · IP · 브라우저 이름 · 앞 페이지 주소 · 누른 글자는 받지도 남기지도 않는다. 실제 방문인지 연습용인지는 폴더가 말한다.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["v", "type", "visitor", "app", "at"],
+  "properties": {
+    "v": {"const": 1},
+    "type": {
+      "enum": ["exposure", "goal", "move", "click", "scroll", "forget"],
+      "description": "exposure 시험의 한 안을 봄 · goal 목표를 마침 · move 마우스가 움직인 칸 · click 누름 · scroll 화면을 보았고 어디까지 내려갔나(열자마자 한 번, 더 내려갔으면 나갈 때 한 번 더) · forget 내 기록을 지워 달라(저장하지 않고, 그 방문자의 줄을 모두 지운다)"
+    },
+    "visitor": {"type": "string", "pattern": "^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$", "description": "동의한 뒤 브라우저가 만든 무작위 번호. 회원 번호와 잇지 않고, 서비스와 웹사이트 사이에서도 잇지 않는다"},
+    "app": {"enum": ["service", "site"], "description": "어느 프로젝트의 것인지"},
+    "at": {"type": "integer", "minimum": 0, "description": "수집기가 받은 때(밀리초). 방문자의 시계는 쓰지 않는다"},
+    "page": {"$ref": "#/$defs/id", "description": "growth-plan/1 에 적힌 화면 이름. 주소는 받지 않는다"},
+    "width": {"enum": ["desktop", "phone"], "description": "창 너비 768픽셀이 경계"},
+    "experiment": {"$ref": "#/$defs/id"},
+    "variant": {"enum": ["A", "B"]},
+    "goal": {"$ref": "#/$defs/id"},
+    "cells": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1, "maximum": 10000}, "description": "move — {\"칸\": 센 수}. 칸은 「가로,세로」이고 한 칸은 40픽셀, 가로는 화면 가운데가 0. 지나간 차례는 보내지 않는다"},
+    "on": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 1, "maximum": 10000}, "description": "move — {\"data-growth 이름\": 그 위에서 센 수}"},
+    "cell": {"$ref": "#/$defs/cell", "description": "click — 누른 칸"},
+    "target": {"$ref": "#/$defs/id", "description": "click — 누른 것의 data-growth 이름. 이름이 없는 곳이면 other"},
+    "depth": {"type": "integer", "minimum": 0, "maximum": 100, "description": "scroll — 화면 길이의 몇 %까지 보았나"},
+    "rows": {"type": "integer", "minimum": 1, "maximum": 500, "description": "scroll — 화면 길이(40픽셀 줄 수)"},
+    "boxes": {
+      "type": "object",
+      "additionalProperties": {"type": "array", "minItems": 4, "maxItems": 4, "items": {"type": "integer", "minimum": -200, "maximum": 500}},
+      "description": "scroll(열자마자 보내는 줄) — {\"data-growth 이름\": [왼쪽 칸, 위 칸, 너비, 높이]}. 히트맵 아래에 화면의 윤곽을 그리는 데 쓴다"
+    },
+    "from": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}(\\.\\d{1,6})?$", "description": "scroll(열자마자 보내는 줄) — 주소의 ?from=<온 곳>[.<글 번호>]"}
+  },
+  "$defs": {
+    "id": {"type": "string", "pattern": "^[a-z][a-z0-9-]{0,39}$"},
+    "cell": {"type": "string", "pattern": "^-?\\d{1,3},\\d{1,3}$"}
+  }
+}
