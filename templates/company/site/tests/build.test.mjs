@@ -115,14 +115,14 @@ test('목록은 새것이 위이고 글이 모두 있다', () => {
 })
 
 test('새 판이 있으면 내려받기 안내가 release.json 을 읽고, 없으면 만드는 법을 보인다', () => {
-  assert.ok(local.pages['/products/desktop'].includes('java tools/Release.java'))
+  assert.ok(local.pages['/products/server'].includes('java tools/Release.java'))
   const file = join(ROOT, 'data/releases.json'), kept = readFileSync(file)
-  const files = [{ os: 'mac', kind: 'installer', name: 'sample-9.9.9.dmg', bytes: 48211034, sha256: 'a'.repeat(64), signed: false }]
+  const files = ['zip', 'tar.gz'].map((kind) => ({ name: `sample-9.9.9.${kind}`, bytes: 48211034, sha256: 'a'.repeat(64) }))
   try {
-    writeFileSync(file, JSON.stringify([{ v: 'release/1', version: '9.9.9', date: '2026-12-22', notes: ['새로 할 수 있는 것'], files }]))
-    const page = build('release', {}).pages['/products/desktop']
-    for (const text of ['9.9.9', '새로 할 수 있는 것', 'sample-9.9.9.dmg', '48MB', 'a'.repeat(64), '그래도 열기', '아직 인터넷에 올리지 않았어요']) assert.ok(page.includes(text), text)
-    assert.doesNotMatch(page, /java tools\/Release\.java|추가 정보/)
+    writeFileSync(file, JSON.stringify([{ v: 'release/1', version: '9.9.9', date: '2026-12-22', notes: ['새로 할 수 있는 것'], needs: [{ tool: 'java', min: '17' }, { tool: 'postgresql', min: '15' }], files }]))
+    const page = build('release', {}).pages['/products/server']
+    for (const text of ['9.9.9', '새로 할 수 있는 것', 'sample-9.9.9.zip', 'sample-9.9.9.tar.gz', '48MB', 'a'.repeat(64), 'PostgreSQL 15 이상', '아직 인터넷에 올리지 않았어요']) assert.ok(page.includes(text), text)
+    assert.doesNotMatch(page, /java tools\/Release\.java/)
   } finally { writeFileSync(file, kept) }
 })
 

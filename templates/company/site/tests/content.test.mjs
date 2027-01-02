@@ -33,7 +33,7 @@ const WRONG = {
   '아직 오지 않은 날': [{ date: '2999-01-01' }, /오늘보다 뒤/],
   '쓰고 있는 번호': [{ no: 1 }, /와\(과\) 같음\(no\)/],
   '번호가 숫자가 아님': [{ no: 'one' }, /no 는/],
-  '같은 제목': [{ title: '"수첩에는 가입이 없어요"' }, /와\(과\) 같음\(title\)/],
+  '같은 제목': [{ title: '"화분 목록도 회사 밖에 두기 어려울 때"' }, /와\(과\) 같음\(title\)/],
   '따옴표 없는 제목': [{ title: '함께: 새 소식' }, /큰따옴표로/],
   '모르는 이름': [{ author: 'x' }, /쓰지 않는 이름/],
   '모르는 제품': [{ product: 'phone' }, /product 는/],
@@ -90,7 +90,7 @@ test('다음 번호와 지난 묶음 소식의 커밋을 알려 준다', (t) => 
   assert.deepEqual(nextUp(dir), { no: { blog: 1, news: 12, tutorial: 1 }, covers: '12e4567' })
 })
 
-const RELEASE = { v: 'release/1', version: '1.1.0', date: '2026-12-22', notes: ['내보낼 수 있어요.'], files: [{ os: 'mac', kind: 'installer', name: 'a.dmg', bytes: 1, sha256: '0'.repeat(64), signed: false }] }
+const RELEASE = { v: 'release/1', version: '1.1.0', date: '2026-12-22', notes: ['내보낼 수 있어요.'], needs: [{ tool: 'java', min: '17' }], files: [{ name: 'a.zip', bytes: 1, sha256: '0'.repeat(64) }] }
 test('새 판 목록은 새 판이 위에 한 번씩', (t) => {
   const list = (...versions) => after(t, (write) => write('data/releases.json', versions.map((version) => ({ ...RELEASE, version }))))
   assert.deepEqual(list('1.10.0', '1.9.0'), [])

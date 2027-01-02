@@ -7,11 +7,11 @@ const site = json('../data/site.json')
 
 // 빌드할 때 환경에서 받는 것 넷. 이 컴퓨터에서 볼 때는 비워 두어도 된다. 게시할 때는 .github/workflows/pages.yml 이 넣는다.
 //   SITE_BASE    사이트가 놓이는 경로. GitHub Pages 의 프로젝트 사이트면 /<저장소 이름>/
-//   SITE_URL     사이트의 온전한 주소(끝에 /). 공유 정보와 사이트 지도에 쓴다
+//   SITE_URL     사이트의 온전한 주소. 공유 정보와 사이트 지도에 쓴다
 //   SERVICE_URL  「물당번 함께」의 주소. 빈 글자를 넣으면 시작 단추 대신 아직 열지 않았다고 알린다
 //   GROWTH_TO    반응 모으기 도구의 주소. 비어 있으면 모으지 않고 동의도 묻지 않는다(게시할 때는 늘 비운다)
 const base = process.env.SITE_BASE || '/'
-const home = process.env.SITE_URL || 'http://127.0.0.1:4340' + base
+const home = (process.env.SITE_URL || 'http://127.0.0.1:4340' + base).replace(/\/*$/, '/')
 const service = process.env.SERVICE_URL ?? site.service
 const to = process.env.GROWTH_TO ?? ''
 

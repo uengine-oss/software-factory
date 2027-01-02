@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 
 const POSTS = ['blog', 'news', 'tutorial']
 const KEYS = ['title', 'summary', 'date', 'no', 'product', 'image', 'covers']
-const PRODUCTS = ['desktop', 'service']
+const PRODUCTS = ['server', 'service']
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/
 const EVIDENCE = /^(?!.*\.\.)[a-zA-Z0-9_.][^\s:\\]*$/ // 그 저장소 안의 파일
 const REPORT = /^g-[A-Za-z0-9-]+:F\d+$/ // 보고서 번호와 항목
@@ -85,8 +85,8 @@ function promoProblems(root, draft, bodies) {
 function releaseProblems(releases) {
   const out = [], key = (v) => v.split('.').map((n) => n.padStart(6, '0')).join()
   releases.forEach((r, i) => {
-    if (r.v !== 'release/1' || !/^\d+\.\d+\.\d+$/.test(r.version ?? '') || !realDay(r.date ?? '') || !r.notes?.length || !r.files?.length) return out.push(`${i + 1}째 판: release.json 의 꼴이 아님`)
-    for (const f of r.files) if (!/^[A-Za-z0-9._-]+$/.test(f.name ?? '') || !['mac', 'windows', 'linux'].includes(f.os) || !/^[0-9a-f]{64}$/.test(f.sha256 ?? '') || typeof f.signed !== 'boolean') out.push(`${r.version}: 파일 ${f.name} 의 꼴이 틀림`)
+    if (r.v !== 'release/1' || !/^\d+\.\d+\.\d+$/.test(r.version ?? '') || !realDay(r.date ?? '') || !r.notes?.length || !r.needs?.length || !r.files?.length) return out.push(`${i + 1}째 판: release.json 의 꼴이 아님`)
+    for (const f of r.files) if (!/^[A-Za-z0-9._-]+\.(zip|tar\.gz)$/.test(f.name ?? '') || !(f.bytes > 0) || !/^[0-9a-f]{64}$/.test(f.sha256 ?? '')) out.push(`${r.version}: 파일 ${f.name} 의 꼴이 틀림`)
     const before = releases[i - 1]?.version
     if (before && key(before) <= key(r.version)) out.push(`${r.version}: 새 판이 위에 오게 한 번씩만`)
   })

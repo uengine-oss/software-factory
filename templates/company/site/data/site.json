@@ -4,7 +4,7 @@
   "service": "http://127.0.0.1:4330",
   "downloads": "",
   "menu": [
-    { "text": "물당번 수첩", "link": "/products/desktop" },
+    { "text": "물당번 기업용", "link": "/products/server" },
     { "text": "물당번 함께", "link": "/products/service" },
     { "text": "블로그", "link": "/blog/" },
     { "text": "변경 소식", "link": "/news/" },

@@ -32,7 +32,7 @@ title: "요일 대신 「며칠마다」로 적는 이유"
 date: 2026-12-08
 no: 1
 summary: "월요일에 물을 주기로 했는데 수요일에 줬다면, 다음은 언제일까요?"
-product: desktop
+product: service
 ---
 ```
 
