@@ -78,7 +78,10 @@ def version(tool):
 
 
 def lacking(p):
-    return [GET[n["tool"]].format(**n) for n in p["needs"] if version(n["tool"]) < tuple(int(x) for x in (n["min"] + ".0").split(".")[:2])]
+    need = [GET[n["tool"]].format(**n) for n in p["needs"] if version(n["tool"]) < tuple(int(x) for x in (n["min"] + ".0").split(".")[:2])]
+    if "mvnw" in p["start"] and not WINDOWS and not shutil.which("unzip"):     # 없으면 Maven 을 내려받다가 SHA-256 이 다르다며 멈춘다
+        need.append("unzip — 우분투 · 데비안은 sudo apt install unzip")
+    return need
 
 
 # ---------------------------------------------------------------- 보드의 등록 목록

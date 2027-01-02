@@ -136,6 +136,15 @@ class CompanyTests(unittest.TestCase):
         self.assertEqual(sorted(self.shorts()), sorted(["practice"] + SHORTS))
         self.assertEqual(self.git("service", "rev-list", "--count", "HEAD"), "2")
 
+    @unittest.skipIf(os.name == "nt", "Windows 의 mvnw.cmd 는 unzip 을 쓰지 않음")
+    def test_java_product_says_it_needs_unzip(self):
+        code = ("import shutil, sys; sys.path.insert(0, 'install'); import company; which = shutil.which\n"
+                "shutil.which = lambda name, *a, **k: None if name == 'unzip' else which(name, *a, **k)\n"
+                "print([len(company.lacking(p)) for p in company.projects()], company.lacking(company.project('%s')))" % JAVA["id"])
+        r = subprocess.run([sys.executable, "-c", code], cwd=self.ws, env=self.env, capture_output=True, encoding="utf-8", timeout=60)
+        self.assertIn("unzip", r.stdout, r.stderr)
+        self.assertTrue(r.stdout.startswith("[1, 0, 0]"), r.stdout)
+
     def test_taken_names_stop_everything(self):
         mine = {"short": "sample-site", "repo": None, "paths": [str(self.ws / "my-site")]}
         self.repos.write_text(json.dumps({"repos": [mine]}), encoding="utf-8")
